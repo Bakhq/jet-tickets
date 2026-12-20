@@ -1,5 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 210">
-  <rect width="200" height="210" rx="36" fill="#0b0a0d" />
-  <path d="M56.9,83 L78,120 L100,40 L122,120 L143,83 L128,190 L72,190 Z" fill="#14CFBE" opacity="0.5" />
-  <polygon points="100,190 116,107.5 100,40 84,107.5" fill="#14CFBE" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -8 64 64">
+  <title>Jetūna — билет с орнаментом</title>
+  <path fill="#14CFBE" d="M8 3H56C59.3 3 62 5.7 62 9V17C57.6 17 54 20.1 54 24S57.6 31 62 31V39C62 42.3 59.3 45 56 45H8C4.7 45 2 42.3 2 39V31C6.4 31 10 27.9 10 24S6.4 17 2 17V9C2 5.7 4.7 3 8 3Z"/>
+  <g fill="#0B0A0D">
+    <path d="M32 8l6 6h5v5l5 5-5 5v5h-5l-6 6-6-6h-5v-5l-5-5 5-5v-5h5z M32 16l-8 8 8 8 8-8z" fill-rule="evenodd"/>
+    <path d="M32 20l4 4-4 4-4-4z"/>
+    <path d="M13 21l3 3-3 3-3-3zM51 21l3 3-3 3-3-3z"/>
+  </g>
 </svg>

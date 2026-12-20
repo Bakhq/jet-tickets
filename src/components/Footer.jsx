@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import JetLogo from './JetLogo.jsx'
 
 const BADGES = ['VISA', 'MASTERCARD', 'МИР', 'СБП']
 
@@ -51,12 +52,10 @@ export function Footer() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr] gap-8 sm:gap-10 mb-10 sm:mb-12">
           <div>
             <Link to="/" className="inline-flex items-center mb-3.5">
-              <span className="text-lg font-bold tracking-tight whitespace-nowrap text-cream">
-                Jet<span className="u-ticket u-ticket--dark">ū</span>na
-              </span>
+              <JetLogo dark size={31} textClass="text-2xl"/>
             </Link>
             <div className="text-sm text-muted-dark max-w-[260px] leading-relaxed">
-              Билеты на концерты, фестивали и шоу — быстро и без переплат.
+              События памирского сообщества в России.
             </div>
           </div>
           {COLUMNS.map((col) => (
