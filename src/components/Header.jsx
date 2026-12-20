@@ -16,8 +16,7 @@ function initialsOf(profile, email) {
 }
 
 const NAV_ITEMS = [
-  { label: 'Мероприятия', to: '/catalog', key: 'catalog' },
-  { label: 'Города', to: '/catalog', key: 'cities' },
+  { label: 'Афиша', to: '/catalog', key: 'catalog' },
   { label: 'Для организаторов', to: '/organizer', key: 'organizers' },
 ]
 
@@ -47,10 +46,10 @@ export default function Header({ variant = 'public', active }) {
   const firstName = profile?.full_name?.split(' ')[0] || 'Аккаунт'
 
   return (
-    <header className="bg-white border-b border-border relative">
+    <header className="jet-header bg-cream relative">
       <div className="max-w-[1440px] mx-auto flex items-center justify-between h-16 sm:h-[84px] px-5 sm:px-12">
         <Link to="/" onClick={() => setMenuOpen(false)}>
-          <JetLogo size={22} textClass="text-lg sm:text-2xl" />
+          <JetLogo size={31} textClass="text-lg sm:text-2xl" />
         </Link>
 
         {variant === 'public' && <NavLinks active={active} />}
@@ -62,7 +61,7 @@ export default function Header({ variant = 'public', active }) {
                 to="/catalog"
                 className="hidden sm:inline-flex bg-teal text-ink font-semibold text-sm px-[18px] py-[10px] rounded-[10px] hover:opacity-85 transition-opacity"
               >
-                Купить билет
+                Найти события
               </Link>
               <Link to="/account" className="flex items-center gap-2">
                 <span className="w-8 h-8 sm:w-[34px] sm:h-[34px] rounded-full bg-teal-band text-teal text-sm font-bold flex items-center justify-center">
@@ -83,7 +82,7 @@ export default function Header({ variant = 'public', active }) {
                 to="/catalog"
                 className="bg-teal text-ink font-semibold text-sm sm:text-[15px] px-4 py-[9px] sm:px-[22px] sm:py-[11px] rounded-[10px] hover:opacity-85 transition-opacity"
               >
-                Купить билет
+                Найти события
               </Link>
               <button
                 className="lg:hidden flex flex-col gap-[3px] w-5 shrink-0"
