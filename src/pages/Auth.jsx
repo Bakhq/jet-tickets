@@ -42,7 +42,7 @@ export default function Auth() {
     setSubmitting(true)
     try {
       await signIn({ email, password })
-      navigate(redirectTo, { replace: true })
+      navigate(redirectTo, { replace: true, state: redirectTo === '/checkout' ? location.state?.from?.state : undefined })
     } catch (err) {
       setError(err.message === 'Invalid login credentials' ? 'Неверный email или пароль.' : err.message)
     } finally {

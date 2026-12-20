@@ -79,9 +79,7 @@ function RefundModal({ ticket, onClose, onSubmitted }) {
       >
         <div className="text-base font-semibold text-ink-2 mb-1.5">Запросить возврат</div>
         <div className="text-[13px] text-muted mb-4 leading-relaxed">
-          {ticket.eventTitle} · Заказ №{ticket.orderNumber}. Оплата пока принимается в тестовом режиме,
-          поэтому организатор рассматривает запрос и подтверждает возврат вручную — деньги не спишутся
-          и не вернутся автоматически в этот момент.
+          {ticket.eventTitle} · Заказ №{ticket.orderNumber}. Организатор рассматривает запрос на возврат вручную. Отправка запроса сама по себе не возвращает деньги.
         </div>
         <label className="block mb-4">
           <span className="block text-[12.5px] font-semibold text-[#4A473F] mb-2">Причина (необязательно)</span>
@@ -189,9 +187,9 @@ function TicketCard({ ticket, onRefundRequested }) {
             {/* A pending manual-payment order has no ticket yet — the QR and PDF
                 only make sense once the admin confirms the transfer and the
                 order flips to 'paid' (see confirmManualPayment in src/lib/api.js). */}
-            {ticket.rawStatus === 'pending' ? (
+            {ticket.rawStatus !== 'paid' ? (
               <span className="text-[12.5px] sm:text-[13px] text-muted-light italic">
-                Билет откроется после подтверждения оплаты
+                {ticket.rawStatus === 'pending' ? 'Билет откроется после подтверждения оплаты' : 'Билет недоступен для этого статуса'}
               </span>
             ) : (
               <>

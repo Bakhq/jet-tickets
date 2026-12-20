@@ -161,18 +161,6 @@ export async function createOrder({ event, selections, buyer, userId }) {
   return { orderId: order.id, orderNumber: order.order_number, subtotal, fee, total }
 }
 
-// Called right after the (mock, sandboxed) payment step reports success.
-// See supabase/schema.sql's mark_order_paid() for why this is a single
-// atomic RPC, and SETUP.md for how a real deployment should call it from a
-// payment-provider webhook instead of straight from the browser.
-export async function markOrderPaid(orderId, paymentRef) {
-  const { error } = await supabase.rpc('mark_order_paid', {
-    p_order_id: orderId,
-    p_payment_ref: paymentRef,
-  })
-  if (error) throw error
-}
-
 // Called from the organizer-facing scanner page (Scan.jsx) after decoding a
 // ticket's QR code — the code IS the order's uuid, so there's nothing to look
 // up client-side first. The RPC itself checks that the order is paid, not
