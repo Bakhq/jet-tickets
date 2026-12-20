@@ -424,7 +424,7 @@ export default function EventDetail() {
             Перейти к оформлению
           </button>
           <div className="text-[11.5px] sm:text-xs leading-relaxed text-muted text-center">
-            Билет в электронном виде придёт на почту сразу после оплаты
+            Электронный билет будет доступен в личном кабинете после подтверждения оплаты.
           </div>
         </div>
       </div>

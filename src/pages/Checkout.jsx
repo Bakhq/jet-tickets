@@ -1,11 +1,10 @@
-import { useEffect, useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import SimpleHeader from '../components/SimpleHeader.jsx'
 import { MinimalFooter } from '../components/Footer.jsx'
 import JetMark from '../components/JetMark.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
-import { SERVICE_FEE_RATE, createOrder, getEvent, markOrderPaid } from '../lib/api.js'
-import { paymentProvider } from '../lib/payments.js'
+import { SERVICE_FEE_RATE, createOrder, getEvent } from '../lib/api.js'
 
 function StepIndicator() {
   return (
@@ -37,11 +36,13 @@ function StepIndicator() {
 export default function Checkout() {
   const { state } = useLocation()
   const navigate = useNavigate()
-  const { user, profile } = useAuth()
+  const { user, profile, loading: authLoading } = useAuth()
 
   const [event, setEvent] = useState(null)
   const [loading, setLoading] = useState(true)
-  const [payMethod, setPayMethod] = useState('card')
+  const [loadError, setLoadError] = useState(false)
+  const [attempt, setAttempt] = useState(0)
+  const submissionLock = useRef(false)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
 
@@ -51,7 +52,7 @@ export default function Checkout() {
   // No valid cart in nav state (e.g. someone lands here directly) — there's
   // nothing to check out, so send them back to pick tickets first.
   useEffect(() => {
-    if (!eventId || !selections?.length) {
+    if (!eventId || !Array.isArray(selections) || !selections.length) {
       navigate('/catalog', { replace: true })
       return
     }
@@ -65,28 +66,39 @@ export default function Checkout() {
         }
         setEvent(ev)
       })
+      .catch(() => active && setLoadError(true))
       .finally(() => active && setLoading(false))
     return () => {
       active = false
     }
-  }, [eventId, selections, navigate])
+  }, [eventId, selections, navigate, attempt])
 
   if (loading || !event) {
     return (
       <div className="min-h-screen flex flex-col">
         <SimpleHeader note="Безопасное оформление заказа" action={{ label: '✕ Отмена', to: '/' }} />
-        <div className="flex-1 flex items-center justify-center text-sm text-muted">Загрузка…</div>
+        <div className="flex-1 flex flex-col gap-4 items-center justify-center px-6 text-sm text-muted text-center" role="status">
+          {loadError ? <><p>Не удалось загрузить мероприятие. Заказ не оформлен.</p>
+            <button type="button" className="rounded-lg border border-border px-4 py-2" onClick={() => { setLoadError(false); setLoading(true); setAttempt(n => n + 1) }}>Повторить попытку</button>
+            <Link to="/catalog" className="font-semibold text-teal-deep">Вернуться в афишу</Link></> : 'Загрузка…'}
+        </div>
         <MinimalFooter />
       </div>
     )
   }
 
+  const cartValid = event.status === 'active' && selections.length > 0 && new Set(selections.map(s => s.tierId)).size === selections.length && selections.every(s => {
+    const tier = event.tiers.find(t => t.id === s.tierId)
+    return tier && Number.isInteger(s.qty) && s.qty > 0 && s.qty <= tier.capacity - tier.sold && Number(s.price) === Number(tier.price)
+  })
   const subtotal = selections.reduce((sum, s) => sum + s.price * s.qty, 0)
   const fee = Math.round(subtotal * SERVICE_FEE_RATE)
   const total = subtotal + fee
 
   const handlePay = async (e) => {
     e.preventDefault()
+    if (submissionLock.current || authLoading || !user) return
+    if (!cartValid) { setError('Билеты или цены изменились. Выберите билеты заново.'); return }
     setError('')
     const form = new FormData(e.target)
     const firstName = form.get('firstName')?.toString().trim()
@@ -95,10 +107,11 @@ export default function Checkout() {
     const phone = form.get('phone')?.toString().trim()
 
     if (!firstName || !email) {
-      setError('Укажите хотя бы имя и email — билет придёт на эту почту.')
+      setError('Укажите имя и email для связи по заказу.')
       return
     }
 
+    submissionLock.current = true
     setSubmitting(true)
     try {
       const buyer = { name: [firstName, lastName].filter(Boolean).join(' '), email, phone }
@@ -109,46 +122,19 @@ export default function Checkout() {
         userId: user?.id,
       })
 
-      // SBP is a manual QR/bank-transfer payment for now (see the "manual
-      // (QR/bank-transfer) payments" section of src/lib/api.js) — the order
-      // stays 'pending' until the site admin confirms the transfer arrived,
-      // instead of being marked paid right away like the mock card flow.
-      if (payMethod === 'sbp') {
-        navigate('/checkout/confirmation', {
-          state: {
-            eventId,
-            selections,
-            subtotal: sub,
-            fee: f,
-            total: t,
-            orderId,
-            orderNumber,
-            buyerEmail: email,
-            buyerName: buyer.name,
-            pending: true,
-          },
-        })
-        return
-      }
-
-      const payment = await paymentProvider.charge({ amount: t, method: payMethod, orderNumber })
-      await markOrderPaid(orderId, payment.reference)
-
+      // No client-side simulated payment: a new order is always pending.
+      // Only a trusted backend/administrator may confirm the real transfer.
       navigate('/checkout/confirmation', {
         state: {
-          eventId,
-          selections,
-          subtotal: sub,
-          fee: f,
-          total: t,
-          orderId,
-          orderNumber,
-          buyerEmail: email,
-          buyerName: buyer.name,
+          eventId, selections, subtotal: sub, fee: f, total: t,
+          orderId, orderNumber, buyerEmail: email, buyerName: buyer.name,
+          pending: true,
         },
+        replace: true,
       })
     } catch (err) {
-      setError(err.message || 'Не удалось оформить заказ. Попробуйте ещё раз.')
+      setError('Не удалось завершить оформление. Проверьте раздел заказов в личном кабинете перед повторной попыткой.')
+      submissionLock.current = false
       setSubmitting(false)
     }
   }
@@ -165,6 +151,8 @@ export default function Checkout() {
         {/* LEFT: FORM */}
         <div>
           <div className="text-lg sm:text-xl font-bold text-ink-2 mb-4 sm:mb-5">Контактные данные</div>
+          {!user && <p className="text-sm text-muted mb-4">Войдите в аккаунт, чтобы заполнить данные и сохранить заказ.</p>}
+          <fieldset disabled={!user || authLoading || submitting} className="disabled:opacity-60">
 
           {error && (
             <div className="bg-danger/10 border border-danger/25 text-danger text-sm font-semibold rounded-xl px-4 py-3.5 mb-4">
@@ -209,96 +197,17 @@ export default function Checkout() {
               />
             </label>
           </div>
-          <div className="text-xs text-muted mb-8 sm:mb-9">Билеты и чек придут на этот email</div>
+          <div className="text-xs text-muted mb-8 sm:mb-9">Email для связи по заказу. После подтверждения оплаты билет будет доступен в личном кабинете.</div>
+          </fieldset>
 
           <div className="text-lg sm:text-xl font-bold text-ink-2 mb-4 sm:mb-5">Способ оплаты</div>
-          <div className="flex flex-col gap-3 mb-6">
-            <label
-              className={`border-[1.5px] rounded-xl p-3.5 sm:p-4 flex items-center gap-3 cursor-pointer transition-colors ${
-                payMethod === 'card' ? 'border-teal bg-teal/[0.06]' : 'border-border-2'
-              }`}
-            >
-              <input
-                type="radio"
-                name="pay"
-                className="hidden"
-                checked={payMethod === 'card'}
-                onChange={() => setPayMethod('card')}
-              />
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-                <rect x="2" y="5" width="20" height="14" rx="2.5" stroke="#0E9E92" strokeWidth="1.6" />
-                <line x1="2" y1="9.5" x2="22" y2="9.5" stroke="#0E9E92" strokeWidth="1.6" />
-              </svg>
-              <div className="flex-1">
-                <div className="text-sm font-semibold text-ink-2">Банковская карта</div>
-                <div className="text-xs text-muted">Visa, Mastercard, МИР</div>
-              </div>
-              <div
-                className={`w-[18px] h-[18px] rounded-full border-2 shrink-0 ${
-                  payMethod === 'card' ? 'border-teal border-[5px]' : 'border-border-2'
-                }`}
-              />
-            </label>
-            <label
-              className={`border-[1.5px] rounded-xl p-3.5 sm:p-4 flex items-center gap-3 cursor-pointer transition-colors ${
-                payMethod === 'sbp' ? 'border-teal bg-teal/[0.06]' : 'border-border-2'
-              }`}
-            >
-              <input
-                type="radio"
-                name="pay"
-                className="hidden"
-                checked={payMethod === 'sbp'}
-                onChange={() => setPayMethod('sbp')}
-              />
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-                <path d="M12 2 L20 7 V17 L12 22 L4 17 V7 Z" stroke="#8A8578" strokeWidth="1.6" strokeLinejoin="round" />
-              </svg>
-              <div className="flex-1">
-                <div className="text-sm font-semibold text-ink-2">СБП</div>
-                <div className="text-xs text-muted">Оплата по QR-коду через банк</div>
-              </div>
-              <div
-                className={`w-[18px] h-[18px] rounded-full border-2 shrink-0 ${
-                  payMethod === 'sbp' ? 'border-teal border-[5px]' : 'border-border-2'
-                }`}
-              />
-            </label>
+          <div className="border-[1.5px] border-teal bg-teal/[0.06] rounded-xl p-4 flex items-center gap-3">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1" stroke="currentColor" strokeWidth="1.6"/><rect x="14" y="3" width="7" height="7" rx="1" stroke="currentColor" strokeWidth="1.6"/><rect x="3" y="14" width="7" height="7" rx="1" stroke="currentColor" strokeWidth="1.6"/><path d="M14 14h3v3h4v4h-7z" stroke="currentColor" strokeWidth="1.6"/></svg>
+            <div className="flex-1"><div className="text-sm font-semibold text-ink-2">СБП · перевод по QR-коду</div><div className="text-xs text-muted">Подтверждение платежа администратором</div></div>
+            <span className="text-teal-deep font-bold" aria-hidden="true">✓</span>
           </div>
+          <p className="text-xs text-muted mt-4 leading-relaxed">После оформления вы увидите реквизиты и номер заказа. До подтверждения поступления денег заказ будет ожидать оплаты. Банковская карта недоступна до подключения платёжного сервиса.</p>
 
-          {payMethod === 'card' && (
-            <div className="grid grid-cols-2 sm:grid-cols-[2fr_1fr_1fr] gap-4">
-              <label className="block col-span-2 sm:col-span-1">
-                <span className="block text-[12.5px] sm:text-[13px] font-semibold text-[#4A473F] mb-2">
-                  Номер карты
-                </span>
-                <input
-                  defaultValue="•••• •••• •••• 4242"
-                  className="w-full border border-border-2 rounded-[10px] px-4 py-[13px] text-sm text-ink-2 outline-none focus:border-teal"
-                />
-              </label>
-              <label className="block">
-                <span className="block text-[12.5px] sm:text-[13px] font-semibold text-[#4A473F] mb-2">Срок</span>
-                <input
-                  defaultValue="12/28"
-                  className="w-full border border-border-2 rounded-[10px] px-4 py-[13px] text-sm text-ink-2 outline-none focus:border-teal"
-                />
-              </label>
-              <label className="block">
-                <span className="block text-[12.5px] sm:text-[13px] font-semibold text-[#4A473F] mb-2">CVC</span>
-                <input
-                  defaultValue="•••"
-                  className="w-full border border-border-2 rounded-[10px] px-4 py-[13px] text-sm text-ink-2 outline-none focus:border-teal"
-                />
-              </label>
-            </div>
-          )}
-
-          <div className="text-[11.5px] text-muted-light mt-4">
-            {payMethod === 'sbp'
-              ? 'После оформления заказа вы увидите QR-код и реквизиты для перевода — оплата подтверждается вручную, обычно в течение дня.'
-              : 'Тестовый режим: оплата имитируется, реальные средства не списываются.'}
-          </div>
         </div>
 
         {/* RIGHT: ORDER SUMMARY */}
@@ -350,30 +259,15 @@ export default function Checkout() {
             <span className="text-[22px] font-bold text-ink-2">{total.toLocaleString('ru-RU')} ₽</span>
           </div>
 
-          <button
-            type="submit"
-            disabled={submitting}
-            className="block w-full text-center bg-teal text-ink font-semibold text-[15px] py-[15px] rounded-[10px] mb-4 hover:opacity-85 transition-opacity disabled:opacity-60"
-          >
-            {submitting
-              ? payMethod === 'sbp'
-                ? 'Оформляем заказ…'
-                : 'Обрабатываем оплату…'
-              : payMethod === 'sbp'
-                ? `Оформить заказ на ${total.toLocaleString('ru-RU')} ₽`
-                : `Оплатить ${total.toLocaleString('ru-RU')} ₽`}
-          </button>
+          {!cartValid ? <div className="text-sm text-danger mb-4" role="alert">Билеты или стоимость изменились. <Link className="underline" to={`/events/${eventId}`}>Выберите билеты заново.</Link></div> : null}
+          {authLoading ? <p className="text-sm text-muted text-center mb-4">Проверяем вход…</p> : !user ? (
+            <><Link to="/auth" state={{ from: { pathname: '/checkout', state } }} className="block w-full text-center bg-teal text-ink font-semibold text-[15px] py-[15px] rounded-[10px] mb-3 hover:opacity-85">Войти для оформления</Link>
+            <p className="text-xs text-muted text-center mb-4">Вход нужен, чтобы заказ и подтверждённый билет сохранились в личном кабинете.</p></>
+          ) : <button type="submit" disabled={submitting || !cartValid} className="block w-full text-center bg-teal text-ink font-semibold text-[15px] py-[15px] rounded-[10px] mb-4 hover:opacity-85 transition-opacity disabled:opacity-60">
+            {submitting ? 'Оформляем заказ…' : `Оформить заказ на ${total.toLocaleString('ru-RU')} ₽`}
+          </button>}
+          <div className="text-xs leading-relaxed text-muted text-center">Перевод выполняется в приложении вашего банка. <Link to="/refund" className="underline">Условия возврата</Link>.</div>
 
-          <div className="flex items-center justify-center gap-2 mb-3">
-            {['VISA', 'MASTERCARD', 'МИР', 'СБП'].map((b) => (
-              <div key={b} className="border border-border rounded-[5px] px-2 py-1 text-[10px] font-semibold text-muted">
-                {b}
-              </div>
-            ))}
-          </div>
-          <div className="text-xs leading-relaxed text-muted text-center">
-            Платёж защищён шифрованием. Полный возврат при отмене события.
-          </div>
         </div>
       </form>
 

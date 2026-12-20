@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import JetLogo from './JetLogo.jsx'
 
-const BADGES = ['VISA', 'MASTERCARD', 'МИР', 'СБП']
+const BADGES = ['СБП']
 
 function PaymentBadges() {
   return (
