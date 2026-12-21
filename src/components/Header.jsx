@@ -67,6 +67,7 @@ export default function Header({ variant = 'public', active }) {
               >
                 Найти события
               </Link>
+              {!session.user?.is_anonymous&&<Link to="/account?section=notifications" aria-label="Уведомления" title="Уведомления" className="shrink-0 p-1.5 rounded-lg text-ink-2 hover:bg-teal/10"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></Link>}
               {isAdmin&&<Link to="/admin" className="text-sm font-semibold">Управление</Link>}
               <Link to="/account" className="flex items-center gap-2">
                 <span className="w-8 h-8 sm:w-[34px] sm:h-[34px] rounded-full bg-teal-band text-teal text-sm font-bold flex items-center justify-center">

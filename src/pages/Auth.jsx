@@ -18,7 +18,7 @@ export default function Auth() {
   const location = useLocation()
   const { signIn, signUp, signInWithGoogle, sendPasswordReset } = useAuth()
 
-  const redirectTo = location.state?.from?.pathname || '/account'
+  const redirectTo = location.state?.from?.pathname ? location.state.from.pathname + (location.state.from.search || '') : '/account'
 
   const openForgot = () => {
     setError('')

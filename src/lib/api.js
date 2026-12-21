@@ -96,6 +96,7 @@ function shapeEvent(row) {
     coverImageUrl: row.cover_image_url || null,
     status: row.status,
     moderationNote: row.moderation_note || '',
+    moderationRevision: row.moderation_revision ?? 0,
     freeRegistrationEnabled: row.free_registration_enabled === true,
     priceFrom: tiers.length ? Math.min(...tiers.map((t) => t.price)) : 0,
     lowStock: totalCapacity > 0 && totalSold / totalCapacity >= 0.85,

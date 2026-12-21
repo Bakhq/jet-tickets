@@ -10,6 +10,7 @@ import { useAuth } from '../context/AuthContext.jsx'
 import { dateKey } from '../lib/discovery.js'
 
 import FavoriteButton from '../components/FavoriteButton.jsx'
+import {setSeo} from '../lib/seo.js'
 import {recordEventView} from '../lib/platform.js'
 import {downloadEventIcs} from '../lib/calendar.js'
 import {listArtists,listArtistLinks} from '../lib/culture.js'
@@ -121,29 +122,20 @@ export default function EventDetail() {
     }
   }
 
-  // Clicking "Поделиться" now opens a "Поделиться как?" menu instead of
-  // silently copying the link — the native share sheet (once the site has
-  // HTTPS) still short-circuits straight to it, since that already gives the
-  // visitor every app they have installed.
-  const openShare = () => {
-    if (navigator.share) {
-      const url = window.location.href
-      navigator
-        .share({ title: event?.title, text: event ? `${event.title} — ${event.date}` : undefined, url })
-        .catch(() => {
-          // user cancelled the share sheet — not an error, nothing to do
-        })
-      return
-    }
-    setShareOpen(true)
-  }
-
+  useEffect(()=>{if(event?.status==='active')setSeo('/events/'+event.id,event.title+' — Jetūna',[event.date,event.city,event.description].filter(Boolean).join(' · ').slice(0,200),event.coverImageUrl)},[event])
+  const publicUrl = event ? 'https://jetona.ru/events/'+encodeURIComponent(event.id)+'/' : ''
+  const openShare = () => {if(event?.status==='active')setShareOpen(true)}
   const shareToTarget = (target) => {
-    const url = window.location.href
-    const text = event ? `${event.title} — ${event.date}` : ''
-    window.open(target.href(url, text), '_blank', 'noopener,noreferrer,width=600,height=640')
+    window.open(target.href(publicUrl, `${event.title} — ${event.date}, ${event.time} · ${event.city}`), '_blank', 'noopener,noreferrer')
     setShareOpen(false)
   }
+  useEffect(()=>{
+    if(!shareOpen)return
+    const close=e=>{if(e.key==='Escape')setShareOpen(false)}
+    window.addEventListener('keydown',close)
+    return()=>window.removeEventListener('keydown',close)
+  },[shareOpen])
+  useEffect(()=>{setShareOpen(false)},[id])
 
   if (loading) {
     return (
@@ -229,6 +221,7 @@ export default function EventDetail() {
               <button
                 type="button"
                 onClick={openShare}
+                disabled={event.status!=='active'}
                 aria-label="Поделиться"
                 className="w-9 h-9 sm:w-11 sm:h-11 rounded-[10px] border border-white/[0.14] flex items-center justify-center hover:bg-white/[0.06] transition-colors"
               >
@@ -348,9 +341,10 @@ export default function EventDetail() {
           className="fixed inset-0 bg-ink/60 flex items-center justify-center z-50 px-5"
           onClick={() => setShareOpen(false)}
         >
-          <div className="bg-white rounded-2xl p-6 max-w-[340px] w-full" onClick={(e) => e.stopPropagation()}>
+          <div role="dialog" aria-modal="true" aria-label="Поделиться афишей" className="bg-white rounded-2xl p-6 max-w-[340px] w-full" onClick={(e) => e.stopPropagation()}>
             <div className="text-base font-semibold text-ink-2 mb-4 text-center">Поделиться как?</div>
             <div className="flex flex-col gap-2">
+              {typeof navigator.share==='function'&&<button className="secondary-action" onClick={()=>{navigator.share({title:event.title,text:event.date,url:publicUrl}).catch(()=>{});setShareOpen(false)}}>Другие приложения</button>}
               {SHARE_TARGETS.map((target) => (
                 <button
                   key={target.key}
@@ -370,7 +364,7 @@ export default function EventDetail() {
               <button
                 type="button"
                 onClick={() => {
-                  copyLink(window.location.href)
+                  copyLink(publicUrl)
                   setShareOpen(false)
                 }}
                 className="flex items-center gap-3 rounded-[10px] border border-border-2 px-3.5 py-3 text-sm font-semibold text-ink-2 hover:bg-[#F0EEE6] transition-colors"

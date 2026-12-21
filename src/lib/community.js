@@ -20,7 +20,7 @@ export async function saveOrganizerProfile(uid,profile,exists) {
   if(error)throw error
   return data
 }
-const MODELS={favorites:{table:'event_favorites',key:'event_id'},follows:{table:'organizer_follows',key:'organizer_id'}}
+const MODELS={artists:{table:'artist_follows',key:'artist_slug'},favorites:{table:'event_favorites',key:'event_id'},follows:{table:'organizer_follows',key:'organizer_id'}}
 export async function listSaved(kind,uid) {
   const {table,key}=MODELS[kind]
   const {data,error}=await supabase.from(table).select(key).eq('user_id',uid).order('created_at',{ascending:false})

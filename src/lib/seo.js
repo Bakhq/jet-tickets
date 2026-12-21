@@ -1,0 +1,22 @@
+const SITE='https://jetona.ru'
+const DEFAULT_DESC='Jetūna — концерты, культурные вечера, встречи и спорт для памирского сообщества в России.'
+const ROUTES={
+ '/':['Jetūna — события памирского сообщества',DEFAULT_DESC],
+ '/catalog':['Афиша событий — Jetūna','Ближайшие концерты, культурные вечера и встречи памирского сообщества в России.'],
+ '/artists':['Артисты памирского сообщества — Jetūna','Страницы артистов и календарь предстоящих выступлений.'],
+ '/calendar':['Культурный календарь — Jetūna','Концерты, культурные вечера и встречи памирского сообщества в России.'],
+ '/community':['Сообщество — Jetūna','Организаторы культурных мероприятий памирского сообщества.'],
+ '/install':['Установить Jetūna — Jetūna','Добавьте афишу памирского сообщества на главный экран смартфона.'],
+ '/about':['О нас — Jetūna',DEFAULT_DESC],'/contacts':['Контакты — Jetūna',DEFAULT_DESC],'/privacy':['Политика конфиденциальности — Jetūna',DEFAULT_DESC],'/terms':['Условия использования — Jetūna',DEFAULT_DESC],'/careers':['Вакансии — Jetūna',DEFAULT_DESC],'/pricing':['Тарифы — Jetūna',DEFAULT_DESC],'/refund':['Возврат билета — Jetūna',DEFAULT_DESC]
+}
+export function setSeo(path,title,description,image,index=true){
+ const canonical=SITE+(path==='/'?'/':path.replace(/\/$/,'')+'/')
+ let img=SITE+'/pwa/icon-512.png'
+ try{const u=new URL(image||img,SITE);if(u.protocol==='https:')img=u.href}catch{}
+ document.title=title
+ const set=(selector,attr,value)=>{const el=document.querySelector(selector);if(el)el.setAttribute(attr,value)}
+ set('link[rel="canonical"]','href',canonical)
+ for(const [name,value] of Object.entries({description,robots:index?'index,follow':'noindex,follow','twitter:title':title,'twitter:description':description,'twitter:image':img,'twitter:card':image?'summary_large_image':'summary'}))set('meta[name="'+name+'"]','content',value)
+ for(const [name,value] of Object.entries({'og:title':title,'og:description':description,'og:url':canonical,'og:image':img,'og:image:alt':title}))set('meta[property="'+name+'"]','content',value)
+}
+export function routeSeo(path){const clean=path.replace(/\/$/,'')||'/',data=ROUTES[clean];setSeo(clean,...(data||['Jetūna',DEFAULT_DESC]),null,!!data)}

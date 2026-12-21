@@ -1,5 +1,6 @@
-import { useEffect, lazy, Suspense } from 'react'
+import { useEffect, useLayoutEffect, lazy, Suspense } from 'react'
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import {routeSeo} from './lib/seo.js'
 import Home from './pages/Home.jsx'
 const Community=lazy(()=>import('./pages/Community.jsx'))
 const Favorites=lazy(()=>import('./pages/Favorites.jsx'))
@@ -32,6 +33,7 @@ import { useAuth } from './context/AuthContext.jsx'
 
 function ScrollToTop() {
   const { pathname } = useLocation()
+  useLayoutEffect(()=>{routeSeo(pathname)},[pathname])
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [pathname])
