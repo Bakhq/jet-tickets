@@ -72,7 +72,7 @@ export default function Home() {
             <Link to={catalogUrl({category:'Фестиваль'})}>Фестивали</Link>
             <Link to={catalogUrl({category:'Семейное событие'})}>Семейные события</Link>
             <Link to={catalogUrl({category:'Встреча сообщества'})}>Встречи сообщества</Link>
-            <Link to={catalogUrl({date:'weekend'})}>На выходных</Link>
+            <Link to={catalogUrl({date:'weekend'})}>На выходных</Link><Link to={catalogUrl({free:'1'})}>Бесплатная регистрация</Link>
           </div>
         </section>
 

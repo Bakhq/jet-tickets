@@ -5,7 +5,7 @@ const page=await browser.newPage({viewport:{width:1440,height:960}})
 const date=new Date();date.setDate(date.getDate()+20);const eventDate=date.toISOString().slice(0,10)
 const uuid='00000000-0000-4000-8000-000000000001'
 const rows=[
- {id:uuid,slug:'test-music',title:'Тестовый музыкальный вечер',category:'Концерт',event_date:eventDate,event_time:'19:00',city:'Москва',venue:'Тестовый зал',address:'Тестовый адрес',age_rating:'12+',description:'Только тестовая запись',notes:[],status:'active',gradient_from:'#0E2E2B',gradient_to:'#0B0A0D',ticket_tiers:[{id:'00000000-0000-4000-8000-000000000002',name:'Стандартный',price:1200,capacity:40,sold:0,sort_order:0}]},
+ {id:uuid,slug:'test-music',title:'Тестовый музыкальный вечер',category:'Концерт',event_date:eventDate,event_time:'19:00',city:'Москва',venue:'Тестовый зал',address:'Тестовый адрес',age_rating:'12+',description:'Только тестовая запись',notes:[],status:'active',free_registration_enabled:true,gradient_from:'#0E2E2B',gradient_to:'#0B0A0D',ticket_tiers:[{id:'00000000-0000-4000-8000-000000000002',name:'Стандартный',price:1200,capacity:40,sold:0,sort_order:0}]},
  {id:'00000000-0000-4000-8000-000000000003',slug:'test-sport',title:'Тестовый спортивный турнир',category:'Спорт',event_date:eventDate,event_time:'19:00',city:'Санкт-Петербург',venue:'Тестовый зал',address:'Тестовый адрес',age_rating:'12+',description:'Только тестовая запись',notes:[],status:'active',gradient_from:'#0E2E2B',gradient_to:'#0B0A0D',ticket_tiers:[{id:'00000000-0000-4000-8000-000000000004',name:'Стандартный',price:600,capacity:40,sold:0,sort_order:0}]}
 ]
 const errs=[],writes=[]
@@ -40,9 +40,21 @@ try{
  check(await page.locator('.editorial-event').count()===1,'City filter works')
  await page.getByRole('link',{name:/Тестовый спортивный турнир/}).click()
  await page.getByRole('heading',{name:'Тестовый спортивный турнир'}).waitFor()
- await page.getByRole('button',{name:'Перейти к оформлению'}).click()
- await page.getByText('Ваш заказ',{exact:true}).waitFor()
- check(page.url().includes('/checkout'),'Existing checkout route receives ticket selection')
+ await page.getByRole('heading',{name:'Регистрация закрыта'}).waitFor()
+ check(await page.getByRole('button',{name:/Купить|оформление|Оплатить/}).count()===0,'Paid event has no purchase CTA')
+ await page.goto(host+'/catalog?free=1')
+ await page.locator('.editorial-event').first().waitFor()
+ check(await page.locator('.editorial-event').count()===1,'Free filter only returns organizer opt-in events')
+ await page.getByRole('link',{name:/Тестовый музыкальный вечер/}).click()
+ await page.getByRole('link',{name:'Войти и зарегистрироваться'}).waitFor()
+ await page.getByRole('link',{name:'Войти и зарегистрироваться'}).click()
+ await page.waitForURL('**/auth')
+ check(page.url().endsWith('/auth'),'Guests must authenticate before free registration')
+ await page.goto(host+'/checkout')
+ await page.getByRole('heading',{name:'Оформление временно недоступно'}).waitFor()
+ await page.goto(host+'/checkout/confirmation')
+ await page.getByRole('heading',{name:'Оформление временно недоступно'}).waitFor()
+ check(true,'Both legacy checkout routes blocked')
  await page.goto(host+'/refund')
  check(await page.getByText('Возврат билета',{exact:false}).count()>0,'Refund page still reachable')
  await page.goto(host+'/terms')

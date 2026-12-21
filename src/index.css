@@ -241,3 +241,21 @@ body {
 .hero-link>span::before,.inline-action>span::before,.primary-action>span[aria-hidden="true"]::before,.event-arrow::before,.category-tile>div>span::before,.category-shortcut>span::before{content:"";width:9px;height:9px;border-top:1.6px solid currentColor;border-right:1.6px solid currentColor;position:absolute;top:50%;left:50%;transform:translate(-38%,-62%)}
 .hero-link>span::after,.inline-action>span::after,.primary-action>span[aria-hidden="true"]::after,.event-arrow::after,.category-tile>div>span::after,.category-shortcut>span::after{content:"";width:13px;height:1.5px;background:currentColor;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) rotate(-45deg)}
 .organizer-mark .jet-mark{width:clamp(36px,4vw,62px);height:auto}
+
+/* V5.2 — free participation, separate from ticket sales */
+.rsvp-panel{background:#102f2b;color:#f5f0e5;border:1px solid #28483f;border-radius:22px;padding:clamp(22px,4vw,36px);box-shadow:0 12px 35px #0e2e2b14}
+.rsvp-kicker{color:#d7b87a;font-size:11px;font-weight:650;letter-spacing:.13em;margin-bottom:12px}
+.rsvp-panel h2{color:#fff8e9;font-size:clamp(26px,3vw,34px);line-height:1.15;font-weight:650;margin-bottom:14px}
+.rsvp-panel p:not(.rsvp-kicker){font-size:15px;line-height:1.6;color:#e3e3d8;margin-bottom:18px}
+.rsvp-action,.rsvp-secondary{display:block;width:100%;text-align:center;padding:13px 15px;border-radius:10px;font-weight:650;font-size:14px;cursor:pointer;border:1px solid #b8a06a}
+.rsvp-action{background:#e2c48a;color:#142b25;border-color:#e2c48a}
+.rsvp-secondary{background:transparent;color:inherit}
+.rsvp-panel button:disabled{opacity:.55;cursor:not-allowed}
+.rsvp-panel small{display:block;font-size:12px;line-height:1.5;color:#c6d1c9;margin-top:15px}
+.rsvp-account,.rsvp-owner a{display:block;color:#ecd5a4;font-weight:600;margin-top:15px;font-size:14px;text-decoration:underline}
+.rsvp-owner{border-top:1px solid #52675d;margin-top:20px;padding-top:16px}
+.rsvp-error{font-size:14px;color:#ffd9c6;margin-top:14px}
+.rsvp-error button{margin-top:8px}
+
+@media (max-width:1023px){.rsvp-panel{order:1}}
+@media (min-width:1024px){.rsvp-panel{order:2}}

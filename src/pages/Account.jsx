@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import Header from '../components/Header.jsx'
 import { Footer } from '../components/Footer.jsx'
 import JetMark from '../components/JetMark.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 import { listUserTickets, updateProfile, requestRefund } from '../lib/api.js'
+import MyRegistrations from '../components/MyRegistrations.jsx'
 import { downloadTicketPdf } from '../lib/ticketPdf.js'
 
 const SIDE_ITEMS = [
+  { key: 'registrations', label: 'Мои регистрации', icon: () => <span aria-hidden="true">✓</span> },
   {
     key: 'tickets',
     label: 'Мои билеты',
@@ -195,15 +197,7 @@ function TicketCard({ ticket, onRefundRequested }) {
               </span>
             ) : (
               <>
-                {ticket.canRequestRefund && (
-                  <button
-                    type="button"
-                    onClick={() => setShowRefund(true)}
-                    className="border border-border-2 rounded-[9px] px-3.5 sm:px-4 py-2.5 text-[12.5px] sm:text-[13px] font-semibold text-danger hover:bg-danger/10 transition-colors"
-                  >
-                    Запросить возврат
-                  </button>
-                )}
+                {ticket.canRequestRefund && <Link to="/contacts" className="border border-border-2 rounded-[9px] px-3 py-2.5 text-[12px] font-semibold">Вопрос по заказу</Link>}
                 <button
                   type="button"
                   onClick={() => setShowQR(true)}
@@ -365,18 +359,18 @@ function PaymentsSection() {
           <line x1="3" y1="10" x2="21" y2="10" stroke="#726E63" strokeWidth="1.6" />
         </svg>
       </div>
-      <div className="text-[15px] font-semibold text-ink-2 mb-1.5">Сохранённых способов оплаты пока нет</div>
+      <div className="text-[15px] font-semibold text-ink-2 mb-1.5">Оплата временно недоступна</div>
       <div className="text-[13px] leading-relaxed text-muted">
-        Сайт сейчас принимает оплату в тестовом режиме, поэтому сохранять карту не нужно — при
-        оформлении заказа достаточно указать способ оплаты один раз. Когда подключится приём
-        настоящих платежей, здесь появится возможность сохранить карту для быстрой оплаты.
+        Бесплатная регистрация не требует оплаты или банковских реквизитов. Историю прежних заказов можно посмотреть в разделе «Мои билеты».
       </div>
     </div>
   )
 }
 
 export default function Account() {
-  const [section, setSection] = useState('tickets')
+  const [params, setParams] = useSearchParams()
+  const section = ['tickets','registrations','profile','payments'].includes(params.get('section')) ? params.get('section') : 'registrations'
+  const setSection = (value) => setParams({section:value})
   const [tab, setTab] = useState('upcoming')
   const [tickets, setTickets] = useState({ upcoming: [], past: [] })
   const [loading, setLoading] = useState(true)
@@ -407,7 +401,7 @@ export default function Account() {
   const initials = (profile?.full_name || user?.email || '?')[0].toUpperCase()
   const fullName = profile?.full_name || user?.email || 'Аккаунт'
 
-  const sectionTitle = { tickets: 'Мои билеты', profile: 'Профиль', payments: 'Способы оплаты' }[section]
+  const sectionTitle = { registrations: 'Мои регистрации', tickets: 'Мои билеты', profile: 'Профиль', payments: 'Способы оплаты' }[section]
 
   const handleSignOut = async () => {
     await signOut()
@@ -500,6 +494,7 @@ export default function Account() {
             </>
           )}
 
+          {section === 'registrations' && user && <MyRegistrations key={user.id} userId={user.id}/>}
           {section === 'profile' && <ProfileSection />}
           {section === 'payments' && <PaymentsSection />}
         </div>
