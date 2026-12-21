@@ -1,3 +1,4 @@
+import { ticketQrDataUrl } from '../lib/ticketQr.js'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import Header from '../components/Header.jsx'
@@ -154,12 +155,8 @@ function TicketCard({ ticket, onRefundRequested }) {
       setDownloading(false)
     }
   }
-  // The QR encodes the order's own uuid — already unguessable — so the
-  // scanner at the door (Scan.jsx) can look it up and check it in via the
-  // check_in_ticket RPC. Falls back to the old decorative text if somehow
-  // there's no id (e.g. a ticket shaped before this field existed).
-  const qrData = encodeURIComponent(ticket.id || `Jetūna · ${ticket.eventTitle} · Заказ №${ticket.orderNumber}`)
-  const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${qrData}`
+  // Generate the ticket QR locally; never transmit its identifier.
+  const qrUrl = showQR ? ticketQrDataUrl(ticket.id) : null
   const badgeClass = STATUS_BADGE_STYLE[ticket.status] || 'text-teal-deep bg-teal/[0.12]'
 
   return (
@@ -238,13 +235,13 @@ function TicketCard({ ticket, onRefundRequested }) {
           >
             <div className="text-base font-semibold text-ink-2 mb-1">{ticket.eventTitle}</div>
             <div className="text-[13px] text-muted mb-4">Заказ №{ticket.orderNumber}</div>
-            <img
+            {qrUrl ? (<img
               src={qrUrl}
               alt="QR-код билета"
               width={240}
               height={240}
               className="mx-auto rounded-xl border border-border"
-            />
+            />) : <p role="status">QR-код билета недоступен</p>}
             <button
               type="button"
               onClick={() => setShowQR(false)}

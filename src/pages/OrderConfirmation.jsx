@@ -1,3 +1,4 @@
+import { ticketQrDataUrl } from '../lib/ticketQr.js'
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import SimpleHeader from '../components/SimpleHeader.jsx'
@@ -199,12 +200,8 @@ export default function OrderConfirmation() {
     )
   }
 
-  // Same api.qrserver.com pattern as the account page's QR modal — the code
-  // is the order's own uuid, checked against the database at the door
-  // (see Scan.jsx / check_in_ticket RPC), not just a decorative image.
-  const qrUrl = orderId
-    ? `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(orderId)}`
-    : null
+  // The QR is generated locally from the valid order identifier.
+  const qrUrl = ticketQrDataUrl(orderId)
 
   const handleDownload = async () => {
     setDownloading(true)

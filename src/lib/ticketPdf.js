@@ -1,3 +1,5 @@
+import { ticketQrPng } from './ticketQr.js'
+
 // Builds a designed single-page PDF e-ticket on explicit download request.
 // Keep the existing pinned CDN version for compatibility until a reviewed
 // npm/lockfile migration is available. No PDF script is loaded on page visit.
@@ -235,10 +237,8 @@ export async function downloadTicketPdf(ticket) {
   const qrSize = 150
   const qrX = (W - qrSize) / 2
   try {
-    const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(
-      ticket.id || ticket.orderNumber || ''
-    )}`
-    const qrDataUrl = await fetchCroppedImageDataUrl(qrUrl, qrSize, qrSize)
+    const qrDataUrl = ticketQrPng(ticket.id)
+    if (!qrDataUrl) throw new Error('Missing valid ticket identifier')
     doc.addImage(qrDataUrl, 'PNG', qrX, y, qrSize, qrSize)
   } catch {
     doc.setDrawColor(224, 220, 208)
