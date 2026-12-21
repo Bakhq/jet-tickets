@@ -7,6 +7,7 @@ const AuthContext = createContext(null)
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(null)
   const [profile, setProfile] = useState(null)
+  const [profileLoadedFor, setProfileLoadedFor] = useState(null)
   const [loading, setLoading] = useState(true)
 
   // Bootstrap the current session once, then keep it in sync with every
@@ -37,11 +38,15 @@ export function AuthProvider({ children }) {
     const userId = session?.user?.id
     if (!userId) {
       setProfile(null)
+      setProfileLoadedFor(null)
       return
     }
+    setProfile(null)
+    setProfileLoadedFor(null)
     getProfile(userId)
       .then((p) => active && setProfile(p))
       .catch(() => active && setProfile(null))
+      .finally(() => active && setProfileLoadedFor(userId))
     return () => {
       active = false
     }
@@ -109,6 +114,7 @@ export function AuthProvider({ children }) {
     session,
     user: session?.user || null,
     profile,
+    profileLoading: Boolean(session?.user?.id && profileLoadedFor !== session.user.id),
     loading,
     isOrganizer: profile?.role === 'organizer',
     // profiles.is_admin gates the /admin manual-payment-confirmation page —

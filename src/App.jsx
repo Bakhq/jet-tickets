@@ -1,8 +1,12 @@
-import { useEffect } from 'react'
+import { useEffect, lazy, Suspense } from 'react'
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import Home from './pages/Home.jsx'
 import Community from './pages/Community.jsx'
 import Favorites from './pages/Favorites.jsx'
+const Calendar = lazy(()=>import('./pages/Calendar.jsx'))
+const Artists = lazy(()=>import('./pages/Artists.jsx'))
+const CultureAdmin = lazy(()=>import('./pages/CultureAdmin.jsx'))
+const OrganizerReview = lazy(()=>import('./pages/OrganizerReview.jsx'))
 import PublicOrganizer from './pages/PublicOrganizer.jsx'
 import OrganizerProfile from './pages/OrganizerProfile.jsx'
 import Catalog from './pages/Catalog.jsx'
@@ -58,11 +62,12 @@ function RequireAuth({ children }) {
 // 'organizer' — set at signup (see Auth.jsx) and enforced server-side by
 // the events/ticket_tiers RLS policies in supabase/schema.sql either way.
 function RequireOrganizer({ children }) {
-  const { session, profile, loading } = useAuth()
+  const { session, profile, loading, profileLoading } = useAuth()
   const location = useLocation()
   if (loading) return <FullPageLoading />
   if (!session) return <Navigate to="/auth" replace state={{ from: location }} />
-  if (profile && profile.role !== 'organizer') return <Navigate to="/" replace />
+  if (profileLoading) return <FullPageLoading />
+  if (!profile || profile.role !== 'organizer' || session.user?.is_anonymous) return <Navigate to="/" replace />
   return children
 }
 
@@ -71,11 +76,12 @@ function RequireOrganizer({ children }) {
 // managing their own events. Enforced again server-side by the
 // list_pending_orders_admin / confirm_manual_payment RPCs either way.
 function RequireAdmin({ children }) {
-  const { session, profile, isAdmin, loading } = useAuth()
+  const { session, profile, isAdmin, loading, profileLoading } = useAuth()
   const location = useLocation()
   if (loading) return <FullPageLoading />
   if (!session) return <Navigate to="/auth" replace state={{ from: location }} />
-  if (profile && !isAdmin) return <Navigate to="/" replace />
+  if (profileLoading) return <FullPageLoading />
+  if (!profile || !isAdmin || session.user?.is_anonymous) return <Navigate to="/" replace />
   return children
 }
 
@@ -83,9 +89,14 @@ export default function App() {
   return (
     <>
       <ScrollToTop />
-      <Routes>
+      <Suspense fallback={<FullPageLoading/>}><Routes>
         <Route path="/" element={<Home />} />
         <Route path="/catalog" element={<Catalog />} />
+        <Route path="/calendar" element={<Calendar/>}/>
+        <Route path="/artists" element={<Artists/>}/>
+        <Route path="/artists/:slug" element={<Artists/>}/>
+        <Route path="/organizer/review" element={<RequireOrganizer><OrganizerReview/></RequireOrganizer>}/>
+        <Route path="/admin/moderation" element={<RequireAdmin><CultureAdmin/></RequireAdmin>}/>
         <Route path="/community" element={<Community/>}/>
         <Route path="/favorites" element={<Favorites/>}/>
         <Route path="/organizers/:id" element={<PublicOrganizer/>}/>
@@ -151,7 +162,7 @@ export default function App() {
         <Route path="/terms" element={<Terms />} />
         <Route path="/privacy" element={<Privacy />} />
         <Route path="*" element={<NotFound />} />
-      </Routes>
+      </Routes></Suspense>
     </>
   )
 }
