@@ -12,7 +12,7 @@ export default function EventCard({event}) {
       <p className="event-meta">{event.date}{event.time ? ' · '+event.time : ''}</p>
       <h3>{event.title}</h3>
       <p className="event-location">{event.city}{event.venue?' · '+event.venue:''}</p>
-      <div className="event-bottom"><span>{event.freeRegistrationEnabled ? 'Бесплатная регистрация' : 'Подробнее о событии'}</span><span className="event-arrow" aria-hidden="true">↗</span></div>
+      <div className="event-bottom"><span>{event.freeRegistrationEnabled ? 'Бесплатная регистрация' : event.priceFrom > 0 ? `${event.tiers?.length > 1 ? 'от ' : ''}${event.priceFrom.toLocaleString('ru-RU')} ₽` : 'Подробнее о событии'}</span><span className="event-arrow" aria-hidden="true">↗</span></div>
     </div>
   </Link>
 }

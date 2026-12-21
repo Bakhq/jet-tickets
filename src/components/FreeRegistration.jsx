@@ -57,6 +57,7 @@ export default function FreeRegistration({ event }) {
     {registered && <Link className="rsvp-account" to="/account?section=registrations">Мои регистрации ↗</Link>}
     {isOwner && <div className="rsvp-owner"><p>Записалось: {count ?? '—'}</p><Link to={`/organizer/events/${event.dbId}/edit`}>Настройки события ↗</Link></div>}
     {(open || registered) && <small>Регистрация не является билетом и не гарантирует место. Условия посещения уточняйте у организатора.</small>}
+    {!open && event.priceFrom > 0 && <div className="rsvp-owner"><p>Стоимость билета: <strong>{event.tiers?.length > 1 ? 'от ' : ''}{event.priceFrom.toLocaleString('ru-RU')} ₽</strong></p></div>}
     <small>Продажа билетов временно недоступна.</small>
   </section>
 }
