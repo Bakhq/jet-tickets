@@ -2,6 +2,8 @@ import {useEffect,useState} from 'react'
 import {Link} from 'react-router-dom'
 import Header from '../components/Header.jsx'
 import {Footer} from '../components/Footer.jsx'
+import WorkspaceAnalytics from '../components/WorkspaceAnalytics.jsx'
+import {useAuth} from '../context/AuthContext.jsx'
 import {platformStats,listModerationEvents,decideEvent} from '../lib/platform.js'
 const METRICS=[['active_events','Предстоящие события'],['pending_events','Афиши на модерации'],['pending_organizers','Заявки организаторов'],['artists','Опубликованные артисты'],['views_30d','Просмотры за 30 дней'],['favorites','Сохранения в аккаунтах'],['registrations','Бесплатные регистрации']]
 function ReviewCard({event,busy,onDecision}){
@@ -14,9 +16,13 @@ function ReviewCard({event,busy,onDecision}){
  </div></article>
 }
 export default function PlatformAdmin(){
+ const {user}=useAuth()
+ const [queueQuery,setQueueQuery]=useState(''),[queueOrder,setQueueOrder]=useState('oldest')
  const [state,setState]=useState(null),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false),[retry,setRetry]=useState(0)
- useEffect(()=>{let active=true;setState(null);Promise.all([platformStats(),listModerationEvents()]).then(([stats,events])=>{if(active)setState({stats,events})}).catch(()=>{if(active)setError('Не удалось загрузить данные. Проверьте права доступа.')});return()=>{active=false}},[retry])
+ useEffect(()=>{let active=true;setState(null);Promise.all([platformStats(),listModerationEvents()]).then(([stats,events])=>{if(active)setState({stats,events})}).catch(()=>{if(active)setError('Не удалось загрузить данные. Проверьте права доступа.')});return()=>{active=false}},[retry,user?.id])
  async function decide(event,status,reason){if(busy)return;setBusy(true);setError('');setNotice('');try{await decideEvent(event,status,reason);setNotice(status==='active'?'Афиша опубликована. Продажи по-прежнему закрыты.':'Афиша возвращена организатору.');setRetry(x=>x+1)}catch{setError('Не удалось сохранить решение. Возможно, афиша изменилась. Обновите список.')}finally{setBusy(false)}}
+ const queue=(state?.events||[]).filter(e=>[e.title,e.city,e.category].some(v=>String(v||'').toLowerCase().includes(queueQuery.trim().toLowerCase())))
+ if(queueOrder==='newest')queue.reverse()
  return <div className="jet-discovery min-h-screen flex flex-col"><Header/><main className="discovery-section catalog-main flex-1 platform-admin">
  <section className="community-hero"><div><h1>Управление Jetūna</h1><p>Афиша, модерация и статистика культурной платформы. Продажи отключены.</p></div><Link to="/admin/moderation" className="primary-action">Артисты и организаторы ↗</Link></section>
  {error&&<p role="alert" className="mt-4">{error} <button className="inline-action" onClick={()=>{setError('');setRetry(x=>x+1)}}>Обновить</button></p>}
@@ -24,9 +30,10 @@ export default function PlatformAdmin(){
  {!state&&!error?<p role="status" className="mt-6">Загрузка…</p>:state&&<>
  <div className="section-heading mt-8"><div><h2>Состояние платформы</h2><p>Фактические данные; просмотры приблизительные, без идентификации посетителей.</p></div><button className="secondary-action" disabled={busy} onClick={()=>setRetry(x=>x+1)}>Обновить</button></div>
  <div className="platform-metrics">{METRICS.map(([key,label])=><div key={key}><span>{label}</span><strong>{Number(state.stats?.[key]||0).toLocaleString('ru-RU')}</strong></div>)}</div>
- <div className="section-heading mt-10"><div><h2>Афиши на модерации</h2><p>События появляются в публичной афише только после одобрения.</p></div></div>
- {state.events.length?state.events.map(e=><ReviewCard key={e.id} event={e} busy={busy} onDecision={decide}/>):<div className="events-empty"><h3>Нет заявок на рассмотрении</h3></div>}
- <div className="section-heading mt-10"><div><h2>Популярность афиш</h2><p>Просмотры за 30 дней; сохранения и регистрации — текущие суммы.</p></div></div>
- <div className="platform-popular">{(state.stats?.top_events||[]).map(e=><div key={e.slug}><Link to={'/events/'+e.slug}>{e.title}</Link><span>Просмотры: <b>{Number(e.views).toLocaleString('ru-RU')}</b></span><span>Избранное: <b>{e.favorites}</b></span><span>Записи: <b>{e.registrations}</b></span></div>)}</div></>}
+ <div id="moderation-queue" className="section-heading mt-10"><div><h2>Афиши на модерации</h2><p>События появляются в публичной афише только после одобрения.</p></div></div>
+ <div className="workspace-filters"><label className="workspace-field">Поиск по заявкам<input placeholder="Название, город или категория" value={queueQuery} onChange={e=>setQueueQuery(e.target.value)}/></label><label className="workspace-field">Порядок<select value={queueOrder} onChange={e=>setQueueOrder(e.target.value)}><option value="oldest">Сначала ранние</option><option value="newest">Сначала новые</option></select></label></div>
+ {queue.length?queue.map(e=><ReviewCard key={e.id} event={e} busy={busy} onDecision={decide}/>):<div className="events-empty"><h3>{state.events.length?'Нет заявок по поиску':'Нет заявок на рассмотрении'}</h3></div>}
+ </>}
+ <div className="mt-10"><WorkspaceAnalytics admin revision={retry}/></div>
  </main><Footer/></div>
 }

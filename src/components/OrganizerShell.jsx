@@ -1,16 +1,10 @@
-import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 
-// `to: null` marks a nav item with no real page behind it yet — clicking it
-// shows the toast below instead of silently landing on the dashboard again
-// (which is confusing) or 404ing.
 const NAV_ITEMS = [
-  {key:'review',label:'Проверка организатора',to:'/organizer/review',icon:c=><span style={{color:c}} aria-hidden="true">✓</span>},
-  {key:'public-profile',label:'Публичная страница',to:'/organizer/profile',icon:c=><span style={{color:c}} aria-hidden="true">↗</span>},
   {
     key: 'dashboard',
-    label: 'Дашборд',
+    label: 'Обзор',
     to: '/organizer',
     icon: (c) => (
       <svg width="17" height="17" viewBox="0 0 24 24" fill="none">
@@ -20,13 +14,11 @@ const NAV_ITEMS = [
       </svg>
     ),
   },
+  {key:'analytics',label:'Аналитика',to:'/organizer/analytics',icon:c=><span style={{color:c}} aria-hidden="true">▥</span>},
   {
     key: 'events',
-    label: 'Мои события',
-    // This used to point straight at the "create new event" form, so the
-    // one nav item labelled "my events" never actually showed your events —
-    // the dashboard below is where the real list lives.
-    to: '/organizer',
+    label: 'Создать афишу',
+    to: '/organizer/events/new',
     icon: (c) => (
       <svg width="17" height="17" viewBox="0 0 24 24" fill="none">
         <rect x="4" y="5" width="16" height="14" rx="2" stroke={c} strokeWidth="1.6" />
@@ -34,61 +26,15 @@ const NAV_ITEMS = [
       </svg>
     ),
   },
-  {
-    key: 'scan',
-    label: 'Сканировать билеты',
-    to: '/organizer/scan',
-    icon: (c) => (
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="none">
-        <path
-          d="M4 8 V5 a1 1 0 0 1 1-1 H8 M16 4 H19 a1 1 0 0 1 1 1 V8 M20 16 V19 a1 1 0 0 1-1 1 H16 M8 20 H5 a1 1 0 0 1-1-1 V16"
-          stroke={c}
-          strokeWidth="1.6"
-          strokeLinecap="round"
-        />
-        <line x1="4" y1="12" x2="20" y2="12" stroke={c} strokeWidth="1.6" />
-      </svg>
-    ),
-  },
-  {
-    key: 'payouts',
-    label: 'Продажи и выплаты',
-    to: null,
-    icon: (c) => (
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="none">
-        <path d="M2 8 H22 M2 8 L4 5 H20 L22 8 M2 8 V18 H22 V8" stroke={c} strokeWidth="1.6" strokeLinejoin="round" />
-      </svg>
-    ),
-  },
-  {
-    key: 'settings',
-    label: 'Настройки',
-    to: null,
-    icon: (c) => (
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="none">
-        <circle cx="12" cy="12" r="3" stroke={c} strokeWidth="1.6" />
-        <path
-          d="M12 3 V5 M12 19 V21 M3 12 H5 M19 12 H21 M5.6 5.6 L7 7 M17 17 L18.4 18.4 M18.4 5.6 L17 7 M7 17 L5.6 18.4"
-          stroke={c}
-          strokeWidth="1.6"
-          strokeLinecap="round"
-        />
-      </svg>
-    ),
-  },
+  {key:'review',label:'Проверка организатора',to:'/organizer/review',icon:c=><span style={{color:c}} aria-hidden="true">✓</span>},
+  {key:'public-profile',label:'Публичная страница',to:'/organizer/profile',icon:c=><span style={{color:c}} aria-hidden="true">↗</span>},
+  {key:'settings',label:'Настройки аккаунта',to:'/account',icon:c=><span style={{color:c}} aria-hidden="true">⚙</span>},
+  {key:'catalog',label:'На сайт',to:'/catalog',icon:c=><span style={{color:c}} aria-hidden="true">↗</span>},
 ]
 
 export default function OrganizerShell({ active, children }) {
   const { profile, session, signOut } = useAuth()
   const navigate = useNavigate()
-  const [toast, setToast] = useState(null)
-
-  useEffect(() => {
-    if (!toast) return
-    const t = setTimeout(() => setToast(null), 2400)
-    return () => clearTimeout(t)
-  }, [toast])
-
   const name = profile?.full_name || session?.user?.email || 'Организатор'
   const company = profile?.company_name || session?.user?.email || ''
   const initials = name
@@ -140,20 +86,8 @@ export default function OrganizerShell({ active, children }) {
               isActive ? 'bg-teal/[0.14]' : 'hover:bg-white/[0.06]'
             }`
 
-            if (!item.to) {
-              return (
-                <button
-                  key={item.key}
-                  type="button"
-                  onClick={() => setToast(`«${item.label}» скоро появится`)}
-                  className={className}
-                >
-                  {content}
-                </button>
-              )
-            }
             return (
-              <Link key={item.key} to={item.to} className={className}>
+              <Link key={item.key} to={item.to} aria-current={isActive?"page":undefined} className={className}>
                 {content}
               </Link>
             )
@@ -186,11 +120,6 @@ export default function OrganizerShell({ active, children }) {
       {/* MAIN */}
       <div className="flex-1 min-w-0 px-5 sm:px-8 lg:px-10 py-6 sm:py-8 lg:py-9 lg:pb-[60px]">{children}</div>
 
-      {toast && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 bg-ink text-cream text-[13px] font-medium px-4 py-2.5 rounded-[10px] shadow-[0_12px_28px_rgba(11,10,13,0.28)] z-50">
-          {toast}
-        </div>
-      )}
     </div>
   )
 }

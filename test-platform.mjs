@@ -18,6 +18,7 @@ async function setup(uid){
   const send=(data,status=200)=>r.fulfill({status,headers,body:JSON.stringify(data)})
   if(method==='OPTIONS')return r.fulfill({status:204,headers})
   if(url.pathname==='/rest/v1/rpc/record_event_view'){views.push(req.postDataJSON());return r.fulfill({status:204,headers})}
+  if(url.pathname==='/rest/v1/rpc/workspace_analytics')return send({days:30,start:'2026-11-22',end:'2026-12-21',events:[],daily:[]})
   if(url.pathname==='/rest/v1/rpc/admin_platform_stats')return send({active_events:event.status==='active'?1:0,pending_events:event.status==='pending_review'?1:0,artists:1,pending_organizers:0,views_30d:views.length,favorites:0,registrations:0,top_events:[]})
   if(url.pathname==='/rest/v1/events'){
    if(method==='POST'||method==='PATCH'){
