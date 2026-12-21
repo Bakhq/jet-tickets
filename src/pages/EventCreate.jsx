@@ -100,6 +100,7 @@ export default function EventCreate() {
   const [loadingEvent, setLoadingEvent] = useState(isEdit)
   const [loadError, setLoadError] = useState('')
   const [slug, setSlug] = useState(null)
+  const [moderationNote,setModerationNote]=useState('')
   const [title, setTitle] = useState('')
   const [category, setCategory] = useState('Концерт')
   const [ageRating, setAgeRating] = useState('12+')
@@ -120,6 +121,7 @@ export default function EventCreate() {
           return
         }
         setSlug(ev.id)
+        setModerationNote(ev.moderationNote||'')
         setFreeRegistrationEnabled(ev.freeRegistrationEnabled)
         setAddress(ev.address || '')
         setTitle(ev.title || '')
@@ -214,10 +216,10 @@ export default function EventCreate() {
       if (coverFile) {
         setUploadingCover(true)
         const ext = (coverFile.name.split('.').pop() || 'jpg').toLowerCase()
-        const path = `${user.id}/${eventSlug}.${ext}`
+        const path = `${user.id}/${eventSlug}-${crypto.randomUUID()}.${ext}`
         const { error: uploadErr } = await supabase.storage
           .from('event-covers')
-          .upload(path, coverFile, { cacheControl: '3600', upsert: true, contentType: coverFile.type })
+          .upload(path, coverFile, { cacheControl: '3600', upsert: false, contentType: coverFile.type })
         setUploadingCover(false)
         if (uploadErr) {
           setError('Не удалось загрузить обложку: ' + (uploadErr.message || 'ошибка загрузки'))
@@ -268,7 +270,7 @@ export default function EventCreate() {
           coverImageUrl: coverImageUrl || null,
         })
       }
-      setSaved(publish ? 'published' : 'draft')
+      setSaved(publish ? 'pending' : 'draft')
       setTimeout(() => navigate('/organizer'), 1200)
     } catch (err) {
       setError(err.message || 'Не удалось сохранить событие.')
@@ -307,6 +309,8 @@ export default function EventCreate() {
         {isEdit ? 'Редактировать событие' : 'Создать событие'}
       </div>
 
+      <p className="text-sm text-muted mb-4">Новые и изменённые афиши публикуются после проверки редакцией. При редактировании опубликованной афиши она временно скрывается до повторного одобрения.</p>
+      {moderationNote&&<p className="review-row">Комментарий редакции: {moderationNote}</p>}
       {error && (
         <div className="bg-danger/10 border border-danger/25 text-danger text-sm font-semibold rounded-xl px-4 py-3.5 mb-6">
           {error}
@@ -315,7 +319,7 @@ export default function EventCreate() {
 
       {saved && (
         <div className="bg-teal/[0.12] border border-teal/30 text-teal-deep text-sm font-semibold rounded-xl px-4 py-3.5 mb-6">
-          {saved === 'draft' ? 'Черновик сохранён.' : 'Событие опубликовано.'} Переходим в дашборд…
+          {saved === 'draft' ? 'Черновик сохранён.' : 'Афиша отправлена на модерацию.'} Переходим в дашборд…
         </div>
       )}
 
@@ -497,7 +501,7 @@ export default function EventCreate() {
             disabled={submitting}
             className="bg-teal text-ink font-semibold text-sm px-5 py-3.5 rounded-[10px] hover:opacity-85 transition-opacity disabled:opacity-60"
           >
-            {isEdit ? 'Сохранить изменения' : 'Опубликовать событие'}
+            Отправить на модерацию
           </button>
         </div>
       </form>

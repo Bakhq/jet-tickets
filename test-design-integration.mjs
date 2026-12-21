@@ -14,9 +14,10 @@ await page.route('**/*',async r=>{
  const req=r.request(),url=new URL(req.url())
  if(url.origin===host||url.protocol==='data:')return r.continue()
  if(url.hostname==='jetuna-test.invalid'){
-  if(req.method()!=='GET'&&req.method()!=='OPTIONS')writes.push(req.method()+' '+url.pathname)
+  if(req.method()!=='GET'&&req.method()!=='OPTIONS'&&url.pathname!=='/rest/v1/rpc/record_event_view')writes.push(req.method()+' '+url.pathname)
   const headers={'access-control-allow-origin':'*','access-control-allow-methods':'GET, OPTIONS','access-control-allow-headers':'*','content-type':'application/json'}
   if(req.method()==='OPTIONS')return r.fulfill({status:204,headers})
+  if(url.pathname==='/rest/v1/rpc/record_event_view')return r.fulfill({status:204,headers})
   if(url.pathname==='/rest/v1/events'){
    const slug=url.searchParams.get('slug'),id=url.searchParams.get('id')
    const filtered=rows.filter(e=>(!slug||slug==='eq.'+e.slug)&&(!id||id==='eq.'+e.id))
@@ -58,8 +59,10 @@ try{
  await page.getByRole('heading',{name:'Оформление временно недоступно'}).waitFor()
  check(true,'Both legacy checkout routes blocked')
  await page.goto(host+'/refund')
+ await page.getByRole('heading',{name:'Возврат билета'}).waitFor()
  check(await page.getByText('Возврат билета',{exact:false}).count()>0,'Refund page still reachable')
  await page.goto(host+'/terms')
+ await page.getByRole('heading',{name:'Условия использования'}).waitFor()
  check(await page.getByText('Условия использования',{exact:false}).count()>0,'Legal terms route remains reachable')
  await page.goto(host+'/admin')
  await page.waitForURL('**/auth')

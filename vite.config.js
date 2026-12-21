@@ -11,4 +11,5 @@ export default defineConfig({
   // root, so '/' is always correct regardless of route depth.
   base: '/',
   plugins: [react(), tailwindcss()],
+  build: {rolldownOptions:{output:{codeSplitting:{groups:[{name:'supabase-vendor',test:/node_modules[\\/]@supabase[\\/]/}]}}}},
 })

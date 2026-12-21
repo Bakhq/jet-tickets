@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import '@fontsource-variable/jost'
 import './index.css'
+import './lib/pwa.js'
 import App from './App.jsx'
 import { AuthProvider } from './context/AuthContext.jsx'
 

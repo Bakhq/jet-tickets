@@ -1,0 +1,15 @@
+import {chromium} from 'playwright'
+import assert from 'node:assert/strict'
+const host=process.env.TEST_SITE_URL||'http://127.0.0.1:4180'
+const browser=await chromium.launch({...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{}),headless:true,args:['--no-sandbox']})
+try{
+ const ctx=await browser.newContext(),page=await ctx.newPage()
+ await page.goto(host+'/install')
+ await page.getByRole('heading',{name:'Jetūna всегда под рукой'}).waitFor()
+ const data=await page.evaluate(async()=>{await navigator.serviceWorker.ready;return {manifest:await fetch('/manifest.webmanifest').then(x=>x.json()),controlled:Boolean(navigator.serviceWorker.controller),keys:(await caches.open('jetuna-offline-v55').then(c=>c.keys())).map(r=>new URL(r.url).pathname)}})
+ assert.equal(data.manifest.display,'standalone');assert.ok(data.manifest.icons.some(i=>i.sizes==='512x512'&&i.purpose.includes('maskable')));assert.deepEqual(data.keys.sort(),['/offline.html','/pwa/icon-192.png'])
+ await page.waitForFunction(()=>Boolean(navigator.serviceWorker.controller))
+ await ctx.setOffline(true);await page.goto(host+'/account');await page.getByRole('heading',{name:'Нет подключения к интернету'}).waitFor()
+ assert.equal(await page.getByText('Личные данные не сохраняются в офлайн-кеше.',{exact:false}).isVisible(),true)
+ console.log('PASS production manifest, icon, service worker, offline fallback, only public fixed assets cached')
+}finally{await browser.close()}
