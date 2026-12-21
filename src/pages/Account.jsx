@@ -133,7 +133,9 @@ function TicketCard({ ticket, onRefundRequested }) {
   const [showRefund, setShowRefund] = useState(false)
   const [downloading, setDownloading] = useState(false)
 
+  const canShowTicket = ticket.rawStatus === 'paid'
   const handleDownload = async () => {
+    if (!canShowTicket) return
     setDownloading(true)
     try {
       await downloadTicketPdf({
@@ -156,7 +158,7 @@ function TicketCard({ ticket, onRefundRequested }) {
     }
   }
   // Generate the ticket QR locally; never transmit its identifier.
-  const qrUrl = showQR ? ticketQrDataUrl(ticket.id) : null
+  const qrUrl = canShowTicket && showQR ? ticketQrDataUrl(ticket.id) : null
   const badgeClass = STATUS_BADGE_STYLE[ticket.status] || 'text-teal-deep bg-teal/[0.12]'
 
   return (
@@ -196,9 +198,9 @@ function TicketCard({ ticket, onRefundRequested }) {
             {/* A pending manual-payment order has no ticket yet — the QR and PDF
                 only make sense once the admin confirms the transfer and the
                 order flips to 'paid' (see confirmManualPayment in src/lib/api.js). */}
-            {ticket.rawStatus === 'pending' ? (
+            {!canShowTicket ? (
               <span className="text-[12.5px] sm:text-[13px] text-muted-light italic">
-                Билет откроется после подтверждения оплаты
+                {ticket.rawStatus === 'pending' ? 'Билет откроется после подтверждения оплаты' : 'QR-код и PDF недоступны для этого статуса'}
               </span>
             ) : (
               <>
@@ -224,7 +226,7 @@ function TicketCard({ ticket, onRefundRequested }) {
         </div>
       </div>
 
-      {showQR && (
+      {canShowTicket && showQR && (
         <div
           className="fixed inset-0 bg-ink/60 flex items-center justify-center z-50 px-5"
           onClick={() => setShowQR(false)}

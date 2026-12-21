@@ -53,7 +53,7 @@ function arrayBufferToBase64(buf) {
 }
 
 async function fetchFontBase64(url) {
-  const res = await fetch(url)
+  const res = await fetch(url, { credentials: 'omit', referrerPolicy: 'no-referrer' })
   if (!res.ok) throw new Error('font fetch failed: ' + res.status)
   return arrayBufferToBase64(await res.arrayBuffer())
 }
@@ -92,7 +92,7 @@ function loadImageEl(src) {
 // for JPEG/PNG/WEBP sources alike since the crop happens on a canvas rather
 // than relying on jsPDF's own (format-limited) image support.
 async function fetchCroppedImageDataUrl(url, outW, outH, scale = 2) {
-  const res = await fetch(url)
+  const res = await fetch(url, { credentials: 'omit', referrerPolicy: 'no-referrer' })
   if (!res.ok) throw new Error('image fetch failed: ' + res.status)
   const blob = await res.blob()
   const dataUrl = await readBlobAsDataUrl(blob)
