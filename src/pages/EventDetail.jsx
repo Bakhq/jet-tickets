@@ -9,28 +9,8 @@ import FreeRegistration from '../components/FreeRegistration.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 import { dateKey } from '../lib/discovery.js'
 
-// Favorites have no backend table yet, so they're kept per-browser in
-// localStorage — enough to make the heart button real (it remembers what
-// you starred here) without needing a schema change for a first pass.
-const FAVORITES_KEY = 'jetuna:favorites'
-
-function readFavorites() {
-  try {
-    const raw = localStorage.getItem(FAVORITES_KEY)
-    return raw ? new Set(JSON.parse(raw)) : new Set()
-  } catch {
-    return new Set()
-  }
-}
-
-function writeFavorites(set) {
-  try {
-    localStorage.setItem(FAVORITES_KEY, JSON.stringify([...set]))
-  } catch {
-    // localStorage unavailable (private mode, quota) — favorite still
-    // toggles visually for this render, it just won't persist.
-  }
-}
+import FavoriteButton from '../components/FavoriteButton.jsx'
+import { getOrganizerProfile } from '../lib/community.js'
 
 // "Share as?" menu targets — deep-linking to each service's own share/compose
 // URL, so no SDK or app registration is needed for any of them.
@@ -65,7 +45,7 @@ export default function EventDetail() {
   const [notFound, setNotFound] = useState(false)
   const [loadError, setLoadError] = useState(false)
   const [attempt, setAttempt] = useState(0)
-  const [favorited, setFavorited] = useState(false)
+  const [publicOrganizer, setPublicOrganizer] = useState(null)
   const [toast, setToast] = useState(null)
   const [shareOpen, setShareOpen] = useState(false)
 
@@ -84,7 +64,6 @@ export default function EventDetail() {
         }
         setEvent(ev)
         setSimilar(all.filter(e=>e.id!==ev.id && e.rawDate>=dateKey()).sort((a,b)=>Number(b.category===ev.category)-Number(a.category===ev.category)).slice(0,4))
-        setFavorited(readFavorites().has(ev.id))
       })
       .catch(() => active && setLoadError(true))
       .finally(() => active && setLoading(false))
@@ -99,20 +78,11 @@ export default function EventDetail() {
     return () => clearTimeout(t)
   }, [toast])
 
-  const toggleFavorite = () => {
-    if (!event) return
-    const set = readFavorites()
-    if (set.has(event.id)) {
-      set.delete(event.id)
-      setFavorited(false)
-      setToast('Убрано из избранного')
-    } else {
-      set.add(event.id)
-      setFavorited(true)
-      setToast('Добавлено в избранное')
-    }
-    writeFavorites(set)
-  }
+  useEffect(()=>{
+    let active=true;setPublicOrganizer(null)
+    if(event?.organizerId)getOrganizerProfile(event.organizerId).then(p=>{if(active)setPublicOrganizer(p)}).catch(()=>{})
+    return()=>{active=false}
+  },[event?.organizerId])
 
   const copyLink = async (url) => {
     if (navigator.clipboard?.writeText) {
@@ -247,24 +217,7 @@ export default function EventDetail() {
               </div>
             </div>
             <div className="flex gap-2.5 sm:gap-3 shrink-0">
-              <button
-                type="button"
-                onClick={toggleFavorite}
-                aria-label={favorited ? 'Убрать из избранного' : 'В избранное'}
-                aria-pressed={favorited}
-                className={`w-9 h-9 sm:w-11 sm:h-11 rounded-[10px] border flex items-center justify-center transition-colors ${
-                  favorited ? 'bg-teal border-teal' : 'border-white/[0.14] hover:bg-white/[0.06]'
-                }`}
-              >
-                <svg width="16" height="16" viewBox="0 0 24 24" fill={favorited ? '#0B0A0D' : 'none'}>
-                  <path
-                    d="M12 21 C12 21 4 15.5 4 9.5 C4 6.5 6.2 4.5 9 4.5 C10.5 4.5 11.6 5.2 12 6.2 C12.4 5.2 13.5 4.5 15 4.5 C17.8 4.5 20 6.5 20 9.5 C20 15.5 12 21 12 21 Z"
-                    stroke={favorited ? '#0B0A0D' : '#F5F3EF'}
-                    strokeWidth="1.5"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-              </button>
+              <FavoriteButton key={event.dbId+':'+(user?.id||'guest')} event={event} onMessage={setToast}/>
               <button
                 type="button"
                 onClick={openShare}
@@ -304,6 +257,7 @@ export default function EventDetail() {
           </div>
 
           </>}
+          {publicOrganizer && <div className="community-organizer-inline mb-8"><div><span className="text-xs text-muted">Организатор</span><h2 className="text-lg font-bold">{publicOrganizer.display_name}</h2></div><Link className="inline-action" to={`/organizers/${publicOrganizer.organizer_id}`}>Страница ↗</Link></div>}
           <div className="text-lg sm:text-[22px] font-bold text-ink-2 mb-3 sm:mb-4">Место проведения</div>
           <div className="text-[13px] sm:text-sm text-muted-2 mb-3.5">
             {[event.city, event.venue, event.address].filter(Boolean).join(' · ')}

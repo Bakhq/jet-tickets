@@ -1,6 +1,10 @@
 import { useEffect } from 'react'
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import Home from './pages/Home.jsx'
+import Community from './pages/Community.jsx'
+import Favorites from './pages/Favorites.jsx'
+import PublicOrganizer from './pages/PublicOrganizer.jsx'
+import OrganizerProfile from './pages/OrganizerProfile.jsx'
 import Catalog from './pages/Catalog.jsx'
 import EventDetail from './pages/EventDetail.jsx'
 import Header from './components/Header.jsx'
@@ -82,6 +86,10 @@ export default function App() {
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/catalog" element={<Catalog />} />
+        <Route path="/community" element={<Community/>}/>
+        <Route path="/favorites" element={<Favorites/>}/>
+        <Route path="/organizers/:id" element={<PublicOrganizer/>}/>
+        <Route path="/organizer/profile" element={<RequireOrganizer><OrganizerProfile/></RequireOrganizer>}/>
         <Route path="/events/:id" element={<EventDetail />} />
         <Route path="/checkout" element={<CheckoutMaintenance />} />
         <Route path="/checkout/confirmation" element={<CheckoutMaintenance />} />
