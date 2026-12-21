@@ -1,23 +1,6 @@
 import { Link } from 'react-router-dom'
 import JetLogo from './JetLogo.jsx'
 
-const BADGES = ['VISA', 'MASTERCARD', 'МИР', 'СБП']
-
-function PaymentBadges() {
-  return (
-    <div className="flex flex-wrap items-center gap-2">
-      {BADGES.map((b) => (
-        <div
-          key={b}
-          className="border border-white/[0.14] rounded-[5px] px-[9px] py-[5px] text-[11px] font-semibold tracking-wide text-muted-light"
-        >
-          {b}
-        </div>
-      ))}
-    </div>
-  )
-}
-
 const COLUMNS = [
   {
     title: 'Компания',
@@ -28,10 +11,10 @@ const COLUMNS = [
     ],
   },
   {
-    title: 'Билеты',
+    title: 'Афиша',
     links: [
       ['Мероприятия', '/catalog'],
-      ['Города', '/catalog'],
+      ['Бесплатная регистрация', '/catalog?free=1'],
       ['Возврат билета', '/refund'],
     ],
   },
@@ -39,7 +22,7 @@ const COLUMNS = [
     title: 'Организаторам',
     links: [
       ['Разместить событие', '/organizer'],
-      ['Тарифы', '/pricing'],
+
     ],
   },
 ]
@@ -82,7 +65,7 @@ export function Footer() {
             © 2026 Jetūna. Все права защищены.
           </div>
           <div className="order-1 sm:order-2">
-            <PaymentBadges />
+            <span className="text-[12px] text-muted-dark">Продажа билетов временно недоступна</span>
           </div>
           <div className="flex gap-4.5 sm:gap-6 order-2 sm:order-3">
             <Link to="/terms" className="text-[13px] text-muted-dark hover:text-cream transition-colors">

@@ -1,33 +1,13 @@
-import { useEffect, useMemo, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
 import Header from '../components/Header.jsx'
 import { Footer } from '../components/Footer.jsx'
 import JetMark from '../components/JetMark.jsx'
 import { getEvent, listEvents } from '../lib/api.js'
 
-function QtyStepper({ value, onChange }) {
-  return (
-    <div className="flex items-center gap-2.5">
-      <button
-        type="button"
-        onClick={() => onChange(Math.max(0, value - 1))}
-        className="w-7 h-7 rounded-lg border border-border-2 flex items-center justify-center text-ink-2 hover:bg-[#F0EEE6] transition-colors"
-        aria-label="Уменьшить количество"
-      >
-        −
-      </button>
-      <div className="w-3.5 text-center text-sm font-semibold text-ink-2">{value}</div>
-      <button
-        type="button"
-        onClick={() => onChange(value + 1)}
-        className="w-7 h-7 rounded-lg border border-border-2 flex items-center justify-center text-ink-2 hover:bg-[#F0EEE6] transition-colors"
-        aria-label="Увеличить количество"
-      >
-        +
-      </button>
-    </div>
-  )
-}
+import FreeRegistration from '../components/FreeRegistration.jsx'
+import { useAuth } from '../context/AuthContext.jsx'
+import { dateKey } from '../lib/discovery.js'
 
 // Favorites have no backend table yet, so they're kept per-browser in
 // localStorage — enough to make the heart button real (it remembers what
@@ -77,13 +57,14 @@ const SHARE_TARGETS = [
 
 export default function EventDetail() {
   const { id } = useParams()
-  const navigate = useNavigate()
+  const { user } = useAuth()
 
   const [event, setEvent] = useState(null)
   const [similar, setSimilar] = useState([])
   const [loading, setLoading] = useState(true)
   const [notFound, setNotFound] = useState(false)
-  const [qty, setQty] = useState({})
+  const [loadError, setLoadError] = useState(false)
+  const [attempt, setAttempt] = useState(0)
   const [favorited, setFavorited] = useState(false)
   const [toast, setToast] = useState(null)
   const [shareOpen, setShareOpen] = useState(false)
@@ -92,24 +73,25 @@ export default function EventDetail() {
     let active = true
     setLoading(true)
     setNotFound(false)
-    Promise.all([getEvent(id), listEvents()])
+    setLoadError(false)
+    setEvent(null)
+    Promise.all([getEvent(id), listEvents().catch(()=>[])])
       .then(([ev, all]) => {
         if (!active) return
-        if (!ev) {
+        if (!ev || (ev.status !== 'active' && ev.organizerId !== user?.id)) {
           setNotFound(true)
           return
         }
         setEvent(ev)
-        setQty(Object.fromEntries(ev.tiers.map((t, i) => [t.id, i === 0 ? 1 : 0])))
-        setSimilar(all.filter((e) => e.id !== ev.id).slice(0, 4))
+        setSimilar(all.filter(e=>e.id!==ev.id && e.rawDate>=dateKey()).sort((a,b)=>Number(b.category===ev.category)-Number(a.category===ev.category)).slice(0,4))
         setFavorited(readFavorites().has(ev.id))
       })
-      .catch(() => active && setNotFound(true))
+      .catch(() => active && setLoadError(true))
       .finally(() => active && setLoading(false))
     return () => {
       active = false
     }
-  }, [id])
+  }, [id, user?.id, attempt])
 
   useEffect(() => {
     if (!toast) return
@@ -185,12 +167,6 @@ export default function EventDetail() {
     setShareOpen(false)
   }
 
-  const total = useMemo(
-    () => (event ? event.tiers.reduce((sum, t) => sum + (qty[t.id] || 0) * t.price, 0) : 0),
-    [event, qty]
-  )
-  const selectedTiers = event ? event.tiers.filter((t) => (qty[t.id] || 0) > 0) : []
-
   if (loading) {
     return (
       <div className="min-h-screen flex flex-col">
@@ -203,13 +179,14 @@ export default function EventDetail() {
     )
   }
 
-  if (notFound || !event) {
+  if (loadError || notFound || !event) {
     return (
       <div className="min-h-screen flex flex-col">
         <Header variant="public" active="catalog" />
         <div className="flex-1 flex items-center justify-center px-5 py-20 text-center">
           <div>
-            <div className="text-2xl font-bold text-ink-2 mb-3">Событие не найдено</div>
+            <div className="text-2xl font-bold text-ink-2 mb-3">{loadError ? 'Не удалось загрузить событие' : 'Событие не найдено'}</div>
+            {loadError && <button className="rsvp-secondary mb-4" onClick={()=>setAttempt(n=>n+1)}>Повторить попытку</button>}
             <Link to="/catalog" className="text-teal-deep font-semibold">
               ← Вернуться в каталог
             </Link>
@@ -220,18 +197,8 @@ export default function EventDetail() {
     )
   }
 
-  const goToCheckout = () => {
-    if (selectedTiers.length === 0) return
-    navigate('/checkout', {
-      state: {
-        eventId: event.id,
-        selections: selectedTiers.map((t) => ({ tierId: t.id, tierName: t.name, price: t.price, qty: qty[t.id] })),
-      },
-    })
-  }
-
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="jet-discovery min-h-screen flex flex-col">
       <Header variant="public" active="catalog" />
 
       {/* HERO */}
@@ -257,7 +224,7 @@ export default function EventDetail() {
         )}
         <div className="relative max-w-[1440px] mx-auto px-5 sm:px-12 py-7 sm:py-14 pb-8 sm:pb-16">
           <div className="text-xs sm:text-[13px] text-muted-dark mb-3.5 sm:mb-5">
-            Главная / Мероприятия / <span className="text-muted-light">{event.category}</span>
+            <Link to="/">Главная</Link> / <Link to="/catalog">Афиша</Link> / <span className="text-muted-light">{event.category}</span>
           </div>
           <div className="flex items-start justify-between gap-10 flex-wrap">
             <div className="max-w-[760px]">
@@ -272,7 +239,7 @@ export default function EventDetail() {
                   <span className="text-teal">●</span> {event.date}, {event.time}
                 </div>
                 <div className="flex items-center gap-2.5 text-[13.5px] sm:text-[15px] text-[#D8D4C9]">
-                  <span className="text-teal">●</span> {event.venue} — {event.address}
+                  <span className="text-teal">●</span> {[event.city, event.venue, event.address].filter(Boolean).join(' · ')}
                 </div>
                 <div className="flex items-center gap-2.5 text-[13.5px] sm:text-[15px] text-[#D8D4C9]">
                   <span className="text-teal">●</span> {event.ageRating}
@@ -320,12 +287,13 @@ export default function EventDetail() {
       {/* CONTENT */}
       <div className="max-w-[1440px] mx-auto w-full px-5 sm:px-12 py-8 sm:py-14 grid lg:grid-cols-[1.6fr_1fr] gap-8 sm:gap-12 items-start">
         {/* LEFT */}
-        <div>
+        <div className="order-2 lg:order-1">
           <div className="text-lg sm:text-[22px] font-bold text-ink-2 mb-3 sm:mb-4">О событии</div>
           <p className="text-sm sm:text-[15px] leading-[1.7] text-[#4A473F] mb-7 sm:mb-8">
-            {event.description}
+            {event.description || 'Организатор пока не добавил описание.'}
           </p>
 
+          {event.notes.length > 0 && <>
           <div className="text-lg sm:text-[22px] font-bold text-ink-2 mb-3 sm:mb-4">Что нужно знать</div>
           <div className="flex flex-col gap-2.5 sm:gap-3 mb-7 sm:mb-8">
             {event.notes.map((note) => (
@@ -335,31 +303,10 @@ export default function EventDetail() {
             ))}
           </div>
 
+          </>}
           <div className="text-lg sm:text-[22px] font-bold text-ink-2 mb-3 sm:mb-4">Место проведения</div>
-          <div
-            className="relative h-[160px] sm:h-[220px] rounded-2xl mb-4 overflow-hidden flex items-center justify-center"
-            style={{
-              backgroundColor: '#E8E5DC',
-              backgroundImage:
-                'linear-gradient(#DAD6C9 1px, transparent 1px), linear-gradient(90deg, #DAD6C9 1px, transparent 1px)',
-              backgroundSize: '28px 28px',
-            }}
-          >
-            <div className="flex flex-col items-center gap-2">
-              <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
-                <path
-                  d="M12 21 C12 21 19 14 19 9 C19 5.1 15.9 2 12 2 C8.1 2 5 5.1 5 9 C5 14 12 21 12 21 Z"
-                  fill="#0B0A0D"
-                />
-                <circle cx="12" cy="9" r="2.6" fill="#F5F3EF" />
-              </svg>
-              <div className="text-[12px] sm:text-[13px] font-semibold text-muted-2 text-center px-6">
-                {event.venue}
-              </div>
-            </div>
-          </div>
           <div className="text-[13px] sm:text-sm text-muted-2 mb-3.5">
-            {event.venue} — {event.address}
+            {[event.city, event.venue, event.address].filter(Boolean).join(' · ')}
           </div>
           <div className="flex flex-wrap gap-2.5">
             <a
@@ -385,48 +332,7 @@ export default function EventDetail() {
           </div>
         </div>
 
-        {/* RIGHT: TICKETS */}
-        <div className="lg:sticky lg:top-6 bg-white border border-border rounded-2xl p-5 sm:p-7">
-          <div className="text-base sm:text-lg font-bold text-ink-2 mb-4 sm:mb-5">Выбор билетов</div>
-
-          <div className="flex flex-col gap-3.5 sm:gap-4 mb-5 sm:mb-6">
-            {event.tiers.map((t, i) => (
-              <div
-                key={t.id}
-                className={`flex items-center justify-between ${
-                  i < event.tiers.length - 1 ? 'pb-3.5 sm:pb-4 border-b border-border' : ''
-                }`}
-              >
-                <div>
-                  <div className="text-sm sm:text-[15px] font-semibold text-ink-2 mb-0.5">{t.name}</div>
-                  <div className="text-xs sm:text-[13px] text-muted">
-                    {t.price.toLocaleString('ru-RU')} ₽
-                  </div>
-                </div>
-                <QtyStepper value={qty[t.id] || 0} onChange={(v) => setQty((q) => ({ ...q, [t.id]: v }))} />
-              </div>
-            ))}
-          </div>
-
-          <div className="flex items-center justify-between pt-3.5 sm:pt-4 border-t border-border mb-4 sm:mb-5">
-            <span className="text-sm sm:text-[15px] font-semibold text-ink-2">Итого</span>
-            <span className="text-lg sm:text-xl font-bold text-ink-2">
-              {total.toLocaleString('ru-RU')} ₽
-            </span>
-          </div>
-
-          <button
-            type="button"
-            onClick={goToCheckout}
-            disabled={selectedTiers.length === 0}
-            className="block w-full text-center bg-teal text-ink font-semibold text-sm sm:text-[15px] py-3.5 rounded-[10px] mb-3 hover:opacity-85 transition-opacity disabled:opacity-40 disabled:cursor-not-allowed"
-          >
-            Перейти к оформлению
-          </button>
-          <div className="text-[11.5px] sm:text-xs leading-relaxed text-muted text-center">
-            Билет в электронном виде придёт на почту сразу после оплаты
-          </div>
-        </div>
+        <FreeRegistration key={event.dbId + ':' + (user?.id || 'guest')} event={event}/>
       </div>
 
       {/* SIMILAR */}
@@ -456,7 +362,7 @@ export default function EventDetail() {
                     {e.date} · {e.city}
                   </div>
                   <span className="text-[13px] sm:text-sm font-bold text-ink-2">
-                    от {e.priceFrom.toLocaleString('ru-RU')} ₽
+                    {e.freeRegistrationEnabled ? 'Бесплатная регистрация' : 'Подробнее'}
                   </span>
                 </div>
               </Link>

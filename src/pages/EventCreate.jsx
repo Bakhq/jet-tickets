@@ -4,19 +4,12 @@ import OrganizerShell from '../components/OrganizerShell.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 import { createEvent, generateEventSlug, getEvent, updateEvent } from '../lib/api.js'
 import { supabase } from '../lib/supabaseClient.js'
+import { CATEGORIES } from '../lib/discovery.js'
 
 // Mirrors the event-covers bucket's own restrictions (see Storage settings)
 // so a rejected file gets a clear message here instead of a raw upload error.
 const MAX_COVER_BYTES = 5 * 1024 * 1024
 const ALLOWED_COVER_TYPES = ['image/jpeg', 'image/png', 'image/webp']
-
-let nextTierId = 4
-
-const initialTiers = [
-  { id: 1, name: 'Партер', price: '2500', qty: '600' },
-  { id: 2, name: 'Стоя / фан-зона', price: '1500', qty: '1000' },
-  { id: 3, name: 'VIP-балкон', price: '4200', qty: '120' },
-]
 
 function Field({ label, name, placeholder, value, onChange, defaultValue }) {
   return (
@@ -62,7 +55,9 @@ function parseRuDate(text) {
   const m = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec((text || '').trim())
   if (!m) return null
   const [, d, mo, y] = m
-  return `${y}-${mo.padStart(2, '0')}-${d.padStart(2, '0')}`
+  const iso = `${y}-${mo.padStart(2, '0')}-${d.padStart(2, '0')}`
+  const parsed = new Date(iso + 'T12:00:00Z')
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0,10) === iso ? iso : null
 }
 
 // The reverse of parseRuDate, used to prefill the date field when editing an
@@ -76,7 +71,7 @@ function isoToRuDate(iso) {
 
 function parseTime(text) {
   const m = /^(\d{1,2}):(\d{2})$/.exec((text || '').trim())
-  if (!m) return null
+  if (!m || Number(m[1]) > 23 || Number(m[2]) > 59) return null
   return `${m[1].padStart(2, '0')}:${m[2]}`
 }
 
@@ -86,8 +81,9 @@ export default function EventCreate() {
   const { id: eventId } = useParams()
   const isEdit = Boolean(eventId)
 
-  const [tiers, setTiers] = useState(initialTiers)
-  const [removedTierIds, setRemovedTierIds] = useState([])
+  const [tiers, setTiers] = useState([])
+  const [freeRegistrationEnabled, setFreeRegistrationEnabled] = useState(false)
+  const [address, setAddress] = useState('')
   const [saved, setSaved] = useState(null)
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -124,6 +120,8 @@ export default function EventCreate() {
           return
         }
         setSlug(ev.id)
+        setFreeRegistrationEnabled(ev.freeRegistrationEnabled)
+        setAddress(ev.address || '')
         setTitle(ev.title || '')
         setCategory(ev.category || 'Концерт')
         setAgeRating(ev.ageRating || '12+')
@@ -139,7 +137,7 @@ export default function EventCreate() {
         setTiers(
           ev.tiers.length
             ? ev.tiers.map((t) => ({ id: t.id, name: t.name, price: String(t.price), qty: String(t.capacity), sold: t.sold || 0 }))
-            : initialTiers
+            : []
         )
       })
       .catch(() => active && setLoadError('Не удалось загрузить событие.'))
@@ -148,33 +146,6 @@ export default function EventCreate() {
       active = false
     }
   }, [isEdit, eventId, user])
-
-  const updateTier = (id, field, value) =>
-    setTiers((list) => list.map((t) => (t.id === id ? { ...t, [field]: value } : t)))
-
-  const removeTier = (id) => {
-    setTiers((list) => {
-      const target = list.find((t) => t.id === id)
-      if (!target) return list
-      // Real DB tiers carry a string (uuid) id; tiers added client-side this
-      // session (whether on the create form or newly added while editing)
-      // use a small numeric temp id and were never saved, so there's
-      // nothing to queue for deletion.
-      if (typeof target.id === 'string') {
-        if (target.sold > 0) {
-          // Has real sales against it — refuse; deleting it would orphan
-          // those orders' order_items. (The remove button is already
-          // disabled for this case — this is just the safety net.)
-          return list
-        }
-        setRemovedTierIds((r) => [...r, target.id])
-      }
-      return list.filter((t) => t.id !== id)
-    })
-  }
-
-  const addTier = () =>
-    setTiers((list) => [...list, { id: nextTierId++, name: '', price: '', qty: '' }])
 
   const acceptCoverFile = (file) => {
     if (!file) return
@@ -262,18 +233,6 @@ export default function EventCreate() {
       }
 
       if (isEdit) {
-        // Only tiers loaded from the database carry a real (string/uuid) id;
-        // ones added in this session while editing use the same numeric
-        // temp-id scheme as the create form and must be inserted, not
-        // updated.
-        const tiersForSave = tiers
-          .filter((t) => t.name && t.price)
-          .map((t) => ({
-            id: typeof t.id === 'string' ? t.id : null,
-            name: t.name,
-            price: Number(String(t.price).replace(/\D/g, '')) || 0,
-            capacity: Number(String(t.qty).replace(/\D/g, '')) || 0,
-          }))
         await updateEvent(eventId, {
           title: formTitle,
           category: formCategory,
@@ -283,11 +242,12 @@ export default function EventCreate() {
           eventTime,
           city: formCity,
           venue: formVenue,
-          address: null,
+          address: address.trim() || null,
+          freeRegistrationEnabled,
           publish,
           coverImageUrl,
-          tiers: tiersForSave,
-          removedTierIds,
+          tiers: [],
+          removedTierIds: [],
         })
       } else {
         await createEvent({
@@ -300,12 +260,9 @@ export default function EventCreate() {
           eventTime,
           city: formCity,
           venue: formVenue,
-          address: null,
-          tiers: tiers.map((t) => ({
-            name: t.name,
-            price: Number(String(t.price).replace(/\D/g, '')) || 0,
-            capacity: Number(String(t.qty).replace(/\D/g, '')) || 0,
-          })),
+          address: address.trim() || null,
+          freeRegistrationEnabled,
+          tiers: [],
           publish,
           slug: eventSlug,
           coverImageUrl: coverImageUrl || null,
@@ -388,7 +345,7 @@ export default function EventCreate() {
               label="Категория"
               name="category"
               defaultValue="Концерт"
-              options={['Концерт', 'Фестиваль', 'Театр', 'Спорт', 'Стендап', 'Детям']}
+              options={[...new Set([...CATEGORIES, category])]}
               value={isEdit ? category : undefined}
               onChange={isEdit ? (e) => setCategory(e.target.value) : undefined}
             />
@@ -518,75 +475,12 @@ export default function EventCreate() {
           {coverError && <div className="text-[12.5px] text-danger font-semibold mt-2.5">{coverError}</div>}
         </div>
 
-        {/* TICKET TIERS */}
-        <div className="bg-white border border-border rounded-2xl p-5 sm:p-7 mb-6 sm:mb-7">
-          <div className="flex items-center justify-between mb-4 sm:mb-5">
-            <div className="text-[15px] sm:text-base font-bold text-ink-2">Билетные тарифы</div>
-            <button type="button" onClick={addTier} className="text-[12.5px] sm:text-sm font-semibold text-teal-deep">
-              + Добавить тариф
-            </button>
-          </div>
-
-          <div className="hidden sm:grid grid-cols-[2fr_1fr_1fr_32px] gap-3 mb-2.5 px-3.5 text-[11px] font-semibold tracking-wide uppercase text-muted">
-            <div>Название</div>
-            <div>Цена</div>
-            <div>Количество</div>
-            <div />
-          </div>
-
-          <div className="flex flex-col gap-3">
-            {tiers.map((t) => {
-              const locked = isEdit && typeof t.id === 'string' && t.sold > 0
-              return (
-                <div key={t.id} className="grid grid-cols-2 sm:grid-cols-[2fr_1fr_1fr_32px] gap-3 items-center">
-                  <input
-                    value={t.name}
-                    onChange={(e) => updateTier(t.id, 'name', e.target.value)}
-                    className="col-span-2 sm:col-span-1 border border-border-2 rounded-[10px] px-3.5 py-2.5 text-[13px] text-ink-2 outline-none focus:border-teal"
-                    placeholder="Название"
-                  />
-                  <input
-                    value={t.price}
-                    onChange={(e) => updateTier(t.id, 'price', e.target.value)}
-                    className="border border-border-2 rounded-[10px] px-3.5 py-2.5 text-[13px] text-ink-2 outline-none focus:border-teal"
-                    placeholder="Цена"
-                  />
-                  <div className="flex items-center gap-2">
-                    <input
-                      value={t.qty}
-                      onChange={(e) => updateTier(t.id, 'qty', e.target.value)}
-                      className="flex-1 border border-border-2 rounded-[10px] px-3.5 py-2.5 text-[13px] text-ink-2 outline-none focus:border-teal"
-                      placeholder="Кол-во"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => removeTier(t.id)}
-                      disabled={locked}
-                      aria-label={locked ? 'Уже есть проданные билеты — нельзя удалить' : 'Удалить тариф'}
-                      title={locked ? 'Уже есть проданные билеты по этому тарифу — удалить нельзя' : undefined}
-                      className="w-8 h-8 border border-border-2 rounded-lg flex items-center justify-center shrink-0 disabled:opacity-30 disabled:cursor-not-allowed"
-                    >
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-                        <path
-                          d="M5 6 H19 M9 6 V4 H15 V6 M7 6 L8 20 H16 L17 6"
-                          stroke="#8A8578"
-                          strokeWidth="1.6"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        />
-                      </svg>
-                    </button>
-                  </div>
-                  {locked && (
-                    <div className="col-span-2 sm:col-span-4 text-[11.5px] text-muted-light -mt-1.5">
-                      Уже продано: {t.sold} — название и цену ещё можно поправить, а удалить тариф нельзя.
-                    </div>
-                  )}
-                </div>
-              )
-            })}
-          </div>
+        <div className="bg-white border border-border rounded-2xl p-5 sm:p-7 mb-6">
+          <h2 className="text-base font-bold mb-3">Участие в событии</h2>
+          <label className="flex items-start gap-3"><input type="checkbox" className="mt-1 accent-teal-deep" checked={freeRegistrationEnabled} onChange={e=>setFreeRegistrationEnabled(e.target.checked)}/><span><strong>Открыть бесплатную регистрацию</strong><span className="block text-sm text-muted mt-1">Только для событий с бесплатным участием. Запись означает намерение посетить событие, не является билетом и не гарантирует место. Продажи выключены.</span></span></label>
+          <div className="mt-4"><Field label="Адрес (необязательно)" value={address} onChange={e=>setAddress(e.target.value)} placeholder="Улица, дом"/></div>
         </div>
+        {isEdit && tiers.length > 0 && <p className="text-sm text-muted mb-6">Существующие билетные тарифы сохранены без изменений. Продажи и редактирование тарифов временно недоступны.</p>}
 
         {/* ACTIONS */}
         <div className="flex flex-col-reverse sm:flex-row gap-3 sm:justify-end">

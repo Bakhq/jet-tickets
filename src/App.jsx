@@ -1,15 +1,13 @@
 import { useEffect } from 'react'
-import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import Home from './pages/Home.jsx'
 import Catalog from './pages/Catalog.jsx'
 import EventDetail from './pages/EventDetail.jsx'
-import Checkout from './pages/Checkout.jsx'
-import OrderConfirmation from './pages/OrderConfirmation.jsx'
+import Header from './components/Header.jsx'
+import { Footer } from './components/Footer.jsx'
 import Account from './pages/Account.jsx'
 import Organizer from './pages/Organizer.jsx'
 import EventCreate from './pages/EventCreate.jsx'
-import Scan from './pages/Scan.jsx'
-import Admin from './pages/Admin.jsx'
 import Auth from './pages/Auth.jsx'
 import ResetPassword from './pages/ResetPassword.jsx'
 import About from './pages/About.jsx'
@@ -28,6 +26,11 @@ function ScrollToTop() {
     window.scrollTo(0, 0)
   }, [pathname])
   return null
+}
+
+// Temporary maintenance gate while the project database and payment rules are audited.
+function CheckoutMaintenance() {
+  return <div className="min-h-screen flex flex-col"><Header/><main className="flex-1 w-full max-w-[780px] mx-auto px-6 py-20 text-center"><div className="bg-white border border-border rounded-2xl p-8 sm:p-12"><h1 className="text-3xl sm:text-4xl font-bold text-ink-2 mb-4">Оформление временно недоступно</h1><p className="text-muted leading-relaxed mb-6">Мы проверяем работу системы бронирования и оплаты. Новые заказы пока не принимаются. Если вы уже оформили заказ, проверьте его статус в личном кабинете.</p><div className="flex flex-col sm:flex-row justify-center gap-3"><Link className="bg-teal text-ink font-semibold px-5 py-3 rounded-xl" to="/catalog">Смотреть афишу</Link><Link className="border border-border-2 font-semibold px-5 py-3 rounded-xl" to="/account?section=tickets">Личный кабинет</Link></div></div></main><Footer/></div>
 }
 
 function FullPageLoading() {
@@ -80,8 +83,8 @@ export default function App() {
         <Route path="/" element={<Home />} />
         <Route path="/catalog" element={<Catalog />} />
         <Route path="/events/:id" element={<EventDetail />} />
-        <Route path="/checkout" element={<Checkout />} />
-        <Route path="/checkout/confirmation" element={<OrderConfirmation />} />
+        <Route path="/checkout" element={<CheckoutMaintenance />} />
+        <Route path="/checkout/confirmation" element={<CheckoutMaintenance />} />
         <Route
           path="/account"
           element={
@@ -118,7 +121,7 @@ export default function App() {
           path="/organizer/scan"
           element={
             <RequireOrganizer>
-              <Scan />
+              <CheckoutMaintenance />
             </RequireOrganizer>
           }
         />
@@ -126,7 +129,7 @@ export default function App() {
           path="/admin"
           element={
             <RequireAdmin>
-              <Admin />
+              <CheckoutMaintenance />
             </RequireAdmin>
           }
         />

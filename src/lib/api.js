@@ -95,6 +95,7 @@ function shapeEvent(row) {
     gradient: [row.gradient_from, row.gradient_to],
     coverImageUrl: row.cover_image_url || null,
     status: row.status,
+    freeRegistrationEnabled: row.free_registration_enabled === true,
     priceFrom: tiers.length ? Math.min(...tiers.map((t) => t.price)) : 0,
     lowStock: totalCapacity > 0 && totalSold / totalCapacity >= 0.85,
     tiers,
@@ -126,39 +127,8 @@ export async function getEvent(idOrSlug) {
 // ---------------------------------------------------------------- orders / checkout ----------------------------------------------------------------
 
 // selections: [{ tierId, tierName, price, qty }]
-export async function createOrder({ event, selections, buyer, userId }) {
-  const subtotal = selections.reduce((sum, s) => sum + s.price * s.qty, 0)
-  const fee = Math.round(subtotal * SERVICE_FEE_RATE)
-  const total = subtotal + fee
-
-  const { data: order, error: orderErr } = await supabase
-    .from('orders')
-    .insert({
-      user_id: userId || null,
-      event_id: event.dbId,
-      buyer_name: buyer.name,
-      buyer_email: buyer.email,
-      buyer_phone: buyer.phone || null,
-      subtotal,
-      fee,
-      total,
-      status: 'pending',
-    })
-    .select()
-    .single()
-  if (orderErr) throw orderErr
-
-  const items = selections.map((s) => ({
-    order_id: order.id,
-    tier_id: s.tierId,
-    tier_name: s.tierName,
-    price: s.price,
-    qty: s.qty,
-  }))
-  const { error: itemsErr } = await supabase.from('order_items').insert(items)
-  if (itemsErr) throw itemsErr
-
-  return { orderId: order.id, orderNumber: order.order_number, subtotal, fee, total }
+export async function createOrder() {
+  throw new Error('Оформление платных заказов временно недоступно')
 }
 
 // Called right after the (mock, sandboxed) payment step reports success.
@@ -408,6 +378,7 @@ export async function createEvent({
   publish,
   slug,
   coverImageUrl,
+  freeRegistrationEnabled = false,
 }) {
   // Callers that already uploaded a cover image need the slug up front (it's
   // the storage path), so they generate and pass it in; anyone else gets one
@@ -433,6 +404,7 @@ export async function createEvent({
       gradient_to: gradient[1],
       cover_image_url: coverImageUrl || null,
       status: publish ? 'active' : 'draft',
+      free_registration_enabled: freeRegistrationEnabled,
     })
     .select()
     .single()
@@ -477,7 +449,7 @@ export async function updateEventStatus(eventId, status) {
 // permissions error on a project created before event editing existed.
 export async function updateEvent(
   eventId,
-  { title, category, ageRating, description, eventDate, eventTime, city, venue, address, publish, coverImageUrl, tiers, removedTierIds }
+  { title, category, ageRating, description, eventDate, eventTime, city, venue, address, publish, coverImageUrl, tiers, removedTierIds, freeRegistrationEnabled }
 ) {
   const patch = {
     title,
@@ -491,6 +463,7 @@ export async function updateEvent(
     address: address || null,
     status: publish ? 'active' : 'draft',
   }
+  if (freeRegistrationEnabled !== undefined) patch.free_registration_enabled = freeRegistrationEnabled
   if (coverImageUrl !== undefined) patch.cover_image_url = coverImageUrl
 
   const { error } = await supabase.from('events').update(patch).eq('id', eventId)
@@ -516,4 +489,38 @@ export async function updateEvent(
     const { error: dErr } = await supabase.from('ticket_tiers').delete().in('id', removedTierIds)
     if (dErr) throw dErr
   }
+}
+
+// Separate, non-financial RSVP. RLS derives the participant from auth.uid().
+export async function getFreeRegistration(eventId, userId) {
+  const { data, error } = await supabase.from('event_registrations')
+    .select('event_id').eq('event_id', eventId).eq('user_id', userId).maybeSingle()
+  if (error) throw error
+  return Boolean(data)
+}
+
+export async function registerFreeEvent(eventId) {
+  const { error } = await supabase.from('event_registrations').insert({ event_id: eventId })
+  if (error && error.code !== '23505') throw error
+}
+
+export async function cancelFreeRegistration(eventId, userId) {
+  const { error } = await supabase.from('event_registrations').delete()
+    .eq('event_id', eventId).eq('user_id', userId)
+  if (error) throw error
+}
+
+export async function listMyFreeRegistrations(userId) {
+  const { data, error } = await supabase.from('event_registrations')
+    .select('event_id, created_at, events(slug,title,event_date,event_time,city,venue,status,free_registration_enabled)')
+    .eq('user_id', userId).order('created_at', { ascending: false })
+  if (error) throw error
+  return data || []
+}
+
+export async function countEventRegistrations(eventId) {
+  const { count, error } = await supabase.from('event_registrations')
+    .select('event_id', { count: 'exact', head: true }).eq('event_id', eventId)
+  if (error) throw error
+  return count || 0
 }

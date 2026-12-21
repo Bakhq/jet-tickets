@@ -120,7 +120,7 @@ export default function Organizer() {
   return (
     <OrganizerShell active="dashboard">
       <div className="flex items-center justify-between gap-4 flex-wrap mb-6 sm:mb-8">
-        <div className="text-xl sm:text-[28px] font-bold tracking-tight text-ink-2">Дашборд</div>
+        <div className="text-xl sm:text-[28px] font-bold tracking-tight text-ink-2">Мои мероприятия</div>
         <Link
           to="/organizer/events/new"
           className="bg-teal text-ink font-semibold text-[12.5px] sm:text-sm px-3.5 sm:px-5 py-2.5 sm:py-3 rounded-[10px] hover:opacity-85 transition-opacity"
@@ -129,6 +129,7 @@ export default function Organizer() {
         </Link>
       </div>
 
+      <p className="text-sm text-muted mb-5">Продажи временно закрыты. Для настройки бесплатной регистрации откройте событие; количество записей видно на его странице.</p>
       {refundRequests.length > 0 && (
         <div className="bg-white border border-amber-text/30 rounded-2xl overflow-hidden mb-6 sm:mb-7">
           <div className="px-5 sm:px-6 py-4 border-b border-border flex items-center gap-2.5">
@@ -138,7 +139,7 @@ export default function Organizer() {
             </span>
           </div>
           {refundRequests.map((r) => (
-            <RefundRequestRow key={r.id} request={r} onResolved={loadRefundRequests} />
+            <div key={r.id} className="px-5 py-3 text-sm text-muted">{r.eventTitle} · Заказ №{r.orderNumber} — обратитесь в поддержку для обработки.</div>
           ))}
         </div>
       )}
@@ -196,7 +197,7 @@ export default function Organizer() {
                     key={ev.eventId}
                     className="grid grid-cols-[2fr_1fr_1fr_1fr_0.8fr_0.8fr] items-center px-6 py-4 border-b border-[#F0EEE6] last:border-0 hover:bg-[#FAF9F6] transition-colors"
                   >
-                    <div className="text-sm font-semibold text-ink-2">{ev.title}</div>
+                    <Link to={`/events/${ev.eventId}`} className="text-sm font-semibold text-ink-2 hover:underline">{ev.title} ↗</Link>
                     <div className="text-[13px] text-muted-2">{ev.date ?? '—'}</div>
                     <div className="text-[13px] text-muted-2">
                       {ev.sold != null ? `${ev.sold} / ${ev.capacity}` : '—'}
@@ -225,7 +226,7 @@ export default function Organizer() {
                   {events.map((ev) => (
                     <div key={ev.eventId} className="bg-white border border-border rounded-[13px] p-4">
                       <div className="flex items-center justify-between mb-2.5">
-                        <div className="text-sm font-semibold text-ink-2">{ev.title}</div>
+                        <Link to={`/events/${ev.eventId}`} className="text-sm font-semibold text-ink-2 hover:underline">{ev.title} ↗</Link>
                         <StatusBadge status={ev.status} />
                       </div>
                       <div className="text-xs text-muted-2 mb-2">
