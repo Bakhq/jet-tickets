@@ -27,11 +27,11 @@ export default function Catalog() {
     const list=events.filter(e=>(!city||e.city===city)&&(!category||e.category===category)&&(!free||e.freeRegistrationEnabled)&&matchesDate(e.rawDate,date)&&(!query.trim()||[e.title,e.city,e.venue,e.category,e.description].some(v=>v?.toLowerCase().includes(query.trim().toLowerCase()))))
     return list.sort((a,b)=>(a.rawDate||'').localeCompare(b.rawDate||'') || (a.time||'').localeCompare(b.time||''))
   },[events,city,category,date,query,free])
-  return <div className="jet-discovery min-h-screen flex flex-col">
+  return <div className="jet-discovery premium-catalog min-h-screen flex flex-col">
     <Header active="catalog"/>
     <main className="discovery-section catalog-main flex-1">
       <Link to="/" className="breadcrumb">Главная <span aria-hidden="true">/</span></Link>
-      <div className="section-heading"><div><h1>Афиша событий</h1><p>Музыка, культура, встречи и спорт.</p></div><span className="catalog-count">{!error&&!loading?`Найдено: ${filtered.length}`:''}</span></div>
+      <div className="section-heading"><div><h1>Афиша событий</h1><p>Музыка, культура, встречи и спорт.</p></div><span className="catalog-count" role="status" aria-live="polite">{!error&&!loading?`Найдено: ${filtered.length}`:''}</span></div>
       <div className="catalog-filters">
         <label><span>Поиск</span><input aria-label="Поиск по названию" placeholder="Название события" value={query} onChange={e=>change('q',e.target.value)}/></label>
         <label><span>Город</span><select value={city} onChange={e=>change('city',e.target.value)}><option value="">Все города</option>{cities.map(c=><option key={c}>{c}</option>)}</select></label>
@@ -42,7 +42,7 @@ export default function Catalog() {
       {(city||category||query||date||free)&&<button className="reset-filters" onClick={()=>setParams({})}>Сбросить фильтры ×</button>}
       {loading?<div className="event-skeletons" role="status" aria-label="Загружаем события">{[1,2,3].map(i=><div key={i}/>)}</div>
         :error?<div className="events-empty"><div><h3>Не удалось загрузить события</h3><p>Попробуйте ещё раз немного позже.</p></div>{isSupabaseConfigured && <button className="secondary-action" onClick={()=>{setLoading(true);setAttempt(v=>v+1)}}>Повторить попытку</button>}</div>
-        :filtered.length?<div className="editorial-grid catalog-grid">{filtered.map(event=><EventCard key={event.id} event={event}/>)}</div>
+        :filtered.length?<div className={`editorial-grid catalog-grid premium-event-grid premium-count-${Math.min(filtered.length,3)}`}>{filtered.map(event=><EventCard key={event.id} event={event} featured={filtered.length===1}/>)}</div>
         :<div className="events-empty"><div><h3>Нет подходящих событий</h3><p>Измените фильтры или загляните позже.</p></div><button className="secondary-action" onClick={()=>setParams({})}>Все события</button></div>}
     </main>
     <Footer/>

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import JetLogo from './JetLogo.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
@@ -26,11 +26,12 @@ const NAV_ITEMS = [
 
 function NavLinks({ active }) {
   return (
-    <nav className="hidden xl:flex items-center gap-4 xl:gap-6 text-[14px]">
+    <nav aria-label="Основная навигация" className="hidden xl:flex items-center gap-4 xl:gap-6 text-[14px]">
       {NAV_ITEMS.map(({ label, to, key }) => (
         <Link
           key={key}
           to={to}
+          aria-current={active === key ? "page" : undefined}
           className={`hover:text-ink-2 transition-colors ${
             active === key ? 'font-semibold text-ink' : 'font-medium text-[#4A473F]'
           }`}
@@ -46,6 +47,13 @@ function NavLinks({ active }) {
 // identity slot on the right (Войти vs. avatar) follows the real auth state.
 export default function Header({ variant = 'public', active }) {
   const [menuOpen, setMenuOpen] = useState(false)
+  const menuToggle = useRef(null)
+  useEffect(() => {
+    if (!menuOpen) return
+    const close = e => { if (e.key === 'Escape') { setMenuOpen(false); menuToggle.current?.focus() } }
+    window.addEventListener('keydown', close)
+    return () => window.removeEventListener('keydown', close)
+  }, [menuOpen])
   const { session, profile, isAdmin } = useAuth()
   const firstName = profile?.full_name?.split(' ')[0] || 'Аккаунт'
 
@@ -75,7 +83,7 @@ export default function Header({ variant = 'public', active }) {
                 </span>
                 <span className="hidden sm:inline text-sm font-semibold text-ink-2">{firstName}</span>
               </Link>
-              <button className="xl:hidden flex flex-col gap-[3px] w-5 shrink-0" aria-label="Меню" aria-expanded={menuOpen} onClick={()=>setMenuOpen(v=>!v)}><span className="h-[1.8px] bg-ink-2 rounded"/><span className="h-[1.8px] bg-ink-2 rounded"/><span className="h-[1.8px] bg-ink-2 rounded"/></button>
+              <button ref={menuToggle} className="premium-menu-toggle xl:hidden flex flex-col shrink-0" aria-label="Меню" aria-expanded={menuOpen} aria-controls="jet-mobile-menu" onClick={()=>setMenuOpen(v=>!v)}><span className="h-[1.8px] bg-ink-2 rounded"/><span className="h-[1.8px] bg-ink-2 rounded"/><span className="h-[1.8px] bg-ink-2 rounded"/></button>
             </>
           ) : (
             <>
@@ -92,9 +100,10 @@ export default function Header({ variant = 'public', active }) {
                 Найти события
               </Link>
               <button
-                className="xl:hidden flex flex-col gap-[3px] w-5 shrink-0"
+                ref={menuToggle}
+                className="premium-menu-toggle xl:hidden flex flex-col shrink-0"
                 aria-label="Меню"
-                aria-expanded={menuOpen}
+                aria-expanded={menuOpen} aria-controls="jet-mobile-menu"
                 onClick={() => setMenuOpen((v) => !v)}
               >
                 <span className="h-[1.8px] bg-ink-2 rounded" />
@@ -106,12 +115,13 @@ export default function Header({ variant = 'public', active }) {
         </div>
       </div>
 
-      {variant === 'public' && menuOpen && (
-        <div className="xl:hidden absolute inset-x-0 top-full bg-white border-b border-border shadow-lg z-20 px-5 py-4 flex flex-col gap-1">
+      {menuOpen && (
+        <nav id="jet-mobile-menu" aria-label="Мобильная навигация" className="premium-mobile-menu xl:hidden absolute inset-x-0 top-full border-b border-border shadow-lg z-20 px-5 py-3 flex flex-col gap-1">
           {NAV_ITEMS.map(({ label, to, key }) => (
             <Link
               key={key}
               to={to}
+              aria-current={active === key ? "page" : undefined}
               onClick={() => setMenuOpen(false)}
               className={`py-2 text-[15px] ${
                 active === key ? 'font-semibold text-ink' : 'font-medium text-[#4A473F]'
@@ -127,7 +137,7 @@ export default function Header({ variant = 'public', active }) {
           >
             {session ? 'Личный кабинет' : 'Войти'}
           </Link>
-        </div>
+        </nav>
       )}
     </header>
   )

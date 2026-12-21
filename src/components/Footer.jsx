@@ -35,10 +35,10 @@ const COLUMNS = [
 // full footer used on Home, Catalog, EventDetail, Account
 export function Footer() {
   return (
-    <footer className="bg-ink px-5 sm:px-12 pt-10 sm:pt-16 pb-8">
+    <footer className="premium-footer bg-ink px-5 sm:px-12 pt-10 sm:pt-16 pb-8">
       <div className="max-w-[1344px] mx-auto">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr] gap-8 sm:gap-10 mb-10 sm:mb-12">
-          <div>
+        <div className="grid grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr] gap-8 sm:gap-10 mb-10 sm:mb-12">
+          <div className="col-span-2 lg:col-span-1">
             <Link to="/" className="inline-flex items-center mb-3.5">
               <JetLogo dark size={31} textClass="text-2xl"/>
             </Link>
@@ -56,7 +56,7 @@ export function Footer() {
                   <Link
                     key={label}
                     to={to}
-                    className="text-sm text-muted-light hover:text-cream transition-colors"
+                    className="text-sm text-muted-light hover:text-cream transition-colors premium-footer-link"
                   >
                     {label}
                   </Link>

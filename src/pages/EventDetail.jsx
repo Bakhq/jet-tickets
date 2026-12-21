@@ -168,53 +168,20 @@ export default function EventDetail() {
   }
 
   return (
-    <div className="jet-discovery min-h-screen flex flex-col">
+    <div className="jet-discovery premium-detail min-h-screen flex flex-col">
       <Header variant="public" active="catalog" />
 
-      {/* HERO */}
-      <div className="relative bg-ink overflow-hidden">
-        {event.coverImageUrl ? (
-          <>
-            <div
-              className="absolute inset-0 bg-cover bg-center"
-              style={{ backgroundImage: `url(${event.coverImageUrl})` }}
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-ink from-10% via-ink/75 via-55% to-ink/25" />
-          </>
-        ) : (
-          <>
-            <div
-              className="absolute -top-40 -right-24 w-[520px] h-[520px] pointer-events-none"
-              style={{ background: 'radial-gradient(closest-side, rgba(20,207,190,0.2), rgba(20,207,190,0) 70%)' }}
-            />
-            <div className="hidden sm:block absolute -top-8 -right-5 opacity-[0.08] pointer-events-none">
-              <JetMark size={360} />
-            </div>
-          </>
-        )}
-        <div className="relative max-w-[1440px] mx-auto px-5 sm:px-12 py-7 sm:py-14 pb-8 sm:pb-16">
-          <div className="text-xs sm:text-[13px] text-muted-dark mb-3.5 sm:mb-5">
-            <Link to="/">Главная</Link> / <Link to="/catalog">Афиша</Link> / <span className="text-muted-light">{event.category}</span>
-          </div>
-          <div className="flex items-start justify-between gap-10 flex-wrap">
-            <div className="max-w-[760px]">
-              <div className="inline-block text-[10px] sm:text-[11px] font-semibold tracking-wide uppercase text-ink bg-teal px-3 py-[5px] rounded-md mb-3.5 sm:mb-5">
-                {event.category}
-              </div>
-              <h1 className="text-[28px] sm:text-[46px] font-bold tracking-tight leading-[1.1] text-cream mb-4 sm:mb-6">
-                {event.title}
-              </h1>
-              <div className="flex flex-col gap-2 sm:gap-2.5">
-                <div className="flex items-center gap-2.5 text-[13.5px] sm:text-[15px] text-[#D8D4C9]">
-                  <span className="text-teal">●</span> {event.date}, {event.time}
-                </div>
-                <div className="flex items-center gap-2.5 text-[13.5px] sm:text-[15px] text-[#D8D4C9]">
-                  <span className="text-teal">●</span> {[event.city, event.venue, event.address].filter(Boolean).join(' · ')}
-                </div>
-                <div className="flex items-center gap-2.5 text-[13.5px] sm:text-[15px] text-[#D8D4C9]">
-                  <span className="text-teal">●</span> {event.ageRating}
-                </div>
-              </div>
+      <section className="premium-detail-wrap">
+        <nav className="premium-detail-breadcrumb" aria-label="Навигационная цепочка">
+          <Link to="/">Главная</Link><span aria-hidden="true">/</span><Link to="/catalog">Афиша</Link><span aria-hidden="true">/</span><span>{event.category}</span>
+        </nav>
+        <div className="premium-detail-hero">
+          <div className="premium-detail-copy">
+            <p className="premium-detail-category">{event.category}{event.ageRating ? ' · '+event.ageRating : ''}</p>
+            <h1>{event.title}</h1>
+            <div className="premium-detail-meta">
+              <p><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/></svg><span>{event.date}{event.time ? ' · '+event.time : ''}</span></p>
+              <p><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg><span>{[event.city, event.venue, event.address].filter(Boolean).join(' · ')}</span></p>
             </div>
             <div className="flex gap-2.5 sm:gap-3 shrink-0">
               <FavoriteButton key={event.dbId+':'+(user?.id||'guest')} event={event} onMessage={setToast}/>
@@ -234,12 +201,16 @@ export default function EventDetail() {
                 </svg>
               </button>
             </div>
+
+          </div>
+          <div className="premium-detail-poster" aria-hidden="true">
+            {event.coverImageUrl ? <img src={event.coverImageUrl} alt="" fetchPriority="high" decoding="async"/> : <JetMark size={144}/>}
           </div>
         </div>
-      </div>
+      </section>
 
       {/* CONTENT */}
-      <div className="max-w-[1440px] mx-auto w-full px-5 sm:px-12 py-8 sm:py-14 grid lg:grid-cols-[1.6fr_1fr] gap-8 sm:gap-12 items-start">
+      <div className="premium-detail-content max-w-[1440px] mx-auto w-full px-5 sm:px-12 py-8 sm:py-14 grid lg:grid-cols-[1.6fr_1fr] gap-8 sm:gap-12 items-start">
         {/* LEFT */}
         <div className="order-2 lg:order-1">
           <div className="text-lg sm:text-[22px] font-bold text-ink-2 mb-3 sm:mb-4">О событии</div>
