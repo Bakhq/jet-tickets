@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import OrganizerShell from '../components/OrganizerShell.jsx'
 import { checkInTicket } from '../lib/api.js'
+import jsQR from 'jsqr'
 
 // A ticket's QR just encodes the order's own uuid (see OrderConfirmation.jsx
 // / Account.jsx) — nothing else to parse out of the scanned text.
@@ -137,14 +138,14 @@ export default function Scan() {
       rafRef.current = requestAnimationFrame(tick)
       return
     }
-    if (video.readyState === video.HAVE_ENOUGH_DATA && window.jsQR) {
+    if (video.readyState === video.HAVE_ENOUGH_DATA) {
       const canvas = canvasRef.current
       canvas.width = video.videoWidth
       canvas.height = video.videoHeight
       const ctx = canvas.getContext('2d', { willReadFrequently: true })
       ctx.drawImage(video, 0, 0, canvas.width, canvas.height)
       const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height)
-      const code = window.jsQR(imageData.data, imageData.width, imageData.height)
+      const code = jsQR(imageData.data, imageData.width, imageData.height)
       if (code?.data && UUID_RE.test(code.data.trim())) {
         runCheckIn(code.data.trim())
         rafRef.current = requestAnimationFrame(tick)

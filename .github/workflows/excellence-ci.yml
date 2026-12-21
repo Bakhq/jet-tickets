@@ -1,0 +1,34 @@
+name: Excellence checks (no deploy)
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      VITE_SUPABASE_URL: https://jetuna-test.invalid
+      VITE_SUPABASE_ANON_KEY: test
+      TEST_SITE_URL: http://127.0.0.1:4200
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+      - run: node test-excellence-v61.mjs
+      - run: npx playwright install --with-deps chromium
+      - name: Browser regression with mocked API
+        run: |
+          npm run preview -- --host 127.0.0.1 --port 4200 > /tmp/jetuna-preview.log 2>&1 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4200/ > /dev/null && break; sleep 1; done
+          curl -fsS http://127.0.0.1:4200/ > /dev/null
+          node test-premium-v60.mjs
+          node test-brand-wordmark.mjs
+      - run: node test-seo.mjs

@@ -65,7 +65,7 @@ export default function Home() {
           <div className="section-heading"><div><h2 id="category-title">По интересам</h2></div></div>
           <div className="editorial-grid category-grid premium-category-grid">
             {EDITORIAL_CATEGORIES.map(c=><Link className="category-tile" key={c.category} to={catalogUrl({category:c.category})}>
-              <img src={c.image} alt="" loading="eager" decoding="sync" fetchPriority="low"/><div><h3>{c.title}</h3><span aria-hidden="true">↗</span></div>
+              <img src={c.image} alt="" loading="lazy" decoding="async" fetchPriority="low"/><div><h3>{c.title}</h3><span aria-hidden="true">↗</span></div>
             </Link>)}
           </div>
           <div className="category-pills">

@@ -23,7 +23,7 @@ async function render(route,title,description,image,extra=''){
 // Auth callbacks must be actual static pages, not 404 redirects carrying tokens.
 for(const [route,title] of [['auth','Вход'],['auth/reset','Восстановление пароля']]){
  const dir=path.join(DIST,route);await mkdir(dir,{recursive:true})
- const h=template.replace(/<title>[^<]*<\/title>/,()=>'<title>'+title+' — Jetūna</title>').replace('content="index,follow"','content="noindex,nofollow"')
+ const h=template.replace(/<title>[^<]*<\/title>/,()=>'<title>'+title+' — Jetūna</title>').replace('content="index,follow"','content="noindex,nofollow"').replace(/<link rel="canonical" href="[^"]*"\s*\/>/,()=>'<link rel="canonical" href="'+SITE+'/'+route+'/" />')
  await writeFile(path.join(dir,'index.html'),h)
 }
 await render('catalog','Афиша событий','Ближайшие концерты, культурные вечера и встречи памирского сообщества в России.')
@@ -31,6 +31,10 @@ await render('install','Установить Jetūna','Добавьте афиш
 await render('calendar','Культурный календарь','Концерты, культурные вечера и встречи памирского сообщества в России.')
 await render('artists','Артисты памирского сообщества','Страницы артистов и календарь предстоящих выступлений.')
 await render('community','Сообщество','Организаторы культурных мероприятий памирского сообщества.')
+// All sitemap-listed public information routes must resolve to real static HTML.
+for(const [route,title] of [['about','О нас'],['careers','Вакансии'],['contacts','Контакты'],['pricing','Тарифы'],['refund','Возврат билета'],['terms','Условия использования'],['privacy','Политика конфиденциальности']]){
+ await render(route,title,'Jetūna — концерты, культурные вечера, встречи и спорт для памирского сообщества в России.')
+}
 if(url&&key){
  try{
  const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Moscow',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())
@@ -45,5 +49,6 @@ if(url&&key){
  }catch(e){console.warn('[prerender] Event metadata:',e.message)}
 }else console.warn('[prerender] Missing Supabase environment — public static pages only.')
 const sitemap=await readFile(path.resolve('public/sitemap.xml'),'utf8')
-await writeFile(path.join(DIST,'sitemap.xml'),sitemap.replace('</urlset>',()=>pages.map(p=>'  <url><loc>'+escape(p)+'</loc></url>').join('\n')+'\n</urlset>'))
+const existing=new Set([...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>m[1]))
+await writeFile(path.join(DIST,'sitemap.xml'),sitemap.replace('</urlset>',()=>[...new Set(pages)].filter(p=>!existing.has(p)).map(p=>'  <url><loc>'+escape(p)+'</loc></url>').join('\n')+'\n</urlset>'))
 console.log('[prerender] Generated '+pages.length+' public pages.')

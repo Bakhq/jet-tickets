@@ -1,27 +1,29 @@
-// Builds a designed, single-page PDF e-ticket (cover photo + event info + QR
-// code) and triggers a download — used by the "Скачать" buttons on the
-// account page and the order confirmation page. jsPDF is loaded as a plain
-// global via a <script> tag in index.html (same CDN-script pattern as jsQR
-// for the scanner), since this repo has no local npm install/build step in
-// this editing workflow.
-
-// ---------------------------------------------------------------- jsPDF loading ----------------------------------------------------------------
-
+// Builds a designed single-page PDF e-ticket on explicit download request.
+// Keep the existing pinned CDN version for compatibility until a reviewed
+// npm/lockfile migration is available. No PDF script is loaded on page visit.
+let pdfPromise = null
 function waitForJsPDF() {
   if (window.jspdf?.jsPDF) return Promise.resolve(window.jspdf.jsPDF)
-  return new Promise((resolve, reject) => {
-    let tries = 0
-    const iv = setInterval(() => {
-      tries += 1
-      if (window.jspdf?.jsPDF) {
-        clearInterval(iv)
-        resolve(window.jspdf.jsPDF)
-      } else if (tries > 100) {
-        clearInterval(iv)
-        reject(new Error('jsPDF failed to load'))
+  if (!pdfPromise) {
+    pdfPromise = new Promise((resolve, reject) => {
+      const script = document.createElement('script')
+      script.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'
+      script.async = true
+      script.referrerPolicy = 'no-referrer'
+      const finish = (error) => {
+        clearTimeout(timer)
+        script.onload = null
+        script.onerror = null
+        if (error) { script.remove(); reject(error) }
+        else resolve(window.jspdf.jsPDF)
       }
-    }, 50)
-  })
+      const timer = setTimeout(() => finish(new Error('jsPDF load timed out')), 15000)
+      script.onload = () => finish(window.jspdf?.jsPDF ? null : new Error('jsPDF unavailable'))
+      script.onerror = () => finish(new Error('jsPDF failed to load'))
+      document.head.appendChild(script)
+    }).catch(error => { pdfPromise = null; throw error })
+  }
+  return pdfPromise
 }
 
 // ---------------------------------------------------------------- Cyrillic font ----------------------------------------------------------------

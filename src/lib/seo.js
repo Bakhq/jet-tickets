@@ -16,7 +16,7 @@ export function setSeo(path,title,description,image,index=true){
  document.title=title
  const set=(selector,attr,value)=>{const el=document.querySelector(selector);if(el)el.setAttribute(attr,value)}
  set('link[rel="canonical"]','href',canonical)
- for(const [name,value] of Object.entries({description,robots:index?'index,follow':'noindex,follow','twitter:title':title,'twitter:description':description,'twitter:image':img,'twitter:card':image?'summary_large_image':'summary'}))set('meta[name="'+name+'"]','content',value)
+ for(const [name,value] of Object.entries({description,robots:index?'index,follow':(/^\/(auth|account|organizer|admin|checkout)(\/|$)/.test(path)?'noindex,nofollow':'noindex,follow'),'twitter:title':title,'twitter:description':description,'twitter:image':img,'twitter:card':image?'summary_large_image':'summary'}))set('meta[name="'+name+'"]','content',value)
  for(const [name,value] of Object.entries({'og:title':title,'og:description':description,'og:url':canonical,'og:image':img,'og:image:alt':title}))set('meta[property="'+name+'"]','content',value)
 }
 export function routeSeo(path){const clean=path.replace(/\/$/,'')||'/',data=ROUTES[clean];setSeo(clean,...(data||['Jetūna',DEFAULT_DESC]),null,!!data)}

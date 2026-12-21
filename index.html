@@ -56,21 +56,11 @@
     />
     <meta name="twitter:image" content="https://jetona.ru/pwa/icon-512.png" />
 
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700;800&display=swap"
-      rel="stylesheet"
-    />
+    <!-- Jost Variable is bundled locally via src/main.jsx. -->
   </head>
   <body>
     <div id="root"></div>
-    <!-- QR decoding for the organizer's ticket scanner (Scan.jsx) — no npm
-         dependency since the repo has no local install/build step in this
-         workflow, so this loads as a plain global instead. -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.js"></script>
-    <!-- PDF e-ticket generation (ticketPdf.js) — same reasoning as jsQR above. -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <!-- QR decoder is bundled with Scan; PDF library is loaded only on demand. -->
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
