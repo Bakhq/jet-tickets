@@ -19,6 +19,7 @@ await page.route('**/*',async r=>{
   const headers={'access-control-allow-origin':'*','access-control-allow-methods':'GET,POST,DELETE,HEAD,OPTIONS','access-control-allow-headers':'*','content-type':'application/json'}
   const send=(data,status=200)=>r.fulfill({status,headers,body:JSON.stringify(data)})
   if(method==='OPTIONS')return r.fulfill({status:204,headers})
+  if(url.pathname==='/rest/v1/rpc/record_event_view')return r.fulfill({status:204,headers})
   if(url.pathname==='/rest/v1/events')return send(req.headers().accept?.includes('vnd.pgrst.object')?event:[event])
   if(url.pathname==='/rest/v1/profiles')return send([{id:uid,role:'buyer'}])
   if(url.pathname==='/auth/v1/user')return send(user)

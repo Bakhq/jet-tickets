@@ -10,6 +10,7 @@ import { useAuth } from '../context/AuthContext.jsx'
 import { dateKey } from '../lib/discovery.js'
 
 import FavoriteButton from '../components/FavoriteButton.jsx'
+import {recordEventView} from '../lib/platform.js'
 import {downloadEventIcs} from '../lib/calendar.js'
 import {listArtists,listArtistLinks} from '../lib/culture.js'
 import { getOrganizerProfile } from '../lib/community.js'
@@ -88,6 +89,8 @@ export default function EventDetail() {
   },[event?.organizerId])
 
   useEffect(()=>{let active=true;setArtists([]);if(event?.dbId)Promise.all([listArtists(),listArtistLinks()]).then(([rows,links])=>{if(active)setArtists(rows.filter(a=>links.some(l=>l.artist_slug===a.slug&&l.event_id===event.dbId)))}).catch(()=>{});return()=>{active=false}},[event?.dbId])
+
+  useEffect(()=>{if(event?.dbId)recordEventView(event)},[event?.dbId,event?.status])
 
   const copyLink = async (url) => {
     if (navigator.clipboard?.writeText) {

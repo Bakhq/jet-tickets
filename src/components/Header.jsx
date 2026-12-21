@@ -67,7 +67,7 @@ export default function Header({ variant = 'public', active }) {
               >
                 Найти события
               </Link>
-              {isAdmin&&<Link to="/admin/moderation" className="text-sm font-semibold">Редакция</Link>}
+              {isAdmin&&<Link to="/admin" className="text-sm font-semibold">Управление</Link>}
               <Link to="/account" className="flex items-center gap-2">
                 <span className="w-8 h-8 sm:w-[34px] sm:h-[34px] rounded-full bg-teal-band text-teal text-sm font-bold flex items-center justify-center">
                   {initialsOf(profile, session.user?.email)}

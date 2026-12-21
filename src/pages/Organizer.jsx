@@ -7,11 +7,15 @@ import { listOrganizerEvents, listRefundRequests, respondToRefund } from '../lib
 const STATUS_STYLE = {
   active: { label: 'Активно', text: 'text-teal-deep', bg: 'bg-teal/[0.12]' },
   low: { label: 'Мало мест', text: 'text-amber-text', bg: 'bg-amber-bg' },
+  pending_review:{label:'На модерации',text:'text-amber-text',bg:'bg-amber-bg'},
+  rejected:{label:'На доработку',text:'text-danger',bg:'bg-danger/10'},
+  cancelled:{label:'Отменено',text:'text-muted-2',bg:'bg-[#EDEBE4]'},
+  completed:{label:'Завершено',text:'text-muted-2',bg:'bg-[#EDEBE4]'},
   draft: { label: 'Черновик', text: 'text-muted-2', bg: 'bg-[#EDEBE4]' },
 }
 
 function StatusBadge({ status }) {
-  const s = STATUS_STYLE[status]
+  const s = STATUS_STYLE[status] || STATUS_STYLE.draft
   return (
     <span className={`text-[11px] font-semibold px-[9px] py-1 rounded-md ${s.text} ${s.bg}`}>
       {s.label}
@@ -112,10 +116,10 @@ export default function Organizer() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user])
 
-  const soldEvents = events.filter((e) => e.status !== 'draft')
+  const soldEvents = events
   const totalSold = soldEvents.reduce((sum, e) => sum + (e.sold || 0), 0)
   const totalRevenue = soldEvents.reduce((sum, e) => sum + (e.revenue || 0), 0)
-  const activeCount = soldEvents.length
+  const activeCount = events.filter(e=>['active','low'].includes(e.status)).length
 
   return (
     <OrganizerShell active="dashboard">

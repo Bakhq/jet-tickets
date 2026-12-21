@@ -1,31 +1,33 @@
 import { useEffect, lazy, Suspense } from 'react'
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import Home from './pages/Home.jsx'
-import Community from './pages/Community.jsx'
-import Favorites from './pages/Favorites.jsx'
+const Community=lazy(()=>import('./pages/Community.jsx'))
+const Favorites=lazy(()=>import('./pages/Favorites.jsx'))
+const PlatformAdmin=lazy(()=>import('./pages/PlatformAdmin.jsx'))
+const Install=lazy(()=>import('./pages/Install.jsx'))
 const Calendar = lazy(()=>import('./pages/Calendar.jsx'))
 const Artists = lazy(()=>import('./pages/Artists.jsx'))
 const CultureAdmin = lazy(()=>import('./pages/CultureAdmin.jsx'))
 const OrganizerReview = lazy(()=>import('./pages/OrganizerReview.jsx'))
-import PublicOrganizer from './pages/PublicOrganizer.jsx'
-import OrganizerProfile from './pages/OrganizerProfile.jsx'
-import Catalog from './pages/Catalog.jsx'
-import EventDetail from './pages/EventDetail.jsx'
+const PublicOrganizer=lazy(()=>import('./pages/PublicOrganizer.jsx'))
+const OrganizerProfile=lazy(()=>import('./pages/OrganizerProfile.jsx'))
+const Catalog=lazy(()=>import('./pages/Catalog.jsx'))
+const EventDetail=lazy(()=>import('./pages/EventDetail.jsx'))
 import Header from './components/Header.jsx'
 import { Footer } from './components/Footer.jsx'
-import Account from './pages/Account.jsx'
-import Organizer from './pages/Organizer.jsx'
-import EventCreate from './pages/EventCreate.jsx'
-import Auth from './pages/Auth.jsx'
-import ResetPassword from './pages/ResetPassword.jsx'
-import About from './pages/About.jsx'
-import Careers from './pages/Careers.jsx'
-import Contacts from './pages/Contacts.jsx'
-import Pricing from './pages/Pricing.jsx'
-import Refund from './pages/Refund.jsx'
-import Terms from './pages/Terms.jsx'
-import Privacy from './pages/Privacy.jsx'
-import NotFound from './pages/NotFound.jsx'
+const Account=lazy(()=>import('./pages/Account.jsx'))
+const Organizer=lazy(()=>import('./pages/Organizer.jsx'))
+const EventCreate=lazy(()=>import('./pages/EventCreate.jsx'))
+const Auth=lazy(()=>import('./pages/Auth.jsx'))
+const ResetPassword=lazy(()=>import('./pages/ResetPassword.jsx'))
+const About=lazy(()=>import('./pages/About.jsx'))
+const Careers=lazy(()=>import('./pages/Careers.jsx'))
+const Contacts=lazy(()=>import('./pages/Contacts.jsx'))
+const Pricing=lazy(()=>import('./pages/Pricing.jsx'))
+const Refund=lazy(()=>import('./pages/Refund.jsx'))
+const Terms=lazy(()=>import('./pages/Terms.jsx'))
+const Privacy=lazy(()=>import('./pages/Privacy.jsx'))
+const NotFound=lazy(()=>import('./pages/NotFound.jsx'))
 import { useAuth } from './context/AuthContext.jsx'
 
 function ScrollToTop() {
@@ -92,6 +94,7 @@ export default function App() {
       <Suspense fallback={<FullPageLoading/>}><Routes>
         <Route path="/" element={<Home />} />
         <Route path="/catalog" element={<Catalog />} />
+        <Route path="/install" element={<Install/>}/>
         <Route path="/calendar" element={<Calendar/>}/>
         <Route path="/artists" element={<Artists/>}/>
         <Route path="/artists/:slug" element={<Artists/>}/>
@@ -148,7 +151,7 @@ export default function App() {
           path="/admin"
           element={
             <RequireAdmin>
-              <CheckoutMaintenance />
+              <PlatformAdmin />
             </RequireAdmin>
           }
         />

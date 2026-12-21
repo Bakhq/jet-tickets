@@ -95,6 +95,7 @@ function shapeEvent(row) {
     gradient: [row.gradient_from, row.gradient_to],
     coverImageUrl: row.cover_image_url || null,
     status: row.status,
+    moderationNote: row.moderation_note || '',
     freeRegistrationEnabled: row.free_registration_enabled === true,
     priceFrom: tiers.length ? Math.min(...tiers.map((t) => t.price)) : 0,
     lowStock: totalCapacity > 0 && totalSold / totalCapacity >= 0.85,
@@ -347,17 +348,17 @@ export async function listOrganizerEvents(organizerId) {
 
   return (data || [])
     .map((row) => {
-      const isDraft = row.status === 'draft'
+      const isDraft = row.status !== 'active'
       const lowStock = !isDraft && row.capacity > 0 && row.sold / row.capacity >= 0.85
       return {
         eventId: row.event_id,
         title: row.title,
-        date: isDraft ? null : formatShortDate(row.event_date),
+        date: row.status === 'draft' ? null : formatShortDate(row.event_date),
         rawDate: row.event_date,
-        sold: isDraft ? null : row.sold,
-        capacity: isDraft ? null : row.capacity,
-        revenue: isDraft ? null : row.revenue,
-        status: isDraft ? 'draft' : lowStock ? 'low' : 'active',
+        sold: row.sold,
+        capacity: row.capacity,
+        revenue: row.revenue,
+        status: isDraft ? row.status : lowStock ? 'low' : 'active',
       }
     })
     .sort((a, b) => (a.rawDate || '9999').localeCompare(b.rawDate || '9999'))
@@ -403,7 +404,7 @@ export async function createEvent({
       gradient_from: gradient[0],
       gradient_to: gradient[1],
       cover_image_url: coverImageUrl || null,
-      status: publish ? 'active' : 'draft',
+      status: 'draft',
       free_registration_enabled: freeRegistrationEnabled,
     })
     .select()
@@ -426,12 +427,13 @@ export async function createEvent({
     }
   }
 
+  if (publish) await updateEventStatus(event.id, 'pending_review')
   return event
 }
 
 export async function updateEventStatus(eventId, status) {
-  const { error } = await supabase.from('events').update({ status }).eq('id', eventId)
-  if (error) throw error
+  const { data,error } = await supabase.from('events').update({ status }).eq('id', eventId).select('id').maybeSingle()
+  if (error || !data) throw error || new Error('Событие недоступно для изменения.')
 }
 
 // Saves edits to an already-created event (see EventCreate.jsx's edit mode).
@@ -461,13 +463,13 @@ export async function updateEvent(
     city,
     venue,
     address: address || null,
-    status: publish ? 'active' : 'draft',
+    status: 'draft',
   }
   if (freeRegistrationEnabled !== undefined) patch.free_registration_enabled = freeRegistrationEnabled
   if (coverImageUrl !== undefined) patch.cover_image_url = coverImageUrl
 
-  const { error } = await supabase.from('events').update(patch).eq('id', eventId)
-  if (error) throw error
+  const { data,error } = await supabase.from('events').update(patch).eq('id', eventId).select('id').maybeSingle()
+  if (error || !data) throw error || new Error('Событие недоступно для изменения.')
 
   for (let i = 0; i < (tiers || []).length; i++) {
     const t = tiers[i]
@@ -489,6 +491,7 @@ export async function updateEvent(
     const { error: dErr } = await supabase.from('ticket_tiers').delete().in('id', removedTierIds)
     if (dErr) throw dErr
   }
+  if (publish) await updateEventStatus(eventId, 'pending_review')
 }
 
 // Separate, non-financial RSVP. RLS derives the participant from auth.uid().
