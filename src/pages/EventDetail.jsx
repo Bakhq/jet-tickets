@@ -9,6 +9,7 @@ import FreeRegistration from '../components/FreeRegistration.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 import { dateKey } from '../lib/discovery.js'
 
+import TelegramNotice from '../components/TelegramNotice.jsx'
 import FavoriteButton from '../components/FavoriteButton.jsx'
 import {setSeo} from '../lib/seo.js'
 import {recordEventView} from '../lib/platform.js'
@@ -247,6 +248,7 @@ export default function EventDetail() {
             {event.description || 'Организатор пока не добавил описание.'}
           </p>
 
+          {event.status==='active'&&event.rawDate>=dateKey()&&<TelegramNotice event={event}/>}
           {event.notes.length > 0 && <>
           <div className="text-lg sm:text-[22px] font-bold text-ink-2 mb-3 sm:mb-4">Что нужно знать</div>
           <div className="flex flex-col gap-2.5 sm:gap-3 mb-7 sm:mb-8">

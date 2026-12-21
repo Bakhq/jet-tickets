@@ -9,6 +9,7 @@ const COLUMNS = [
       ['Вакансии', '/careers'],
       ['Контакты', '/contacts'],
       ['Установить приложение', '/install'],
+      ['Jetūna в Telegram', '/telegram'],
     ],
   },
   {

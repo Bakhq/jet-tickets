@@ -1,0 +1,14 @@
+import {chromium} from 'playwright'
+import assert from 'node:assert/strict'
+const host=process.env.TEST_SITE_URL||'http://127.0.0.1:4189',enabled=process.env.TEST_TELEGRAM_ENABLED==='true'
+const eid='10000000-0000-4000-8000-000000000003',event={id:eid,slug:'telegram-test',title:'Тестовая афиша Telegram',category:'Концерт',event_date:'2027-05-02',event_time:'18:00',city:'Москва',venue:'Тестовый зал',status:'active',free_registration_enabled:false,age_rating:'12+',notes:[],gradient_from:'#0E2E2B',gradient_to:'#0B0A0D',moderation_revision:0,moderation_note:'',ticket_tiers:[]}
+const browser=await chromium.launch({...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{}),headless:true,args:['--no-sandbox']})
+try{
+ const page=await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block'});const errors=[],unexpected=[];page.on('pageerror',e=>errors.push(String(e)))
+ await page.route('**/*',async r=>{const u=new URL(r.request().url());if(u.origin===host||u.protocol==='data:')return r.continue();if(u.hostname!=='jetuna-test.invalid'){unexpected.push(u.hostname);return r.abort()}const headers={'access-control-allow-origin':'*','access-control-allow-methods':'GET,POST,OPTIONS','access-control-allow-headers':'*','content-type':'application/json'};if(r.request().method()==='OPTIONS')return r.fulfill({status:204,headers});return r.fulfill({status:200,headers,body:JSON.stringify(u.pathname.endsWith('/events')?[event]:[])})})
+ await page.goto(host+'/telegram');await page.getByRole('heading',{name:'Jetūna в Telegram'}).waitFor();await page.getByText('/subscribe',{exact:true}).waitFor();assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true)
+ if(enabled)assert.equal(await page.getByRole('link',{name:'Открыть Telegram-бот'}).getAttribute('href'),'https://t.me/JetunaTestBot');else{await page.getByText('Бот готовится к подключению.',{exact:false}).waitFor();assert.equal(await page.getByRole('link',{name:'Открыть Telegram-бот'}).count(),0)}
+ await page.screenshot({path:enabled?'/tmp/jet59-enabled.png':'/tmp/jet59-disabled.png',fullPage:true})
+ await page.goto(host+'/events/telegram-test');await page.getByRole('heading',{name:'Тестовая афиша Telegram'}).waitFor();if(enabled)assert.equal(await page.getByRole('link',{name:'Напомнить в Telegram'}).getAttribute('href'),'https://t.me/JetunaTestBot?start=r_'+eid);else await page.getByRole('link',{name:'Как это будет работать'}).waitFor()
+ await page.goto(host+'/checkout');await page.getByRole('heading',{name:'Оформление временно недоступно'}).waitFor();assert.deepEqual(errors,[]);assert.ok(!unexpected.includes('api.telegram.org')&&!unexpected.includes('t.me'));console.log('PASS Telegram page, mobile layout, '+(enabled?'verified-form username and event deep link':'honest disabled state')+', no automatic Telegram requests, checkout remains locked')
+}finally{await browser.close()}

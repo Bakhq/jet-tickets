@@ -1,0 +1,4 @@
+# Telegram cannot supply a Supabase JWT; the Edge handler checks its own
+# independent webhook and worker secrets before reading any request body.
+[functions.telegram-bot]
+verify_jwt = false

@@ -5,6 +5,7 @@ import Home from './pages/Home.jsx'
 const Community=lazy(()=>import('./pages/Community.jsx'))
 const Favorites=lazy(()=>import('./pages/Favorites.jsx'))
 const PlatformAdmin=lazy(()=>import('./pages/PlatformAdmin.jsx'))
+const Telegram=lazy(()=>import('./pages/Telegram.jsx'))
 const Install=lazy(()=>import('./pages/Install.jsx'))
 const Calendar = lazy(()=>import('./pages/Calendar.jsx'))
 const Artists = lazy(()=>import('./pages/Artists.jsx'))
@@ -97,6 +98,7 @@ export default function App() {
       <Suspense fallback={<FullPageLoading/>}><Routes>
         <Route path="/" element={<Home />} />
         <Route path="/catalog" element={<Catalog />} />
+        <Route path="/telegram" element={<Telegram/>}/>
         <Route path="/install" element={<Install/>}/>
         <Route path="/calendar" element={<Calendar/>}/>
         <Route path="/artists" element={<Artists/>}/>
