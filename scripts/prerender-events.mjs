@@ -20,6 +20,12 @@ async function render(route,title,description,image,extra=''){
  const dir=path.join(DIST,route);await mkdir(dir,{recursive:true});await writeFile(path.join(dir,'index.html'),h)
  pages.push(canonical)
 }
+// Auth callbacks must be actual static pages, not 404 redirects carrying tokens.
+for(const [route,title] of [['auth','Вход'],['auth/reset','Восстановление пароля']]){
+ const dir=path.join(DIST,route);await mkdir(dir,{recursive:true})
+ const h=template.replace(/<title>[^<]*<\/title>/,()=>'<title>'+title+' — Jetūna</title>').replace('content="index,follow"','content="noindex,nofollow"')
+ await writeFile(path.join(dir,'index.html'),h)
+}
 await render('catalog','Афиша событий','Ближайшие концерты, культурные вечера и встречи памирского сообщества в России.')
 await render('install','Установить Jetūna','Добавьте афишу памирского сообщества на главный экран смартфона.')
 await render('calendar','Культурный календарь','Концерты, культурные вечера и встречи памирского сообщества в России.')

@@ -1,9 +1,10 @@
-import { useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { useEffect,useState } from 'react'
+import { Link,useLocation, useNavigate } from 'react-router-dom'
 import SimpleHeader from '../components/SimpleHeader.jsx'
+import {MIN_NEW_PASSWORD,authMessage,neutralEmailNotice} from '../lib/authMessages.js'
 import { useAuth } from '../context/AuthContext.jsx'
 
-const SOCIALS = ['Google', 'Яндекс ID', 'VK ID']
+const SOCIALS = ['Google']
 
 export default function Auth() {
   const [tab, setTab] = useState('login')
@@ -12,18 +13,23 @@ export default function Auth() {
   const [info, setInfo] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [forgotMode, setForgotMode] = useState(false)
+  const [resendMode,setResendMode]=useState(false)
+  const [knownEmail,setKnownEmail]=useState('')
   const [forgotSent, setForgotSent] = useState(false)
   const [forgotSubmitting, setForgotSubmitting] = useState(false)
   const navigate = useNavigate()
   const location = useLocation()
-  const { signIn, signUp, signInWithGoogle, sendPasswordReset } = useAuth()
+  const { signIn, signUp, signInWithGoogle, sendPasswordReset,resendConfirmation,session,loading } = useAuth()
 
   const redirectTo = location.state?.from?.pathname ? location.state.from.pathname + (location.state.from.search || '') : '/account'
 
-  const openForgot = () => {
+  useEffect(()=>{if(!loading&&session&&!session.user?.is_anonymous)navigate(redirectTo,{replace:true})},[loading,session,redirectTo,navigate])
+
+  const openForgot = (resend=false) => {
     setError('')
     setInfo('')
     setForgotSent(false)
+    setResendMode(resend===true)
     setForgotMode(true)
   }
 
@@ -39,12 +45,13 @@ export default function Auth() {
     const email = form.get('email')?.toString().trim()
     const password = form.get('password')?.toString()
 
+    setKnownEmail(email)
     setSubmitting(true)
     try {
       await signIn({ email, password })
       navigate(redirectTo, { replace: true })
     } catch (err) {
-      setError(err.message === 'Invalid login credentials' ? 'Неверный email или пароль.' : err.message)
+      setError(authMessage(err))
     } finally {
       setSubmitting(false)
     }
@@ -62,10 +69,10 @@ export default function Auth() {
 
     setForgotSubmitting(true)
     try {
-      await sendPasswordReset(email)
+      if(resendMode)await resendConfirmation(email);else await sendPasswordReset(email)
       setForgotSent(true)
     } catch (err) {
-      setError(err.message)
+      setError(authMessage(err))
     } finally {
       setForgotSubmitting(false)
     }
@@ -85,7 +92,7 @@ export default function Auth() {
     try {
       await signInWithGoogle()
     } catch (err) {
-      setError(err.message)
+      setError(authMessage(err))
     }
   }
 
@@ -103,21 +110,25 @@ export default function Auth() {
       setError('Заполните все поля.')
       return
     }
-    if (password.length < 6) {
-      setError('Пароль должен быть не короче 6 символов.')
+    if (password.length < MIN_NEW_PASSWORD) {
+      setError('Пароль должен быть не короче 12 символов.')
       return
     }
 
+    if(password!==form.get('confirmPassword')){setError('Пароли не совпадают.');return}
+    if(!form.get('terms')){setError('Примите условия использования.');return}
+    setKnownEmail(email)
     setSubmitting(true)
     try {
-      await signUp({ email, password, fullName, role, companyName })
+      const result=await signUp({ email, password, fullName, role, companyName })
       // Supabase requires email confirmation by default in a fresh project —
       // sign-in only succeeds once that's done, so let the visitor know
       // rather than silently redirecting to a page that will bounce them.
-      setInfo('Аккаунт создан. Если в проекте включено подтверждение почты — проверьте email, затем войдите.')
+      if(result?.session){navigate(redirectTo,{replace:true});return}
+      setInfo(neutralEmailNotice+' Если письмо о регистрации пришло, перейдите по ссылке, затем войдите.')
       setTab('login')
     } catch (err) {
-      setError(err.message)
+      setError(authMessage(err))
     } finally {
       setSubmitting(false)
     }
@@ -139,20 +150,20 @@ export default function Auth() {
                 ← Назад ко входу
               </button>
 
-              <div className="text-lg sm:text-xl font-bold text-ink-2 mb-1.5">Восстановление пароля</div>
+              <div className="text-lg sm:text-xl font-bold text-ink-2 mb-1.5">{resendMode?'Подтверждение почты':'Восстановление пароля'}</div>
               <div className="text-xs sm:text-[13px] text-muted mb-5 sm:mb-6">
-                Укажите email аккаунта — пришлём ссылку для смены пароля.
+                {resendMode?'Укажите email для повторного запроса подтверждения.':'Укажите email аккаунта — запросим ссылку для смены пароля.'}
               </div>
 
               {error && (
-                <div className="bg-danger/10 border border-danger/25 text-danger text-[13px] font-semibold rounded-xl px-3.5 py-3 mb-4">
+                <div role="alert" className="bg-danger/10 border border-danger/25 text-danger text-[13px] font-semibold rounded-xl px-3.5 py-3 mb-4">
                   {error}
                 </div>
               )}
 
               {forgotSent ? (
-                <div className="bg-teal/[0.12] border border-teal/30 text-teal-deep text-[13px] font-semibold rounded-xl px-3.5 py-3">
-                  Если аккаунт с таким email существует, письмо со ссылкой уже отправлено. Проверьте почту (и папку «Спам»).
+                <div role="status" className="bg-teal/[0.12] border border-teal/30 text-teal-deep text-[13px] font-semibold rounded-xl px-3.5 py-3">
+                  {neutralEmailNotice}
                 </div>
               ) : (
                 <form onSubmit={handleForgotSubmit}>
@@ -163,6 +174,8 @@ export default function Auth() {
                       name="email"
                       required
                       autoFocus
+                      defaultValue={knownEmail}
+                      autoComplete="email"
                       className="w-full border border-border-2 rounded-[10px] px-3.5 sm:px-4 py-3 text-sm text-ink-2 outline-none focus:border-teal"
                     />
                   </label>
@@ -171,7 +184,7 @@ export default function Auth() {
                     disabled={forgotSubmitting}
                     className="block w-full text-center bg-teal text-ink font-bold text-sm sm:text-[15px] py-3.5 rounded-[10px] hover:opacity-85 transition-opacity disabled:opacity-60"
                   >
-                    {forgotSubmitting ? 'Отправляем…' : 'Отправить ссылку'}
+                    {forgotSubmitting ? 'Отправляем…' : resendMode?'Запросить письмо':'Отправить ссылку'}
                   </button>
                 </form>
               )}
@@ -204,12 +217,12 @@ export default function Auth() {
               </div>
 
               {error && (
-                <div className="bg-danger/10 border border-danger/25 text-danger text-[13px] font-semibold rounded-xl px-3.5 py-3 mb-4">
+                <div role="alert" className="bg-danger/10 border border-danger/25 text-danger text-[13px] font-semibold rounded-xl px-3.5 py-3 mb-4">
                   {error}
                 </div>
               )}
               {info && !error && (
-                <div className="bg-teal/[0.12] border border-teal/30 text-teal-deep text-[13px] font-semibold rounded-xl px-3.5 py-3 mb-4">
+                <div role="status" className="bg-teal/[0.12] border border-teal/30 text-teal-deep text-[13px] font-semibold rounded-xl px-3.5 py-3 mb-4">
                   {info}
                 </div>
               )}
@@ -218,7 +231,7 @@ export default function Auth() {
                 <>
                   <div className="text-lg sm:text-xl font-bold text-ink-2 mb-1.5">С возвращением</div>
                   <div className="text-xs sm:text-[13px] text-muted mb-5 sm:mb-6">
-                    Войдите, чтобы купить билеты и управлять заказами.
+                    Войдите, чтобы сохранять афиши, подписываться на артистов и управлять регистрациями.
                   </div>
 
                   <form onSubmit={handleLogin}>
@@ -227,6 +240,8 @@ export default function Auth() {
                       <input
                         type="email"
                         name="email"
+                        autoComplete="email"
+                        defaultValue={knownEmail}
                         required
                         className="w-full border border-border-2 rounded-[10px] px-3.5 sm:px-4 py-3 text-sm text-ink-2 outline-none focus:border-teal"
                       />
@@ -236,6 +251,7 @@ export default function Auth() {
                       <input
                         type="password"
                         name="password"
+                        autoComplete="current-password"
                         required
                         className="w-full border border-border-2 rounded-[10px] px-3.5 sm:px-4 py-3 text-sm text-ink-2 outline-none focus:border-teal"
                       />
@@ -243,11 +259,12 @@ export default function Auth() {
                     <div className="text-right mb-5">
                       <button
                         type="button"
-                        onClick={openForgot}
+                        onClick={()=>openForgot(false)}
                         className="text-xs sm:text-[13px] text-teal-deep font-semibold hover:underline"
                       >
                         Забыли пароль?
                       </button>
+                      <div><button type="button" className="text-xs text-teal-deep font-semibold mt-2" onClick={()=>openForgot(true)}>Не пришло письмо подтверждения?</button></div>
                     </div>
 
                     <button
@@ -303,7 +320,7 @@ export default function Auth() {
                         role === 'buyer' ? 'border-teal bg-teal/[0.08] text-teal-deep' : 'border-border-2 text-muted'
                       }`}
                     >
-                      Покупаю билеты
+                      Ищу события
                     </button>
                     <button
                       type="button"
@@ -342,6 +359,8 @@ export default function Auth() {
                       <input
                         type="email"
                         name="email"
+                        autoComplete="email"
+                        defaultValue={knownEmail}
                         required
                         className="w-full border border-border-2 rounded-[10px] px-3.5 sm:px-4 py-3 text-sm text-ink-2 outline-none focus:border-teal"
                       />
@@ -352,11 +371,15 @@ export default function Auth() {
                         type="password"
                         name="password"
                         required
-                        minLength={6}
+                        minLength={MIN_NEW_PASSWORD}
+                        autoComplete="new-password"
                         className="w-full border border-border-2 rounded-[10px] px-3.5 sm:px-4 py-3 text-sm text-ink-2 outline-none focus:border-teal"
                       />
                     </label>
 
+                    <p className="text-xs text-muted mb-3">Не менее 12 символов. Используйте уникальный пароль.</p>
+                    <label className="block mb-4"><span className="block text-xs font-semibold mb-2">Повторите пароль</span><input type="password" name="confirmPassword" autoComplete="new-password" required minLength={MIN_NEW_PASSWORD} className="w-full border border-border-2 rounded-[10px] px-4 py-3 text-sm"/></label>
+                    <label className="flex items-start gap-2 text-xs text-muted mb-5"><input type="checkbox" name="terms" required className="mt-1"/><span>Принимаю <Link to="/terms" target="_blank" rel="noopener noreferrer" className="text-teal-deep underline">условия использования</Link> и ознакомлен с <Link to="/privacy" target="_blank" rel="noopener noreferrer" className="text-teal-deep underline">политикой конфиденциальности</Link>.</span></label>
                     <button
                       type="submit"
                       disabled={submitting}

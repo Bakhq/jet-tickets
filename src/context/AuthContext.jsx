@@ -9,6 +9,7 @@ export function AuthProvider({ children }) {
   const [profile, setProfile] = useState(null)
   const [profileLoadedFor, setProfileLoadedFor] = useState(null)
   const [loading, setLoading] = useState(true)
+  const [recoveryUserId,setRecoveryUserId]=useState(null)
 
   // Bootstrap the current session once, then keep it in sync with every
   // sign-in/sign-out/token-refresh Supabase's client reports.
@@ -21,8 +22,10 @@ export function AuthProvider({ children }) {
       setLoading(false)
     })
 
-    const { data: subscription } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+    const { data: subscription } = supabase.auth.onAuthStateChange((event, nextSession) => {
       setSession(nextSession)
+      if(event==='PASSWORD_RECOVERY' && window.location.pathname.replace(/\/$/,'')==='/auth/reset')setRecoveryUserId(nextSession?.user?.id||null)
+      else if(event==='SIGNED_OUT'||event==='SIGNED_IN')setRecoveryUserId(null)
     })
 
     return () => {
@@ -53,10 +56,11 @@ export function AuthProvider({ children }) {
   }, [session?.user?.id])
 
   const signUp = async ({ email, password, fullName, role, companyName }) => {
-    const { error } = await supabase.auth.signUp({
+    const { data,error } = await supabase.auth.signUp({
       email,
       password,
       options: {
+        emailRedirectTo: window.location.origin+'/auth',
         data: {
           full_name: fullName,
           role,
@@ -65,6 +69,12 @@ export function AuthProvider({ children }) {
       },
     })
     if (error) throw error
+    return data
+  }
+
+  const resendConfirmation=async email=>{
+    const {error}=await supabase.auth.resend({type:'signup',email,options:{emailRedirectTo:window.location.origin+'/auth'}})
+    if(error)throw error
   }
 
   const signIn = async ({ email, password }) => {
@@ -106,8 +116,10 @@ export function AuthProvider({ children }) {
   // call once a recovery session is active (see /auth/reset), since it acts
   // on "the current user", not a specific email/token pair.
   const updatePassword = async (password) => {
+    if(!recoveryUserId||session?.user?.id!==recoveryUserId)throw Error('Recovery session required')
     const { error } = await supabase.auth.updateUser({ password })
     if (error) throw error
+    setRecoveryUserId(null)
   }
 
   const value = {
@@ -122,6 +134,8 @@ export function AuthProvider({ children }) {
     // confirming SBP/bank-transfer payments across every organizer's events,
     // not an organizer managing their own (see RequireAdmin in App.jsx).
     isAdmin: !!profile?.is_admin,
+    recoveryReady:!!recoveryUserId&&recoveryUserId===session?.user?.id,
+    resendConfirmation,
     signUp,
     signIn,
     signInWithGoogle,

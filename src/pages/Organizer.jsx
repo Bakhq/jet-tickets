@@ -90,19 +90,21 @@ export default function Organizer() {
   const { user } = useAuth()
   const [events, setEvents] = useState([])
   const [loading, setLoading] = useState(true)
+  const [loadError,setLoadError]=useState(false),[retry,setRetry]=useState(0),[filter,setFilter]=useState('all'),[query,setQuery]=useState('')
   const [refundRequests, setRefundRequests] = useState([])
 
   useEffect(() => {
     if (!user) return
     let active = true
+    setLoading(true);setLoadError(false);setEvents([])
     listOrganizerEvents(user.id)
       .then((data) => active && setEvents(data))
-      .catch(() => active && setEvents([]))
+      .catch(() => active && setLoadError(true))
       .finally(() => active && setLoading(false))
     return () => {
       active = false
     }
-  }, [user])
+  }, [user?.id,retry])
 
   const loadRefundRequests = () => {
     if (!user) return
@@ -120,6 +122,9 @@ export default function Organizer() {
   const totalSold = soldEvents.reduce((sum, e) => sum + (e.sold || 0), 0)
   const totalRevenue = soldEvents.reduce((sum, e) => sum + (e.revenue || 0), 0)
   const activeCount = events.filter(e=>['active','low'].includes(e.status)).length
+  const pendingCount=events.filter(e=>e.status==='pending_review').length
+  const rejectedCount=events.filter(e=>e.status==='rejected').length
+  const shown=events.filter(e=>(filter==='all'||(filter==='active'?['active','low'].includes(e.status):e.status===filter))&&e.title.toLowerCase().includes(query.trim().toLowerCase()))
 
   return (
     <OrganizerShell active="dashboard">
@@ -150,7 +155,7 @@ export default function Organizer() {
 
       {loading ? (
         <div className="text-sm text-muted py-8 text-center">Загружаем данные…</div>
-      ) : (
+      ) : loadError ? <div role="alert" className="events-empty"><h2>Не удалось загрузить мероприятия</h2><button className="secondary-action" onClick={()=>setRetry(n=>n+1)}>Повторить</button></div> : (
         <>
           {/* STAT CARDS — real numbers only. There used to be a "growth vs
               last period" percentage and a "view conversion" figure here;
@@ -159,11 +164,11 @@ export default function Organizer() {
               left showing a fake trend. */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-5 mb-6 sm:mb-7">
             <div className="bg-white border border-border rounded-[13px] sm:rounded-2xl p-3.5 sm:p-5">
-              <div className="text-[11.5px] sm:text-[13px] text-muted mb-2 sm:mb-2.5">Билетов продано</div>
+              <div className="text-[11.5px] sm:text-[13px] text-muted mb-2 sm:mb-2.5">Исторические продажи</div>
               <div className="text-xl sm:text-2xl font-bold text-ink-2">{totalSold.toLocaleString('ru-RU')}</div>
             </div>
             <div className="bg-white border border-border rounded-[13px] sm:rounded-2xl p-3.5 sm:p-5">
-              <div className="text-[11.5px] sm:text-[13px] text-muted mb-2 sm:mb-2.5">Выручка</div>
+              <div className="text-[11.5px] sm:text-[13px] text-muted mb-2 sm:mb-2.5">Историческая выручка</div>
               <div className="text-xl sm:text-2xl font-bold text-ink-2">
                 {totalRevenue.toLocaleString('ru-RU')} ₽
               </div>
@@ -174,6 +179,13 @@ export default function Organizer() {
             </div>
           </div>
 
+          {events.length>0&&<div className="bg-white border border-border rounded-2xl p-4 sm:p-5 mb-6">
+            <div className="flex flex-wrap gap-2 mb-4 text-sm">
+              <button onClick={()=>setFilter('pending_review')} className="secondary-action">На модерации: {pendingCount}</button>
+              <button onClick={()=>setFilter('rejected')} className="secondary-action">На доработку: {rejectedCount}</button>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2"><label className="community-search">Поиск по названию<input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Название мероприятия"/></label><label className="community-search">Статус<select className="w-full border border-border-2 rounded-xl p-3 bg-white" value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">Все события</option><option value="active">Опубликованные</option><option value="pending_review">На модерации</option><option value="rejected">На доработку</option><option value="draft">Черновики</option><option value="completed">Завершённые</option><option value="cancelled">Отменённые</option></select></label></div>
+          </div>}
           {events.length === 0 ? (
             <div className="bg-white border border-border rounded-2xl p-8 text-center text-sm text-muted">
               У вас пока нет событий.{' '}
@@ -181,7 +193,7 @@ export default function Organizer() {
                 Создать первое →
               </Link>
             </div>
-          ) : (
+          ) : !shown.length ? <div className="events-empty"><h3>Нет событий по выбранным фильтрам</h3><button className="secondary-action" onClick={()=>{setFilter('all');setQuery('')}}>Сбросить фильтры</button></div> : (
             <>
               {/* EVENTS: table on desktop, cards on mobile */}
               <div className="bg-white border border-border rounded-2xl overflow-hidden hidden lg:block">
@@ -196,7 +208,7 @@ export default function Organizer() {
                   <div>Статус</div>
                   <div />
                 </div>
-                {events.map((ev) => (
+                {shown.map((ev) => (
                   <div
                     key={ev.eventId}
                     className="grid grid-cols-[2fr_1fr_1fr_1fr_0.8fr_0.8fr] items-center px-6 py-4 border-b border-[#F0EEE6] last:border-0 hover:bg-[#FAF9F6] transition-colors"
@@ -227,7 +239,7 @@ export default function Organizer() {
               <div className="lg:hidden">
                 <div className="text-[15px] font-semibold text-ink-2 mb-3.5">Мои события</div>
                 <div className="flex flex-col gap-3">
-                  {events.map((ev) => (
+                  {shown.map((ev) => (
                     <div key={ev.eventId} className="bg-white border border-border rounded-[13px] p-4">
                       <div className="flex items-center justify-between mb-2.5">
                         <Link to={`/events/${ev.eventId}`} className="text-sm font-semibold text-ink-2 hover:underline">{ev.title} ↗</Link>

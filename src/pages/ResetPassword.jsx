@@ -1,16 +1,12 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import SimpleHeader from '../components/SimpleHeader.jsx'
+import {MIN_NEW_PASSWORD,authMessage} from '../lib/authMessages.js'
 import { useAuth } from '../context/AuthContext.jsx'
 
-// Reached only via the link Supabase emails from "Забыли пароль?" on the
-// Auth page. That link carries a recovery token in the URL hash; Supabase's
-// client picks it up automatically (detectSessionInUrl) and turns it into a
-// temporary session before this component ever renders, so by the time
-// `loading` is false we can tell a valid link from an expired/invalid one
-// just by whether `session` exists.
+// A normal signed-in session is not proof of a recovery link.
 export default function ResetPassword() {
-  const { session, loading, updatePassword } = useAuth()
+  const { recoveryReady, loading, updatePassword } = useAuth()
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
   const [error, setError] = useState('')
@@ -20,8 +16,8 @@ export default function ResetPassword() {
   const handleSubmit = async (e) => {
     e.preventDefault()
     setError('')
-    if (password.length < 6) {
-      setError('Пароль должен быть не короче 6 символов.')
+    if (password.length < MIN_NEW_PASSWORD) {
+      setError('Пароль должен быть не короче 12 символов.')
       return
     }
     if (password !== confirm) {
@@ -34,7 +30,7 @@ export default function ResetPassword() {
       await updatePassword(password)
       setDone(true)
     } catch (err) {
-      setError(err.message)
+      setError(authMessage(err,'reset'))
     } finally {
       setSubmitting(false)
     }
@@ -50,7 +46,7 @@ export default function ResetPassword() {
 
           {loading ? (
             <div className="text-sm text-muted py-4">Проверяем ссылку…</div>
-          ) : !session ? (
+          ) : !recoveryReady && !done ? (
             <>
               <div className="text-xs sm:text-[13px] text-muted mb-5 sm:mb-6">
                 Ссылка недействительна или уже использована — запросите восстановление пароля ещё раз.
@@ -64,7 +60,7 @@ export default function ResetPassword() {
             </>
           ) : done ? (
             <>
-              <div className="bg-teal/[0.12] border border-teal/30 text-teal-deep text-[13px] font-semibold rounded-xl px-3.5 py-3 mb-5">
+              <div role="status" className="bg-teal/[0.12] border border-teal/30 text-teal-deep text-[13px] font-semibold rounded-xl px-3.5 py-3 mb-5">
                 Пароль изменён.
               </div>
               <Link
@@ -81,7 +77,7 @@ export default function ResetPassword() {
               </div>
 
               {error && (
-                <div className="bg-danger/10 border border-danger/25 text-danger text-[13px] font-semibold rounded-xl px-3.5 py-3 mb-4">
+                <div role="alert" className="bg-danger/10 border border-danger/25 text-danger text-[13px] font-semibold rounded-xl px-3.5 py-3 mb-4">
                   {error}
                 </div>
               )}
@@ -92,7 +88,8 @@ export default function ResetPassword() {
                   <input
                     type="password"
                     required
-                    minLength={6}
+                    minLength={MIN_NEW_PASSWORD}
+                    autoComplete="new-password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     className="w-full border border-border-2 rounded-[10px] px-3.5 sm:px-4 py-3 text-sm text-ink-2 outline-none focus:border-teal"
@@ -103,7 +100,8 @@ export default function ResetPassword() {
                   <input
                     type="password"
                     required
-                    minLength={6}
+                    minLength={MIN_NEW_PASSWORD}
+                    autoComplete="new-password"
                     value={confirm}
                     onChange={(e) => setConfirm(e.target.value)}
                     className="w-full border border-border-2 rounded-[10px] px-3.5 sm:px-4 py-3 text-sm text-ink-2 outline-none focus:border-teal"
