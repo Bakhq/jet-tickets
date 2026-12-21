@@ -17,7 +17,9 @@ function initialsOf(profile, email) {
 
 const NAV_ITEMS = [
   { label: 'Афиша', to: '/catalog', key: 'catalog' },
-  { label: 'Для организаторов', to: '/organizer', key: 'organizers' },
+  { label: 'Сообщество', to: '/community', key: 'community' },
+  { label: 'Избранное', to: '/favorites', key: 'favorites' },
+  { label: 'Организаторам', to: '/organizer', key: 'organizers' },
 ]
 
 function NavLinks({ active }) {
@@ -69,6 +71,7 @@ export default function Header({ variant = 'public', active }) {
                 </span>
                 <span className="hidden sm:inline text-sm font-semibold text-ink-2">{firstName}</span>
               </Link>
+              <button className="lg:hidden flex flex-col gap-[3px] w-5 shrink-0" aria-label="Меню" aria-expanded={menuOpen} onClick={()=>setMenuOpen(v=>!v)}><span className="h-[1.8px] bg-ink-2 rounded"/><span className="h-[1.8px] bg-ink-2 rounded"/><span className="h-[1.8px] bg-ink-2 rounded"/></button>
             </>
           ) : (
             <>

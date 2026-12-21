@@ -15,6 +15,8 @@ const COLUMNS = [
     links: [
       ['Мероприятия', '/catalog'],
       ['Бесплатная регистрация', '/catalog?free=1'],
+      ['Сообщество', '/community'],
+      ['Избранное', '/favorites'],
       ['Возврат билета', '/refund'],
     ],
   },

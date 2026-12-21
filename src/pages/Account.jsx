@@ -5,10 +5,13 @@ import { Footer } from '../components/Footer.jsx'
 import JetMark from '../components/JetMark.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 import { listUserTickets, updateProfile, requestRefund } from '../lib/api.js'
+import SavedCommunity from '../components/SavedCommunity.jsx'
 import MyRegistrations from '../components/MyRegistrations.jsx'
 import { downloadTicketPdf } from '../lib/ticketPdf.js'
 
 const SIDE_ITEMS = [
+  {key:'favorites',label:'Избранное',icon:()=> <span aria-hidden="true">♡</span>},
+  {key:'follows',label:'Подписки',icon:()=> <span aria-hidden="true">＋</span>},
   { key: 'registrations', label: 'Мои регистрации', icon: () => <span aria-hidden="true">✓</span> },
   {
     key: 'tickets',
@@ -369,7 +372,7 @@ function PaymentsSection() {
 
 export default function Account() {
   const [params, setParams] = useSearchParams()
-  const section = ['tickets','registrations','profile','payments'].includes(params.get('section')) ? params.get('section') : 'registrations'
+  const section = ['tickets','registrations','profile','payments','favorites','follows'].includes(params.get('section')) ? params.get('section') : 'registrations'
   const setSection = (value) => setParams({section:value})
   const [tab, setTab] = useState('upcoming')
   const [tickets, setTickets] = useState({ upcoming: [], past: [] })
@@ -401,7 +404,7 @@ export default function Account() {
   const initials = (profile?.full_name || user?.email || '?')[0].toUpperCase()
   const fullName = profile?.full_name || user?.email || 'Аккаунт'
 
-  const sectionTitle = { registrations: 'Мои регистрации', tickets: 'Мои билеты', profile: 'Профиль', payments: 'Способы оплаты' }[section]
+  const sectionTitle = { favorites:'Избранное',follows:'Подписки', registrations: 'Мои регистрации', tickets: 'Мои билеты', profile: 'Профиль', payments: 'Способы оплаты' }[section]
 
   const handleSignOut = async () => {
     await signOut()
@@ -495,6 +498,7 @@ export default function Account() {
           )}
 
           {section === 'registrations' && user && <MyRegistrations key={user.id} userId={user.id}/>}
+          {(section === 'favorites' || section === 'follows') && user && <SavedCommunity key={user.id+section} uid={user.id} kind={section}/>}
           {section === 'profile' && <ProfileSection />}
           {section === 'payments' && <PaymentsSection />}
         </div>
