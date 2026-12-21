@@ -7,7 +7,7 @@ const safeSlug=s=>typeof s==='string'&&/^[a-z0-9][a-z0-9-]{0,199}$/i.test(s)
 const escape=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;')
 const clean=s=>String(s??'').replace(/\s+/g,' ').trim()
 const short=s=>clean(s).slice(0,200)
-function picture(s){try{const u=new URL(s||'/favicon.svg',SITE);if(u.protocol==='https:')return u.href}catch{}return SITE+'/favicon.svg'}
+function picture(s){try{const u=new URL(s||'/pwa/icon-512.png',SITE);if(u.protocol==='https:')return u.href}catch{}return SITE+'/pwa/icon-512.png'}
 async function rest(table,params){const r=await fetch(url+'/rest/v1/'+table+'?'+new URLSearchParams(params),{headers:{apikey:key,Authorization:'Bearer '+key}});if(!r.ok)throw Error(table+': '+r.status);return r.json()}
 // Use function replacements so dollar signs in organizer-supplied content stay literal.
 function updateMeta(html,attr,value){return html.replace(new RegExp('(<meta\\s+'+attr+'\\s+content=")[^"]*("\\s*/?>)'),(_,a,b)=>a+escape(value)+b)}
@@ -20,6 +20,7 @@ async function render(route,title,description,image,extra=''){
  const dir=path.join(DIST,route);await mkdir(dir,{recursive:true});await writeFile(path.join(dir,'index.html'),h)
  pages.push(canonical)
 }
+await render('catalog','Афиша событий','Ближайшие концерты, культурные вечера и встречи памирского сообщества в России.')
 await render('install','Установить Jetūna','Добавьте афишу памирского сообщества на главный экран смартфона.')
 await render('calendar','Культурный календарь','Концерты, культурные вечера и встречи памирского сообщества в России.')
 await render('artists','Артисты памирского сообщества','Страницы артистов и календарь предстоящих выступлений.')

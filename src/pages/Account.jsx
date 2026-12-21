@@ -5,11 +5,14 @@ import { Footer } from '../components/Footer.jsx'
 import JetMark from '../components/JetMark.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 import { listUserTickets, updateProfile, requestRefund } from '../lib/api.js'
+import Audience from '../components/Audience.jsx'
 import SavedCommunity from '../components/SavedCommunity.jsx'
 import MyRegistrations from '../components/MyRegistrations.jsx'
 import { downloadTicketPdf } from '../lib/ticketPdf.js'
 
 const SIDE_ITEMS = [
+  {key:'notifications',label:'Уведомления',icon:()=> <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>},
+  {key:'recommendations',label:'Рекомендации',icon:()=> <span aria-hidden="true">✦</span>},
   {key:'favorites',label:'Избранное',icon:()=> <span aria-hidden="true">♡</span>},
   {key:'follows',label:'Подписки',icon:()=> <span aria-hidden="true">＋</span>},
   { key: 'registrations', label: 'Мои регистрации', icon: () => <span aria-hidden="true">✓</span> },
@@ -372,7 +375,7 @@ function PaymentsSection() {
 
 export default function Account() {
   const [params, setParams] = useSearchParams()
-  const section = ['tickets','registrations','profile','payments','favorites','follows'].includes(params.get('section')) ? params.get('section') : 'registrations'
+  const section = ['tickets','registrations','profile','payments','favorites','follows','notifications','recommendations'].includes(params.get('section')) ? params.get('section') : 'registrations'
   const setSection = (value) => setParams({section:value})
   const [tab, setTab] = useState('upcoming')
   const [tickets, setTickets] = useState({ upcoming: [], past: [] })
@@ -404,7 +407,7 @@ export default function Account() {
   const initials = (profile?.full_name || user?.email || '?')[0].toUpperCase()
   const fullName = profile?.full_name || user?.email || 'Аккаунт'
 
-  const sectionTitle = { favorites:'Избранное',follows:'Подписки', registrations: 'Мои регистрации', tickets: 'Мои билеты', profile: 'Профиль', payments: 'Способы оплаты' }[section]
+  const sectionTitle = { notifications:'Уведомления',recommendations:'Рекомендации',favorites:'Избранное',follows:'Подписки', registrations: 'Мои регистрации', tickets: 'Мои билеты', profile: 'Профиль', payments: 'Способы оплаты' }[section]
 
   const handleSignOut = async () => {
     await signOut()
@@ -498,7 +501,9 @@ export default function Account() {
           )}
 
           {section === 'registrations' && user && <MyRegistrations key={user.id} userId={user.id}/>}
-          {(section === 'favorites' || section === 'follows') && user && <SavedCommunity key={user.id+section} uid={user.id} kind={section}/>}
+          {section === 'favorites' && user && <SavedCommunity key={user.id+section} uid={user.id} kind={section}/>}
+          {section === 'follows' && user && <><h3 className="text-lg font-semibold mb-3">Артисты</h3><SavedCommunity key={user.id+'artists'} uid={user.id} kind="artists"/><h3 className="text-lg font-semibold mt-8 mb-3">Организаторы</h3><SavedCommunity key={user.id+'follows'} uid={user.id} kind="follows"/></>}
+          {['notifications','recommendations'].includes(section) && user && <Audience key={user.id+section} uid={user.id} mode={section}/>}
           {section === 'profile' && <ProfileSection />}
           {section === 'payments' && <PaymentsSection />}
         </div>
