@@ -1,5 +1,6 @@
 import {useEffect,useState} from 'react'
 import {Link} from 'react-router-dom'
+import TelegramNotice from './TelegramNotice.jsx'
 import EventCard from './EventCard.jsx'
 import {listAudience,markNotification} from '../lib/audience.js'
 export default function Audience({uid,mode='notifications'}){
@@ -9,6 +10,7 @@ export default function Audience({uid,mode='notifications'}){
  async function mark(e){if(busy)return;setBusy(true);setNotice('');try{await markNotification(e);setRetry(v=>v+1)}catch{setNotice('Не удалось отметить уведомление. Обновите список.')}finally{setBusy(false)}}
  const rows=state?.[mode]||[]
  return <div><p className="text-muted text-sm mb-5">{isFeed?'Предстоящие опубликованные события артистов и организаторов, на которых вы подписаны. Обновления видны здесь; email и push-рассылки не включены.':'Подборка по вашим подпискам и категориям избранного. История просмотров не используется.'}</p>
+ {isFeed&&<TelegramNotice/>}
  {error?<div className="events-empty"><h3>Не удалось загрузить список</h3><button className="secondary-action" onClick={()=>setRetry(v=>v+1)}>Повторить</button></div>:!state?<p role="status">Загрузка…</p>:<>
  {isFeed&&<div className="flex items-center justify-between gap-3 mb-4"><p role="status">Непрочитанных: {rows.filter(e=>!e.read).length}</p><button className="rsvp-secondary" onClick={()=>setRetry(v=>v+1)}>Обновить</button></div>}
  {notice&&<p role="alert">{notice}</p>}
