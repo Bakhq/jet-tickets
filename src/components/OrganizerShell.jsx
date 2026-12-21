@@ -6,6 +6,7 @@ import { useAuth } from '../context/AuthContext.jsx'
 // shows the toast below instead of silently landing on the dashboard again
 // (which is confusing) or 404ing.
 const NAV_ITEMS = [
+  {key:'review',label:'Проверка организатора',to:'/organizer/review',icon:c=><span style={{color:c}} aria-hidden="true">✓</span>},
   {key:'public-profile',label:'Публичная страница',to:'/organizer/profile',icon:c=><span style={{color:c}} aria-hidden="true">↗</span>},
   {
     key: 'dashboard',

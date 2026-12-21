@@ -17,6 +17,8 @@ function initialsOf(profile, email) {
 
 const NAV_ITEMS = [
   { label: 'Афиша', to: '/catalog', key: 'catalog' },
+  { label: 'Календарь', to: '/calendar', key: 'calendar' },
+  { label: 'Артисты', to: '/artists', key: 'artists' },
   { label: 'Сообщество', to: '/community', key: 'community' },
   { label: 'Избранное', to: '/favorites', key: 'favorites' },
   { label: 'Организаторам', to: '/organizer', key: 'organizers' },
@@ -24,7 +26,7 @@ const NAV_ITEMS = [
 
 function NavLinks({ active }) {
   return (
-    <nav className="hidden lg:flex items-center gap-9 text-[15px]">
+    <nav className="hidden xl:flex items-center gap-4 xl:gap-6 text-[14px]">
       {NAV_ITEMS.map(({ label, to, key }) => (
         <Link
           key={key}
@@ -44,7 +46,7 @@ function NavLinks({ active }) {
 // identity slot on the right (Войти vs. avatar) follows the real auth state.
 export default function Header({ variant = 'public', active }) {
   const [menuOpen, setMenuOpen] = useState(false)
-  const { session, profile } = useAuth()
+  const { session, profile, isAdmin } = useAuth()
   const firstName = profile?.full_name?.split(' ')[0] || 'Аккаунт'
 
   return (
@@ -65,19 +67,20 @@ export default function Header({ variant = 'public', active }) {
               >
                 Найти события
               </Link>
+              {isAdmin&&<Link to="/admin/moderation" className="text-sm font-semibold">Редакция</Link>}
               <Link to="/account" className="flex items-center gap-2">
                 <span className="w-8 h-8 sm:w-[34px] sm:h-[34px] rounded-full bg-teal-band text-teal text-sm font-bold flex items-center justify-center">
                   {initialsOf(profile, session.user?.email)}
                 </span>
                 <span className="hidden sm:inline text-sm font-semibold text-ink-2">{firstName}</span>
               </Link>
-              <button className="lg:hidden flex flex-col gap-[3px] w-5 shrink-0" aria-label="Меню" aria-expanded={menuOpen} onClick={()=>setMenuOpen(v=>!v)}><span className="h-[1.8px] bg-ink-2 rounded"/><span className="h-[1.8px] bg-ink-2 rounded"/><span className="h-[1.8px] bg-ink-2 rounded"/></button>
+              <button className="xl:hidden flex flex-col gap-[3px] w-5 shrink-0" aria-label="Меню" aria-expanded={menuOpen} onClick={()=>setMenuOpen(v=>!v)}><span className="h-[1.8px] bg-ink-2 rounded"/><span className="h-[1.8px] bg-ink-2 rounded"/><span className="h-[1.8px] bg-ink-2 rounded"/></button>
             </>
           ) : (
             <>
               <Link
                 to="/auth"
-                className="hidden lg:inline text-[15px] font-medium text-[#4A473F] hover:text-ink-2 transition-colors"
+                className="hidden xl:inline text-[15px] font-medium text-[#4A473F] hover:text-ink-2 transition-colors"
               >
                 Войти
               </Link>
@@ -88,7 +91,7 @@ export default function Header({ variant = 'public', active }) {
                 Найти события
               </Link>
               <button
-                className="lg:hidden flex flex-col gap-[3px] w-5 shrink-0"
+                className="xl:hidden flex flex-col gap-[3px] w-5 shrink-0"
                 aria-label="Меню"
                 aria-expanded={menuOpen}
                 onClick={() => setMenuOpen((v) => !v)}
@@ -103,7 +106,7 @@ export default function Header({ variant = 'public', active }) {
       </div>
 
       {variant === 'public' && menuOpen && (
-        <div className="lg:hidden absolute inset-x-0 top-full bg-white border-b border-border shadow-lg z-20 px-5 py-4 flex flex-col gap-1">
+        <div className="xl:hidden absolute inset-x-0 top-full bg-white border-b border-border shadow-lg z-20 px-5 py-4 flex flex-col gap-1">
           {NAV_ITEMS.map(({ label, to, key }) => (
             <Link
               key={key}

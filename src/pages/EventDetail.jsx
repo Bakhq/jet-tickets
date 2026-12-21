@@ -10,6 +10,8 @@ import { useAuth } from '../context/AuthContext.jsx'
 import { dateKey } from '../lib/discovery.js'
 
 import FavoriteButton from '../components/FavoriteButton.jsx'
+import {downloadEventIcs} from '../lib/calendar.js'
+import {listArtists,listArtistLinks} from '../lib/culture.js'
 import { getOrganizerProfile } from '../lib/community.js'
 
 // "Share as?" menu targets — deep-linking to each service's own share/compose
@@ -46,6 +48,7 @@ export default function EventDetail() {
   const [loadError, setLoadError] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const [publicOrganizer, setPublicOrganizer] = useState(null)
+  const [artists,setArtists] = useState([])
   const [toast, setToast] = useState(null)
   const [shareOpen, setShareOpen] = useState(false)
 
@@ -83,6 +86,8 @@ export default function EventDetail() {
     if(event?.organizerId)getOrganizerProfile(event.organizerId).then(p=>{if(active)setPublicOrganizer(p)}).catch(()=>{})
     return()=>{active=false}
   },[event?.organizerId])
+
+  useEffect(()=>{let active=true;setArtists([]);if(event?.dbId)Promise.all([listArtists(),listArtistLinks()]).then(([rows,links])=>{if(active)setArtists(rows.filter(a=>links.some(l=>l.artist_slug===a.slug&&l.event_id===event.dbId)))}).catch(()=>{});return()=>{active=false}},[event?.dbId])
 
   const copyLink = async (url) => {
     if (navigator.clipboard?.writeText) {
@@ -257,6 +262,8 @@ export default function EventDetail() {
           </div>
 
           </>}
+          {artists.map(a=><div key={a.slug} className="community-organizer-inline mb-4"><div><span className="text-xs text-muted">Артист</span><h2 className="text-lg font-bold">{a.display_name}</h2></div><Link className="inline-action" to={'/artists/'+a.slug}>Страница ↗</Link></div>)}
+          <button className="secondary-action mb-6" onClick={()=>downloadEventIcs(event)}>Добавить в мой календарь</button>
           {publicOrganizer && <div className="community-organizer-inline mb-8"><div><span className="text-xs text-muted">Организатор</span><h2 className="text-lg font-bold">{publicOrganizer.display_name}</h2></div><Link className="inline-action" to={`/organizers/${publicOrganizer.organizer_id}`}>Страница ↗</Link></div>}
           <div className="text-lg sm:text-[22px] font-bold text-ink-2 mb-3 sm:mb-4">Место проведения</div>
           <div className="text-[13px] sm:text-sm text-muted-2 mb-3.5">
