@@ -197,7 +197,7 @@ function TicketCard({ ticket, onRefundRequested }) {
           <div className="flex gap-2.5 shrink-0">
             {/* A pending manual-payment order has no ticket yet — the QR and PDF
                 only make sense once the admin confirms the transfer and the
-                order flips to 'paid' (see confirmManualPayment in src/lib/api.js). */}
+                order has a trusted server-side paid status. */}
             {!canShowTicket ? (
               <span className="text-[12.5px] sm:text-[13px] text-muted-light italic">
                 {ticket.rawStatus === 'pending' ? 'Билет откроется после подтверждения оплаты' : 'QR-код и PDF недоступны для этого статуса'}

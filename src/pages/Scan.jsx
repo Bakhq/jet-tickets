@@ -3,7 +3,7 @@ import OrganizerShell from '../components/OrganizerShell.jsx'
 import { checkInTicket } from '../lib/api.js'
 import jsQR from 'jsqr'
 
-// A ticket's QR just encodes the order's own uuid (see OrderConfirmation.jsx
+// A ticket's QR just encodes the order's own uuid (see Account.jsx
 // / Account.jsx) — nothing else to parse out of the scanned text.
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 

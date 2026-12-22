@@ -13,10 +13,10 @@ jobs:
       VITE_SUPABASE_ANON_KEY: test
       TEST_SITE_URL: http://127.0.0.1:4200
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 24
           cache: npm
@@ -28,6 +28,8 @@ jobs:
       - run: node test-security-env.mjs
       - run: node test-admin-mfa-state.mjs
       - run: node test-security-html.mjs
+      - run: node test-release-artifact.mjs
+      - run: node scripts/validate-dist.mjs
       - run: npx playwright install --with-deps chromium
       - name: Browser regression with mocked API
         run: |
@@ -39,7 +41,7 @@ jobs:
           node test-brand-wordmark.mjs
           node test-admin-mfa-browser.mjs
       - run: node test-seo.mjs
-      - run: npm audit --omit=dev --audit-level=high
+      - run: npm audit --audit-level=high
   database-security:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -59,7 +61,7 @@ jobs:
       PGPASSWORD: synthetic-ci-password
       PGDATABASE: postgres
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
       - name: Test grants and AAL2 on disposable PostgreSQL
@@ -77,10 +79,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 24
       - run: node scripts/check-live-headers.mjs

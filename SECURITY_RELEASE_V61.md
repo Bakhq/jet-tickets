@@ -21,3 +21,11 @@ Built on the existing V6.1 Excellence branch; no production deployment or databa
 3. Apply the financial privilege migration and validate read access; keep maintenance policies intact.
 4. Check verified TOTP enrollment for every administrator, then explicitly approve the MFA database migration. It fails closed if any admin is unenrolled. Confirm an AAL1 session cannot access review decisions/analytics and AAL2 works. Never share TOTP secrets or recovery codes.
 5. Verify live response headers. A meta CSP cannot supply HSTS or frame-ancestors; if the host cannot set these, plan a controlled reverse-proxy migration, not an unreviewed DNS change.
+
+## Continuous security and payment retirement
+
+- The retired direct-transfer QR, legacy unreachable payment/sandbox screens and old V5 ZIP are removed from the proposed tree. Git history is not rewritten, historical orders and paid-ticket QR/PDF remain intact.
+- A release artifact allowlist is enforced in PR CI and before Pages upload; it rejects hidden files, archives, source maps, unexpected paths, symlinks and retired payment assets/references.
+- PR checks now exercise both checkout paths on desktop and mobile, and audit the complete npm dependency set.
+- GitHub Actions use verified immutable commit SHAs; Dependabot proposes weekly npm and Actions updates for review.
+- A read-only pinned Gitleaks container scans proposed changes and the current tree on PRs and reachable Git history on scheduled/manual runs. Findings fail CI; no scanner transcripts, credential values or reports are published. History scanning is complementary to GitHub native Secret Protection (enable push protection separately if not already enabled). It cannot guarantee discovery of every credential or inspect deleted refs or inaccessible logs.

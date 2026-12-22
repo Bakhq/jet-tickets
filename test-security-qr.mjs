@@ -19,7 +19,7 @@ for(const invalid of [null,undefined,'','not-a-ticket','https://example.invalid/
   assert.equal(ticketQrMatrix(invalid),null)
   assert.equal(ticketQrDataUrl(invalid),null)
 }
-for(const path of ['src/pages/Account.jsx','src/pages/OrderConfirmation.jsx','src/lib/ticketPdf.js']){
+for(const path of ['src/pages/Account.jsx','src/lib/ticketPdf.js']){
   assert.doesNotMatch(await readFile(path,'utf8'),/api\.qrserver\.com/)
 }
 console.log('PASS local QR roundtrip, invalid identifiers, no external QR requests')
