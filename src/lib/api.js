@@ -133,18 +133,6 @@ export async function createOrder() {
   throw new Error('Оформление платных заказов временно недоступно')
 }
 
-// Called right after the (mock, sandboxed) payment step reports success.
-// See supabase/schema.sql's mark_order_paid() for why this is a single
-// atomic RPC, and SETUP.md for how a real deployment should call it from a
-// payment-provider webhook instead of straight from the browser.
-export async function markOrderPaid(orderId, paymentRef) {
-  const { error } = await supabase.rpc('mark_order_paid', {
-    p_order_id: orderId,
-    p_payment_ref: paymentRef,
-  })
-  if (error) throw error
-}
-
 // Called from the organizer-facing scanner page (Scan.jsx) after decoding a
 // ticket's QR code — the code IS the order's uuid, so there's nothing to look
 // up client-side first. The RPC itself checks that the order is paid, not
@@ -161,10 +149,8 @@ export async function checkInTicket(orderId) {
 // Buyer-initiated refund request for their own paid order. The RPC checks
 // ownership (orders.user_id = auth.uid()) and that the order is currently
 // 'paid' before flipping it to 'refund_requested' — see
-// request_refund() in the Supabase project. No money actually moves here:
-// payments are still processed by MockPaymentProvider (src/lib/payments.js),
-// which has no refund() method yet, so the organizer reconciles the actual
-// refund manually and then approves the request (see respondToRefund below).
+// request_refund() in the Supabase project. Financial RPCs are currently
+// disabled server-side; direct users with historical payment questions to support.
 // Returns one of: ok | not_paid | not_found | forbidden.
 export async function requestRefund(orderId, reason) {
   const { data, error } = await supabase.rpc('request_refund', {
@@ -223,47 +209,8 @@ export async function listRefundRequests(organizerId) {
 
 // ---------------------------------------------------------------- manual (QR/bank-transfer) payments ----------------------------------------------------------------
 
-// A single site-wide QR/phone-number image (public/qr-payment.jpg) stands in
-// for a real payment gateway for now — see src/lib/payments.js. The buyer
-// transfers outside the platform and puts their order number in the transfer
-// comment; the order stays 'pending' until the site admin (profiles.is_admin)
-// confirms it arrived via the two RPCs below. Everyone else calling these
-// gets back an empty list / a 'forbidden' result — see the SQL migration.
-
-// All orders currently awaiting a manual payment confirmation, across every
-// organizer's events — for the /admin pending-payments queue.
-export async function listPendingOrdersAdmin() {
-  const { data, error } = await supabase.rpc('list_pending_orders_admin')
-  if (error) throw error
-
-  return (data || []).map((o) => {
-    const items = o.items || []
-    const qty = items.reduce((sum, i) => sum + (i.qty || 0), 0)
-    const tierLabel = items.map((i) => i.tier_name).join(', ') || '—'
-    return {
-      id: o.id,
-      orderNumber: o.order_number,
-      eventTitle: o.event_title || 'Событие',
-      buyerName: o.buyer_name,
-      buyerEmail: o.buyer_email,
-      buyerPhone: o.buyer_phone,
-      tier: tierLabel,
-      qty,
-      total: o.total,
-      createdAt: o.created_at,
-    }
-  })
-}
-
-// Marks one pending order as paid once the admin has checked the transfer
-// arrived. Returns one of: ok | forbidden | not_found | not_pending.
-export async function confirmManualPayment(orderId) {
-  const { data, error } = await supabase.rpc('confirm_manual_payment', {
-    p_order_id: orderId,
-  })
-  if (error) throw error
-  return data
-}
+// Manual transfer UI and client-side payment confirmation were retired.
+// Financial records remain in Supabase; checkout is closed.
 
 // ---------------------------------------------------------------- account / tickets ----------------------------------------------------------------
 

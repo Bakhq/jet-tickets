@@ -1,0 +1,91 @@
+name: Excellence checks (no deploy)
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      VITE_SUPABASE_URL: https://jetuna-test.invalid
+      VITE_SUPABASE_ANON_KEY: test
+      TEST_SITE_URL: http://127.0.0.1:4200
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+      - run: node test-excellence-v61.mjs
+      - run: node test-security-qr.mjs
+      - run: node test-security-env.mjs
+      - run: node test-admin-mfa-state.mjs
+      - run: node test-security-html.mjs
+      - run: node test-release-artifact.mjs
+      - run: node scripts/validate-dist.mjs
+      - run: npx playwright install --with-deps chromium
+      - name: Browser regression with mocked API
+        run: |
+          npm run preview -- --host 127.0.0.1 --port 4200 > /tmp/jetuna-preview.log 2>&1 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4200/ > /dev/null && break; sleep 1; done
+          curl -fsS http://127.0.0.1:4200/ > /dev/null
+          node test-premium-v60.mjs
+          node test-brand-wordmark.mjs
+          node test-admin-mfa-browser.mjs
+      - run: node test-seo.mjs
+      - run: npm audit --audit-level=high
+  database-security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: synthetic-ci-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGUSER: postgres
+      PGPASSWORD: synthetic-ci-password
+      PGDATABASE: postgres
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Test grants and AAL2 on disposable PostgreSQL
+        run: |
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/security_shield_fixture.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261222000238_security_shield_financial_privileges.sql
+          if psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261222000242_security_shield_admin_mfa.sql > /tmp/jetuna-mfa-preflight.log 2>&1; then
+            echo "MFA migration must refuse an unenrolled administrator"; exit 1
+          fi
+          grep -q 'Admin MFA enrollment required' /tmp/jetuna-mfa-preflight.log
+          psql -v ON_ERROR_STOP=1 -c "INSERT INTO auth.mfa_factors VALUES ('10000000-0000-4000-8000-000000000001','verified','totp')"
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261222000242_security_shield_admin_mfa.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/security_shield_assertions.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/security_shield_storage_fixture.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261222040806_security_shield_storage_profile_privileges.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/security_shield_storage_assertions.sql
+  live-header-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+      - run: node scripts/check-live-headers.mjs

@@ -1,3 +1,4 @@
+import { ticketQrDataUrl } from '../lib/ticketQr.js'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import Header from '../components/Header.jsx'
@@ -132,7 +133,9 @@ function TicketCard({ ticket, onRefundRequested }) {
   const [showRefund, setShowRefund] = useState(false)
   const [downloading, setDownloading] = useState(false)
 
+  const canShowTicket = ticket.rawStatus === 'paid'
   const handleDownload = async () => {
+    if (!canShowTicket) return
     setDownloading(true)
     try {
       await downloadTicketPdf({
@@ -154,12 +157,8 @@ function TicketCard({ ticket, onRefundRequested }) {
       setDownloading(false)
     }
   }
-  // The QR encodes the order's own uuid — already unguessable — so the
-  // scanner at the door (Scan.jsx) can look it up and check it in via the
-  // check_in_ticket RPC. Falls back to the old decorative text if somehow
-  // there's no id (e.g. a ticket shaped before this field existed).
-  const qrData = encodeURIComponent(ticket.id || `Jetūna · ${ticket.eventTitle} · Заказ №${ticket.orderNumber}`)
-  const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${qrData}`
+  // Generate the ticket QR locally; never transmit its identifier.
+  const qrUrl = canShowTicket && showQR ? ticketQrDataUrl(ticket.id) : null
   const badgeClass = STATUS_BADGE_STYLE[ticket.status] || 'text-teal-deep bg-teal/[0.12]'
 
   return (
@@ -198,10 +197,10 @@ function TicketCard({ ticket, onRefundRequested }) {
           <div className="flex gap-2.5 shrink-0">
             {/* A pending manual-payment order has no ticket yet — the QR and PDF
                 only make sense once the admin confirms the transfer and the
-                order flips to 'paid' (see confirmManualPayment in src/lib/api.js). */}
-            {ticket.rawStatus === 'pending' ? (
+                order has a trusted server-side paid status. */}
+            {!canShowTicket ? (
               <span className="text-[12.5px] sm:text-[13px] text-muted-light italic">
-                Билет откроется после подтверждения оплаты
+                {ticket.rawStatus === 'pending' ? 'Билет откроется после подтверждения оплаты' : 'QR-код и PDF недоступны для этого статуса'}
               </span>
             ) : (
               <>
@@ -227,7 +226,7 @@ function TicketCard({ ticket, onRefundRequested }) {
         </div>
       </div>
 
-      {showQR && (
+      {canShowTicket && showQR && (
         <div
           className="fixed inset-0 bg-ink/60 flex items-center justify-center z-50 px-5"
           onClick={() => setShowQR(false)}
@@ -238,13 +237,13 @@ function TicketCard({ ticket, onRefundRequested }) {
           >
             <div className="text-base font-semibold text-ink-2 mb-1">{ticket.eventTitle}</div>
             <div className="text-[13px] text-muted mb-4">Заказ №{ticket.orderNumber}</div>
-            <img
+            {qrUrl ? (<img
               src={qrUrl}
               alt="QR-код билета"
               width={240}
               height={240}
               className="mx-auto rounded-xl border border-border"
-            />
+            />) : <p role="status">QR-код билета недоступен</p>}
             <button
               type="button"
               onClick={() => setShowQR(false)}

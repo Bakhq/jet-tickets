@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, lazy, Suspense } from 'react'
+import { Fragment, useEffect, useLayoutEffect, lazy, Suspense } from 'react'
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import {routeSeo} from './lib/seo.js'
 import Home from './pages/Home.jsx'
@@ -16,6 +16,7 @@ const Catalog=lazy(()=>import('./pages/Catalog.jsx'))
 const EventDetail=lazy(()=>import('./pages/EventDetail.jsx'))
 import Header from './components/Header.jsx'
 import { Footer } from './components/Footer.jsx'
+const AdminMfaGate=lazy(()=>import('./components/AdminMfaGate.jsx'))
 const Account=lazy(()=>import('./pages/Account.jsx'))
 const OrganizerAnalytics=lazy(()=>import('./pages/OrganizerAnalytics.jsx'))
 const Organizer=lazy(()=>import('./pages/Organizer.jsx'))
@@ -59,8 +60,8 @@ function RequireAuth({ children }) {
   const { session, loading } = useAuth()
   const location = useLocation()
   if (loading) return <FullPageLoading />
-  if (!session) return <Navigate to="/auth" replace state={{ from: location }} />
-  return children
+  if (!session || session.user?.is_anonymous) return <Navigate to="/auth" replace state={{ from: location }} />
+  return <Fragment key={session.user.id}>{children}</Fragment>
 }
 
 // The organizer dashboard additionally requires the profile's role to be
@@ -70,10 +71,10 @@ function RequireOrganizer({ children }) {
   const { session, profile, loading, profileLoading } = useAuth()
   const location = useLocation()
   if (loading) return <FullPageLoading />
-  if (!session) return <Navigate to="/auth" replace state={{ from: location }} />
+  if (!session || session.user?.is_anonymous) return <Navigate to="/auth" replace state={{ from: location }} />
   if (profileLoading) return <FullPageLoading />
   if (!profile || profile.role !== 'organizer' || session.user?.is_anonymous) return <Navigate to="/" replace />
-  return children
+  return <Fragment key={session.user.id}>{children}</Fragment>
 }
 
 // /admin is gated on profiles.is_admin, not the organizer role — it's the
@@ -84,10 +85,10 @@ function RequireAdmin({ children }) {
   const { session, profile, isAdmin, loading, profileLoading } = useAuth()
   const location = useLocation()
   if (loading) return <FullPageLoading />
-  if (!session) return <Navigate to="/auth" replace state={{ from: location }} />
+  if (!session || session.user?.is_anonymous) return <Navigate to="/auth" replace state={{ from: location }} />
   if (profileLoading) return <FullPageLoading />
   if (!profile || !isAdmin || session.user?.is_anonymous) return <Navigate to="/" replace />
-  return children
+  return <AdminMfaGate key={session.user.id} session={session}>{children}</AdminMfaGate>
 }
 
 export default function App() {

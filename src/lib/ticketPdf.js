@@ -1,40 +1,21 @@
-// Builds a designed, single-page PDF e-ticket (cover photo + event info + QR
-// code) and triggers a download — used by the "Скачать" buttons on the
-// account page and the order confirmation page. jsPDF is loaded as a plain
-// global via a <script> tag in index.html (same CDN-script pattern as jsQR
-// for the scanner), since this repo has no local npm install/build step in
-// this editing workflow.
+import { ticketQrPng } from './ticketQr.js'
 
-// ---------------------------------------------------------------- jsPDF loading ----------------------------------------------------------------
-
+// Import the pinned, locally bundled library only when a ticket is requested.
+let pdfPromise
 function waitForJsPDF() {
-  if (window.jspdf?.jsPDF) return Promise.resolve(window.jspdf.jsPDF)
-  return new Promise((resolve, reject) => {
-    let tries = 0
-    const iv = setInterval(() => {
-      tries += 1
-      if (window.jspdf?.jsPDF) {
-        clearInterval(iv)
-        resolve(window.jspdf.jsPDF)
-      } else if (tries > 100) {
-        clearInterval(iv)
-        reject(new Error('jsPDF failed to load'))
-      }
-    }, 50)
-  })
+  if (!pdfPromise) pdfPromise = import('jspdf').then(({jsPDF}) => jsPDF).catch(error => { pdfPromise = null; throw error })
+  return pdfPromise
 }
 
 // ---------------------------------------------------------------- Cyrillic font ----------------------------------------------------------------
 
 // jsPDF's built-in fonts (helvetica/times/courier) only cover WinAnsi/Latin,
 // so Russian text renders as garbage without an embedded Unicode font. PT
-// Sans is fetched once (as real, static — not variable — TTFs, which jsPDF's
-// simple font parser handles reliably) from the google/fonts GitHub mirror
-// and cached for the rest of the session; if the fetch fails for any reason,
-// callers fall back to Helvetica rather than failing the whole download.
+// Sans is fetched from same-origin, pinned TTF assets; no external font service.
+// This preserves Cyrillic glyphs and works with jsPDF's static font parser.
 const PT_SANS_REGULAR_URL =
-  'https://raw.githubusercontent.com/google/fonts/main/ofl/ptsans/PT_Sans-Web-Regular.ttf'
-const PT_SANS_BOLD_URL = 'https://raw.githubusercontent.com/google/fonts/main/ofl/ptsans/PT_Sans-Web-Bold.ttf'
+  '/fonts/PT_Sans-Web-Regular.ttf'
+const PT_SANS_BOLD_URL = '/fonts/PT_Sans-Web-Bold.ttf'
 
 let fontsPromise = null
 
@@ -49,7 +30,7 @@ function arrayBufferToBase64(buf) {
 }
 
 async function fetchFontBase64(url) {
-  const res = await fetch(url)
+  const res = await fetch(url, { credentials: 'omit', referrerPolicy: 'no-referrer' })
   if (!res.ok) throw new Error('font fetch failed: ' + res.status)
   return arrayBufferToBase64(await res.arrayBuffer())
 }
@@ -58,7 +39,7 @@ function loadCyrillicFonts() {
   if (!fontsPromise) {
     fontsPromise = Promise.all([fetchFontBase64(PT_SANS_REGULAR_URL), fetchFontBase64(PT_SANS_BOLD_URL)]).then(
       ([regular, bold]) => ({ regular, bold })
-    )
+    ).catch(error => { fontsPromise = null; throw error })
   }
   return fontsPromise
 }
@@ -88,7 +69,7 @@ function loadImageEl(src) {
 // for JPEG/PNG/WEBP sources alike since the crop happens on a canvas rather
 // than relying on jsPDF's own (format-limited) image support.
 async function fetchCroppedImageDataUrl(url, outW, outH, scale = 2) {
-  const res = await fetch(url)
+  const res = await fetch(url, { credentials: 'omit', referrerPolicy: 'no-referrer' })
   if (!res.ok) throw new Error('image fetch failed: ' + res.status)
   const blob = await res.blob()
   const dataUrl = await readBlobAsDataUrl(blob)
@@ -132,10 +113,7 @@ function hexToRgb(hex) {
 //   coverImageUrl, gradient — [from, to] hex, used when there's no cover photo
 // }
 export async function downloadTicketPdf(ticket) {
-  const [JsPDF, fonts] = await Promise.all([
-    waitForJsPDF(),
-    loadCyrillicFonts().catch(() => null), // fall back to Helvetica rather than fail the download
-  ])
+  const [JsPDF, fonts] = await Promise.all([waitForJsPDF(), loadCyrillicFonts()])
 
   const W = 380
   const H = 680
@@ -233,10 +211,8 @@ export async function downloadTicketPdf(ticket) {
   const qrSize = 150
   const qrX = (W - qrSize) / 2
   try {
-    const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(
-      ticket.id || ticket.orderNumber || ''
-    )}`
-    const qrDataUrl = await fetchCroppedImageDataUrl(qrUrl, qrSize, qrSize)
+    const qrDataUrl = ticketQrPng(ticket.id)
+    if (!qrDataUrl) throw new Error('Missing valid ticket identifier')
     doc.addImage(qrDataUrl, 'PNG', qrX, y, qrSize, qrSize)
   } catch {
     doc.setDrawColor(224, 220, 208)

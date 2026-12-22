@@ -122,18 +122,20 @@ export function AuthProvider({ children }) {
     setRecoveryUserId(null)
   }
 
+  // Never expose a previous account's profile while a new profile is loading.
+  const currentProfile = session?.user?.id && !session.user.is_anonymous && profileLoadedFor === session.user.id ? profile : null
   const value = {
     session,
     user: session?.user || null,
-    profile,
+    profile: currentProfile,
     profileLoading: Boolean(session?.user?.id && profileLoadedFor !== session.user.id),
     loading,
-    isOrganizer: profile?.role === 'organizer',
+    isOrganizer: currentProfile?.role === 'organizer',
     // profiles.is_admin gates the /admin manual-payment-confirmation page —
     // separate from the organizer role, since it's the site admin (Bakh)
     // confirming SBP/bank-transfer payments across every organizer's events,
     // not an organizer managing their own (see RequireAdmin in App.jsx).
-    isAdmin: !!profile?.is_admin,
+    isAdmin: !!currentProfile?.is_admin,
     recoveryReady:!!recoveryUserId&&recoveryUserId===session?.user?.id,
     resendConfirmation,
     signUp,
