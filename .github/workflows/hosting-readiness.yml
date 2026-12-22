@@ -1,0 +1,60 @@
+name: Hosting readiness (no deploy)
+on:
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  disposable-https:
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      # Official image pinned for disposable testing only, not a production image commitment.
+      CADDY_IMAGE: docker.io/library/caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Build synthetic static release
+        run: |
+          VITE_SUPABASE_URL=https://jetuna-test.invalid VITE_SUPABASE_ANON_KEY=test npx vite build
+          env -u VITE_SUPABASE_URL -u VITE_SUPABASE_ANON_KEY node scripts/prerender-events.mjs
+          node scripts/validate-dist.mjs
+      - name: Validate Caddy config and test TLS responses
+        run: |
+          docker pull "$CADDY_IMAGE"
+          docker run --rm -e JETUNA_SITE_ADDRESS=localhost:8443 -v "$PWD/deploy/Caddyfile:/etc/caddy/Caddyfile:ro" "$CADDY_IMAGE" caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+          docker run -d --name jetuna-header-ci \
+            -e JETUNA_SITE_ADDRESS=localhost:8443 \
+            -p 127.0.0.1:8443:8443 -p 127.0.0.1:8080:80 \
+            -v "$PWD/deploy/Caddyfile:/etc/caddy/Caddyfile:ro" \
+            -v "$PWD/dist:/srv:ro" "$CADDY_IMAGE"
+          trap 'docker logs jetuna-header-ci; docker rm -f jetuna-header-ci' EXIT
+          for i in $(seq 1 30); do
+            if docker cp jetuna-header-ci:/data/caddy/pki/authorities/local/root.crt "$RUNNER_TEMP/jetuna-caddy-ca.crt" 2>/dev/null &&
+              curl -fsS --noproxy '*' --cacert "$RUNNER_TEMP/jetuna-caddy-ca.crt" https://localhost:8443/ >/dev/null; then break; fi
+            sleep 1
+          done
+          NODE_EXTRA_CA_CERTS="$RUNNER_TEMP/jetuna-caddy-ca.crt" NODE_OPTIONS=--dns-result-order=ipv4first node scripts/test-caddy-headers.mjs
+  public-health:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - run: node scripts/check-site-health.mjs
+      - run: node scripts/check-live-headers.mjs
