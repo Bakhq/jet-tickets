@@ -9,7 +9,8 @@ import { CATEGORIES } from '../lib/discovery.js'
 // Mirrors the event-covers bucket's own restrictions (see Storage settings)
 // so a rejected file gets a clear message here instead of a raw upload error.
 const MAX_COVER_BYTES = 5 * 1024 * 1024
-const ALLOWED_COVER_TYPES = ['image/jpeg', 'image/png', 'image/webp']
+const COVER_EXTENSIONS = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }
+const ALLOWED_COVER_TYPES = Object.keys(COVER_EXTENSIONS)
 
 function Field({ label, name, placeholder, value, onChange, defaultValue }) {
   return (
@@ -215,7 +216,8 @@ export default function EventCreate() {
 
       if (coverFile) {
         setUploadingCover(true)
-        const ext = (coverFile.name.split('.').pop() || 'jpg').toLowerCase()
+        const ext = COVER_EXTENSIONS[coverFile.type]
+        if (!ext) throw new Error('Unsupported cover type')
         const path = `${user.id}/${eventSlug}-${crypto.randomUUID()}.${ext}`
         const { error: uploadErr } = await supabase.storage
           .from('event-covers')
@@ -275,6 +277,7 @@ export default function EventCreate() {
     } catch (err) {
       setError(err.message || 'Не удалось сохранить событие.')
     } finally {
+      setUploadingCover(false)
       setSubmitting(false)
     }
   }

@@ -75,6 +75,9 @@ jobs:
           psql -v ON_ERROR_STOP=1 -c "INSERT INTO auth.mfa_factors VALUES ('10000000-0000-4000-8000-000000000001','verified','totp')"
           psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261222000242_security_shield_admin_mfa.sql
           psql -v ON_ERROR_STOP=1 -f supabase/tests/security_shield_assertions.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/security_shield_storage_fixture.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261222040806_security_shield_storage_profile_privileges.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/security_shield_storage_assertions.sql
   live-header-audit:
     runs-on: ubuntu-latest
     timeout-minutes: 5
