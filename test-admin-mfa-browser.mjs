@@ -18,7 +18,13 @@ const events={title:'Тестовый концерт',event_date:'2099-05-02',ev
 const makeOrder=(status,i)=>({id:'20000000-0000-4000-8000-00000000000'+i,order_number:'SYNTH-'+i,status,events,order_items:[{qty:1,tier_name:'Стандарт'}],buyer_name:'Тестовый пользователь',total:1500})
 async function mockPage(admin,existing=false,failUser=false){
  const page=await browser.newPage({serviceWorkers:'block',acceptDownloads:true})
- let current=session(admin,'aal1',existing?[factor]:[]),enrollCount=0,adminCalls=0
+ let current=session(admin,'aal1',existing?[factor]:[]),enrollCount=0,adminCalls=0,priceCalls=0
+ const priceTiers=[{id:'50000000-0000-4000-8000-000000000001',name:'Входной билет',price:1500,sold:0,sort_order:0}]
+ const pricingEvents=[
+  {id:'20000000-0000-4000-8000-000000000010',title:'Тестовая опубликованная афиша',event_date:'2099-05-02',status:'active',free_registration_enabled:false,moderation_revision:0,ticket_tiers:priceTiers},
+  {id:'20000000-0000-4000-8000-000000000011',title:'Тестовая заявка',event_date:'2099-05-02',status:'pending_review',free_registration_enabled:false,moderation_revision:0,ticket_tiers:[]},
+  {id:'20000000-0000-4000-8000-000000000012',title:'Бесплатная тестовая афиша',event_date:'2099-05-02',status:'active',free_registration_enabled:true,moderation_revision:0,ticket_tiers:[]}
+ ]
  const external=[],requests=[],errors=[]
  page.on('pageerror',e=>errors.push(String(e)))
  await page.addInitScript(s=>localStorage.setItem('sb-jetuna-test-auth-token',JSON.stringify(s)),current)
@@ -44,13 +50,24 @@ async function mockPage(admin,existing=false,failUser=false){
    return send(r.request().headers().accept?.includes('vnd.pgrst.object')?profile:[profile])
   }
   if(u.pathname==='/rest/v1/orders')return send(admin?[]:[makeOrder('paid',1),makeOrder('refunded',2),makeOrder('pending',3)])
+  if(u.pathname==='/rest/v1/events'&&u.searchParams.get('select')?.includes('ticket_tiers(id,name,price,sold,sort_order)')) return send(pricingEvents)
+  if(u.pathname==='/rest/v1/rpc/admin_set_ticket_price'){
+   priceCalls++
+   const payload=r.request().postDataJSON(), ev=pricingEvents.find(e=>e.id===payload.p_event_id)
+   const tier=ev?.ticket_tiers.find(t=>t.id===payload.p_tier_id)
+   if(!ev||payload.p_expected_revision!==ev.moderation_revision||payload.p_expected_price!==(tier?.price??null))return send({code:'40001',message:'Mock stale state'},409)
+   if(tier)tier.price=payload.p_price
+   else ev.ticket_tiers.push({id:'50000000-0000-4000-8000-000000000002',name:'Входной билет',price:payload.p_price,sold:0,sort_order:0})
+   ev.moderation_revision++
+   return send({id:ev.ticket_tiers[0].id,price:payload.p_price,revision:ev.moderation_revision})
+  }
   if(u.pathname.startsWith('/rest/v1/rpc/')){
    if(u.pathname.includes('admin')||u.pathname.includes('workspace'))adminCalls++
    return send(u.pathname.includes('analytics')?{days:30,events:[],daily:[]}:{active_events:0,pending_events:0,artists:0,pending_organizers:0,favorites:0,registrations:0,views_30d:0,top_events:[]})
   }
   return send([])
  })
- return {page,external,requests,errors,counts:()=>({enrollCount,adminCalls})}
+ return {page,external,requests,errors,counts:()=>({enrollCount,adminCalls,priceCalls})}
 }
 try{
  const a=await mockPage(true)
@@ -66,6 +83,25 @@ try{
  await a.page.getByLabel('Одноразовый код').fill('123456')
  await a.page.getByRole('button',{name:'Подтвердить код'}).click()
  await a.page.getByRole('heading',{name:'Управление Jetūna'}).waitFor()
+ const prices=a.page.locator('#ticket-prices')
+ await prices.getByRole('heading',{name:'Цены билетов'}).waitFor()
+ const priceInput=prices.getByLabel('Цена билета, ₽')
+ assert.equal(await priceInput.inputValue(),'1500')
+ await priceInput.fill('0')
+ assert.equal(await prices.getByRole('button',{name:'Сохранить цену'}).isDisabled(),true)
+ await priceInput.fill('1800')
+ await prices.getByRole('button',{name:'Сохранить цену'}).click()
+ await prices.getByText('Цена билета сохранена.',{exact:false}).waitFor()
+ assert.equal(await priceInput.inputValue(),'1800')
+ await prices.getByLabel('Мероприятие для назначения цены').selectOption('20000000-0000-4000-8000-000000000011')
+ await prices.getByLabel('Цена билета, ₽').fill('1500')
+ await prices.getByRole('button',{name:'Назначить цену',exact:true}).click()
+ await prices.getByText('Цена билета сохранена.',{exact:false}).waitFor()
+ assert.equal(await priceInput.inputValue(),'1500')
+ assert.equal(a.counts().priceCalls,2)
+ await prices.getByLabel('Мероприятие для назначения цены').selectOption('20000000-0000-4000-8000-000000000012')
+ await prices.getByText('Бесплатное участие.',{exact:false}).waitFor()
+ assert.equal(await priceInput.count(),0)
  assert.equal(await a.page.getByText('SYNTHETIC_AUDIT_ONLY').count(),0)
  assert.deepEqual(a.external,[]);assert.deepEqual(a.errors,[])
  await a.page.close()

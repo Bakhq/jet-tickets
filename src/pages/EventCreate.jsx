@@ -487,7 +487,7 @@ export default function EventCreate() {
           <label className="flex items-start gap-3"><input type="checkbox" className="mt-1 accent-teal-deep" checked={freeRegistrationEnabled} onChange={e=>setFreeRegistrationEnabled(e.target.checked)}/><span><strong>Открыть бесплатную регистрацию</strong><span className="block text-sm text-muted mt-1">Только для событий с бесплатным участием. Запись означает намерение посетить событие, не является билетом и не гарантирует место. Продажи выключены.</span></span></label>
           <div className="mt-4"><Field label="Адрес (необязательно)" value={address} onChange={e=>setAddress(e.target.value)} placeholder="Улица, дом"/></div>
         </div>
-        {isEdit && tiers.length > 0 && <p className="text-sm text-muted mb-6">Существующие билетные тарифы сохранены без изменений. Продажи и редактирование тарифов временно недоступны.</p>}
+        {!freeRegistrationEnabled && <p className="text-sm text-muted mb-6">{isEdit && tiers.length > 0 ? "Существующие билетные тарифы сохранены. " : ""}Цену билета назначает администратор при модерации. Продажи пока отключены.</p>}
 
         {/* ACTIONS */}
         <div className="flex flex-col-reverse sm:flex-row gap-3 sm:justify-end">

@@ -78,6 +78,9 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f supabase/tests/security_shield_storage_fixture.sql
           psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261222040806_security_shield_storage_profile_privileges.sql
           psql -v ON_ERROR_STOP=1 -f supabase/tests/security_shield_storage_assertions.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/admin_ticket_price_fixture.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/pending/admin_ticket_price.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/admin_ticket_price_assertions.sql
   live-header-audit:
     runs-on: ubuntu-latest
     timeout-minutes: 5
