@@ -1,3 +1,4 @@
+import { publicNotes } from '../lib/eventCopy.js'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import Header from '../components/Header.jsx'
@@ -98,31 +99,17 @@ export default function EventDetail() {
       try {
         await navigator.clipboard.writeText(url)
         setToast('Ссылка скопирована')
-        return
+        return true
       } catch {
         // fall through to the legacy copy method below
       }
     }
-    // The Clipboard API only exists in a secure context (HTTPS), so on a
-    // plain-HTTP origin navigator.clipboard is undefined entirely — this
-    // legacy textarea+execCommand trick still works there.
-    try {
-      const textarea = document.createElement('textarea')
-      textarea.value = url
-      textarea.style.position = 'fixed'
-      textarea.style.opacity = '0'
-      document.body.appendChild(textarea)
-      textarea.focus()
-      textarea.select()
-      const copied = document.execCommand('copy')
-      document.body.removeChild(textarea)
-      setToast(copied ? 'Ссылка скопирована' : 'Не удалось скопировать ссылку')
-    } catch {
-      setToast('Не удалось скопировать ссылку')
-    }
+    setToast('Выделите ссылку и скопируйте её вручную')
+    return false
   }
 
   useEffect(()=>{if(event?.status==='active')setSeo('/events/'+event.id,event.title+' — Jetūna',[event.date,event.city,event.description].filter(Boolean).join(' · ').slice(0,200),event.coverImageUrl)},[event])
+  const notes = publicNotes(event?.notes)
   const publicUrl = event ? 'https://jetona.ru/events/'+encodeURIComponent(event.id)+'/' : ''
   const openShare = () => {if(event?.status==='active')setShareOpen(true)}
   const shareToTarget = (target) => {
@@ -218,10 +205,10 @@ export default function EventDetail() {
             {event.description || 'Организатор пока не добавил описание.'}
           </p>
 
-          {event.notes.length > 0 && <>
+          {notes.length > 0 && <>
           <div className="text-lg sm:text-[22px] font-bold text-ink-2 mb-3 sm:mb-4">Что нужно знать</div>
           <div className="flex flex-col gap-2.5 sm:gap-3 mb-7 sm:mb-8">
-            {event.notes.map((note) => (
+            {notes.map((note) => (
               <div key={note} className="text-[13.5px] sm:text-sm leading-relaxed text-[#4A473F]">
                 — {note}
               </div>
@@ -230,7 +217,15 @@ export default function EventDetail() {
 
           </>}
           {artists.map(a=><div key={a.slug} className="community-organizer-inline mb-4"><div><span className="text-xs text-muted">Артист</span><h2 className="text-lg font-bold">{a.display_name}</h2></div><Link className="inline-action" to={'/artists/'+a.slug}>Страница ↗</Link></div>)}
-          <button className="secondary-action mb-6" onClick={()=>downloadEventIcs(event)}>Добавить в мой календарь</button>
+          <button className="secondary-action mb-6" onClick={()=>{
+            try {
+              downloadEventIcs(event)
+              setToast('Откройте скачанный файл .ics в календаре')
+            } catch {
+              setToast('Не удалось скачать файл календаря')
+            }
+          }}>Добавить в мой календарь</button>
+          <p className="text-sm text-muted mb-5">Скачайте файл .ics и откройте его в календаре.</p>
           {publicOrganizer && <div className="community-organizer-inline mb-8"><div><span className="text-xs text-muted">Организатор</span><h2 className="text-lg font-bold">{publicOrganizer.display_name}</h2></div><Link className="inline-action" to={`/organizers/${publicOrganizer.organizer_id}`}>Страница ↗</Link></div>}
           <div className="text-lg sm:text-[22px] font-bold text-ink-2 mb-3 sm:mb-4">Место проведения</div>
           <div className="text-[13px] sm:text-sm text-muted-2 mb-3.5">
@@ -334,9 +329,8 @@ export default function EventDetail() {
               ))}
               <button
                 type="button"
-                onClick={() => {
-                  copyLink(publicUrl)
-                  setShareOpen(false)
+                onClick={async () => {
+                  if (await copyLink(publicUrl)) setShareOpen(false)
                 }}
                 className="flex items-center gap-3 rounded-[10px] border border-border-2 px-3.5 py-3 text-sm font-semibold text-ink-2 hover:bg-[#F0EEE6] transition-colors"
               >
@@ -352,6 +346,7 @@ export default function EventDetail() {
                 </span>
                 Скопировать ссылку
               </button>
+              <input aria-label="Ссылка на событие" className="w-full min-w-0 rounded-lg border p-3 text-sm" readOnly value={publicUrl} onFocus={e => e.target.select()} />
             </div>
             <button
               type="button"

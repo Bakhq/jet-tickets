@@ -6,7 +6,7 @@ import { Footer } from '../components/Footer.jsx'
 import EventCard from '../components/EventCard.jsx'
 import DiscoverySearch from '../components/DiscoverySearch.jsx'
 import { listEvents } from '../lib/api.js'
-import { isSupabaseConfigured } from '../lib/supabaseClient.js'
+import { supabase, isSupabaseConfigured } from '../lib/supabaseClient.js'
 import { CATEGORIES, INITIAL_CITIES, dateKey, catalogUrl } from '../lib/discovery.js'
 import { hero, EDITORIAL_CATEGORIES } from '../lib/editorial.js'
 
@@ -20,6 +20,14 @@ function EventStatus({loading,error,onRetry}) {
 }
 
 export default function Home() {
+  const [editorial,setEditorial]=useState(null)
+  useEffect(()=>{
+    if(!isSupabaseConfigured)return
+    let active=true
+    supabase.from('home_editorial').select('intro,featured').eq('id',true).maybeSingle()
+      .then(({data})=>{if(active)setEditorial(data)}).catch(()=>{})
+    return ()=>{active=false}
+  },[])
   const [events,setEvents] = useState([])
   const [loading,setLoading] = useState(isSupabaseConfigured)
   const [error,setError] = useState(!isSupabaseConfigured)
@@ -33,7 +41,7 @@ export default function Home() {
   },[retry])
   const cities = [...new Set([...INITIAL_CITIES,...events.map(e=>e.city)])]
   const categories=[...new Set([...CATEGORIES,...events.map(e=>e.category)])]
-  const visibleEvents = [...events].sort((a,b)=>Number(!!b.featured)-Number(!!a.featured)).slice(0,6)
+  const visibleEvents = [...events].sort((a,b)=>Number(b.dbId===editorial?.featured)-Number(a.dbId===editorial?.featured)).slice(0,6)
   return (
     <div className="jet-discovery premium-home min-h-screen">
       <Header variant="public"/>
@@ -44,7 +52,7 @@ export default function Home() {
             <div className="hero-copy">
               <p className="hero-kicker"><span/> СОБЫТИЯ ПАМИРСКОГО СООБЩЕСТВА</p>
               <h1>Ближе к своим.<br/> <em>Ближе к событиям.</em></h1>
-              <p className="hero-desc">Музыка, культура, встречи и спорт. Открывайте события памирского сообщества в России.</p>
+              <p className="hero-desc">{editorial?.intro||'Музыка, культура, встречи и спорт. Открывайте события памирского сообщества в России.'}</p>
               <Link to="/catalog" className="hero-link">Смотреть афишу <span aria-hidden="true">↗</span></Link>
             </div>
           </div>

@@ -1,3 +1,4 @@
+import { publicTitle } from './eventCopy.js'
 // Data layer — every page talks to Supabase through the functions here
 // instead of touching supabase-js directly. Keeping the mapping between
 // Postgres rows and the shapes the UI expects in one place made it possible
@@ -81,7 +82,7 @@ function shapeEvent(row) {
     id: row.slug,
     dbId: row.id,
     organizerId: row.organizer_id,
-    title: row.title,
+    title: publicTitle(row.title),
     category: row.category,
     date: formatEventDate(row.event_date),
     rawDate: row.event_date,

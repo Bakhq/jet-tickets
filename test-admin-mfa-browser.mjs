@@ -50,7 +50,32 @@ async function mockPage(admin,existing=false,failUser=false){
    return send(r.request().headers().accept?.includes('vnd.pgrst.object')?profile:[profile])
   }
   if(u.pathname==='/rest/v1/orders')return send(admin?[]:[makeOrder('paid',1),makeOrder('refunded',2),makeOrder('pending',3)])
-  if(u.pathname==='/rest/v1/events'&&u.searchParams.get('select')?.includes('ticket_tiers(id,name,price,sold,sort_order)')) return send(pricingEvents)
+  if(u.pathname==='/rest/v1/events'&&u.searchParams.get('select')?.includes('ticket_tiers(id,name,price,sold,capacity,sort_order)')) return send(pricingEvents)
+  if(u.pathname==='/rest/v1/rpc/ticket_inventory'){
+   const {op,args}=r.request().postDataJSON()
+   if(op==='list')return send(pricingEvents.find(e=>e.id===args.event).ticket_tiers.map(t=>({capacity:0,archived:false,...t})))
+   if(op==='create'&&args.name==='VIP'&&args.capacity==='20'&&args.price==='2500'&&args.event===pricingEvents[0].id){
+    pricingEvents[0].ticket_tiers.push({id:'tier-test',name:args.name,capacity:20,price:2500,sold:0,sort_order:1})
+    pricingEvents[0].moderation_revision++
+    return send({saved:true})
+   }
+   if(['archive','restore'].includes(op)&&args.id==='tier-test'){
+    pricingEvents[0].ticket_tiers[1].archived=op==='archive'
+    pricingEvents[0].moderation_revision++
+    return send({saved:true})
+   }
+   return send({code:'22023'},400)
+  }
+  if(u.pathname==='/rest/v1/rpc/admin_pro'){
+   const {op,args}=r.request().postDataJSON()
+   if(op==='overview')return send({people:[{id:userId,admin:true,name:'Тест'}],home:{revision:0,intro:'',featured:null},log:[]})
+   if(op==='tier'&&args.name==='VIP'&&args.capacity==='20'&&args.price==='2500'&&args.event===pricingEvents[0].id){
+    pricingEvents[0].ticket_tiers.push({id:'tier-test',name:args.name,capacity:20,price:2500,sold:0,sort_order:1})
+    pricingEvents[0].moderation_revision++
+    return send({saved:true})
+   }
+   return send({code:'22023'},400)
+  }
   if(u.pathname==='/rest/v1/rpc/admin_set_ticket_price'){
    priceCalls++
    const payload=r.request().postDataJSON(), ev=pricingEvents.find(e=>e.id===payload.p_event_id)
@@ -102,6 +127,24 @@ try{
  await prices.getByLabel('Мероприятие для назначения цены').selectOption('20000000-0000-4000-8000-000000000012')
  await prices.getByText('Бесплатное участие.',{exact:false}).waitFor()
  assert.equal(await priceInput.count(),0)
+ const pro=a.page.getByRole('region',{name:'Администрирование'})
+ await pro.getByRole('button',{name:'Пользователи'}).click()
+ await pro.getByText('Тест',{exact:true}).waitFor()
+ await pro.getByRole('button',{name:'Главная',exact:true}).click()
+ await pro.getByLabel('Текст под заголовком').waitFor()
+ await pro.getByRole('button',{name:'Тарифы и места'}).click()
+ await pro.getByLabel('Название тарифа').fill('VIP')
+ await pro.getByLabel('Цена, ₽',{exact:true}).fill('2500')
+ await pro.getByLabel('Мест',{exact:true}).fill('20')
+ a.page.once('dialog',dialog=>dialog.accept())
+ await pro.getByRole('button',{name:'Добавить тариф'}).click()
+ await pro.getByText('VIP',{exact:true}).waitFor()
+ a.page.once('dialog',dialog=>dialog.accept())
+ await pro.getByRole('button',{name:'В архив',exact:true}).last().click()
+ await pro.getByRole('button',{name:'Архив · 1'}).click()
+ a.page.once('dialog',dialog=>dialog.accept())
+ await pro.getByRole('button',{name:'Восстановить'}).click()
+ await pro.getByRole('button',{name:'Тарифы · 2'}).waitFor()
  assert.equal(await a.page.getByText('SYNTHETIC_AUDIT_ONLY').count(),0)
  assert.deepEqual(a.external,[]);assert.deepEqual(a.errors,[])
  await a.page.close()
