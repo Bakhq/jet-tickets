@@ -4,7 +4,7 @@ export async function platformStats(){const {data,error}=await supabase.rpc('adm
 export async function listModerationEvents(){const {data,error}=await supabase.from('events').select('id,slug,title,category,event_date,event_time,city,venue,address,description,age_rating,cover_image_url,free_registration_enabled,status,moderation_note,moderation_revision').eq('status','pending_review').order('created_at',{ascending:true});if(error)throw error;return data||[]}
 // Read only active/upcoming and pending event pricing; RLS decides access to nonpublic tiers.
 export async function listPriceEvents(){
- const {data,error}=await supabase.from('events').select('id,title,slug,event_date,status,free_registration_enabled,moderation_revision,ticket_tiers(id,name,price,sold,sort_order)').in('status',['active','pending_review']).gte('event_date',dateKey()).order('event_date',{ascending:true})
+ const {data,error}=await supabase.from('events').select('id,title,city,slug,event_date,status,free_registration_enabled,moderation_revision,ticket_tiers(id,name,price,sold,capacity,sort_order)').in('status',['active','pending_review']).gte('event_date',dateKey()).order('event_date',{ascending:true})
  if(error)throw error
  return data||[]
 }

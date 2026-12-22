@@ -1,3 +1,4 @@
+import AdminPro from '../components/AdminPro.jsx'
 import {useEffect,useState} from 'react'
 import {Link} from 'react-router-dom'
 import Header from '../components/Header.jsx'
@@ -17,14 +18,15 @@ function ReviewCard({event,busy,onDecision,onPricing,pricingEvent}){
  {reject&&<form className="culture-form" onSubmit={e=>{e.preventDefault();onDecision(event,'rejected',reason)}}><label>Причина отклонения<textarea required maxLength={1000} value={reason} onChange={e=>setReason(e.target.value)}/></label><button className="secondary-action" disabled={busy||!reason.trim()}>Отправить на доработку</button></form>}
  </div></article>
 }
-export default function PlatformAdmin(){
+export default function PlatformAdmin(){const {user}=useAuth();return <AdminWorkspace key={user?.id}/>}
+function AdminWorkspace(){
  const {user}=useAuth()
  const [selectedPriceEvent,setSelectedPriceEvent]=useState(''),[priceFeedback,setPriceFeedback]=useState(null)
  const [queueQuery,setQueueQuery]=useState(''),[queueOrder,setQueueOrder]=useState('oldest')
  const [state,setState]=useState(null),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false),[retry,setRetry]=useState(0)
- useEffect(()=>{let active=true;setState(null);Promise.all([platformStats(),listModerationEvents(),listPriceEvents()]).then(([stats,events,priceEvents])=>{if(active)setState({stats,events,priceEvents})}).catch(()=>{if(active)setError('Не удалось загрузить данные. Проверьте права доступа.')});return()=>{active=false}},[retry,user?.id])
+ useEffect(()=>{let active=true;Promise.all([platformStats(),listModerationEvents(),listPriceEvents()]).then(([stats,events,priceEvents])=>{if(active)setState({stats,events,priceEvents})}).catch(()=>{if(active){setState(null);setError('Не удалось загрузить данные. Проверьте права доступа.')}});return()=>{active=false}},[retry,user?.id])
  async function decide(event,status,reason){if(busy)return;setBusy(true);setError('');setNotice('');try{await decideEvent(event,status,reason);setNotice(status==='active'?'Афиша опубликована. Продажи по-прежнему закрыты.':'Афиша возвращена организатору.');setRetry(x=>x+1)}catch{setError('Не удалось сохранить решение. Возможно, афиша изменилась. Обновите список.')}finally{setBusy(false)}}
- async function savePrice(event,tier,price){if(busy)return;setBusy(true);setError('');setNotice('');setPriceFeedback(null);try{await setAdminTicketPrice(event,tier,price);setPriceFeedback({message:'Цена билета сохранена. Продажи по-прежнему закрыты.'});setRetry(x=>x+1)}catch(err){setPriceFeedback({error:true,message:err.code==='55000'?'Тариф связан с оформленными заказами и защищён от изменения.':err.code==='40001'?'Цена или событие изменились. Обновите список.':'Не удалось сохранить цену. Проверьте права и состояние события.'})}finally{setBusy(false)}}
+ async function savePrice(event,tier,price){if(busy)return;setBusy(true);setError('');setNotice('');setPriceFeedback(null);try{await setAdminTicketPrice(event,tier,price);setState(null);setPriceFeedback({message:'Цена билета сохранена. Продажи по-прежнему закрыты.'});setRetry(x=>x+1)}catch(err){setPriceFeedback({error:true,message:err.code==='55000'?'Тариф связан с оформленными заказами и защищён от изменения.':err.code==='40001'?'Цена или событие изменились. Обновите список.':'Не удалось сохранить цену. Проверьте права и состояние события.'})}finally{setBusy(false)}}
  const queue=(state?.events||[]).filter(e=>[e.title,e.city,e.category].some(v=>String(v||'').toLowerCase().includes(queueQuery.trim().toLowerCase())))
  if(queueOrder==='newest')queue.reverse()
  return <div className="jet-discovery min-h-screen flex flex-col"><Header/><main className="discovery-section catalog-main flex-1 platform-admin">
@@ -34,6 +36,7 @@ export default function PlatformAdmin(){
  {!state&&!error?<p role="status" className="mt-6">Загрузка…</p>:state&&<>
  <div className="section-heading mt-8"><div><h2>Состояние платформы</h2><p>Фактические данные; просмотры приблизительные, без идентификации посетителей.</p></div><button className="secondary-action" disabled={busy} onClick={()=>setRetry(x=>x+1)}>Обновить</button></div>
  <div className="platform-metrics">{METRICS.map(([key,label])=><div key={key}><span>{label}</span><strong>{Number(state.stats?.[key]||0).toLocaleString('ru-RU')}</strong></div>)}</div>
+ <AdminPro events={state.priceEvents} busy={busy} setBusy={setBusy} refresh={()=>setRetry(x=>x+1)} revision={retry}/>
  <div id="moderation-queue" className="section-heading mt-10"><div><h2>Афиши на модерации</h2><p>События появляются в публичной афише только после одобрения.</p></div></div>
  <div className="workspace-filters"><label className="workspace-field">Поиск по заявкам<input placeholder="Название, город или категория" value={queueQuery} onChange={e=>setQueueQuery(e.target.value)}/></label><label className="workspace-field">Порядок<select value={queueOrder} onChange={e=>setQueueOrder(e.target.value)}><option value="oldest">Сначала ранние</option><option value="newest">Сначала новые</option></select></label></div>
  {queue.length?queue.map(e=><ReviewCard key={e.id} event={e} busy={busy} onDecision={decide} pricingEvent={state.priceEvents.find(p=>p.id===e.id)} onPricing={setSelectedPriceEvent}/>):<div className="events-empty"><h3>{state.events.length?'Нет заявок по поиску':'Нет заявок на рассмотрении'}</h3></div>}
