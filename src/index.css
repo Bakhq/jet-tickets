@@ -485,3 +485,8 @@ body {
 .jet-header .premium-mobile-menu a[aria-current="page"]::after{display:none}
 @media (max-width:640px){.premium-footer .grid{gap:26px 18px}.premium-footer .premium-footer-link{font-size:14px;min-height:25px;display:flex;align-items:center}}
 @media (prefers-reduced-motion:no-preference){.premium-catalog .section-heading,.premium-catalog .catalog-filters{animation:premium-arrive 320ms var(--premium-ease) both}}
+
+.admin-price-row{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;gap:14px;align-items:end;padding:16px 0;border-bottom:1px solid #efede6}
+.admin-price-row strong{color:#173d35;overflow-wrap:anywhere}.admin-price-row p{margin-top:5px}.admin-prices{scroll-margin-top:100px}
+.admin-price-row button{min-height:44px;white-space:nowrap}
+@media(max-width:650px){.admin-price-row{grid-template-columns:1fr;gap:10px}.admin-price-row button{width:100%}}
