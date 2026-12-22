@@ -1,3 +1,4 @@
+import { publicTitle } from '../src/lib/eventCopy.js'
 // Build public crawler-readable metadata and sitemap; no private data or order/payment APIs.
 import {mkdir,readFile,writeFile} from 'node:fs/promises'
 import path from 'node:path'
@@ -39,7 +40,7 @@ if(url&&key){
  try{
  const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Moscow',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())
  const events=await rest('events',{select:'id,slug,title,description,cover_image_url,event_date,event_time,venue,city,address',status:'eq.active',event_date:'gte.'+today,order:'event_date.asc'})
- for(const e of events){if(!safeSlug(e.slug)||!e.title)continue;const when=[e.event_date,e.event_time?.slice(0,5),e.city,e.venue].filter(Boolean).join(' · ')
+ for(const e of events){if(!safeSlug(e.slug)||!e.title)continue;e.title=publicTitle(e.title);const when=[e.event_date,e.event_time?.slice(0,5),e.city,e.venue].filter(Boolean).join(' · ')
  const desc=short([when,clean(e.description)].filter(Boolean).join(' — '))
  const data={'@context':'https://schema.org','@type':'Event',name:e.title,startDate:e.event_date,...(e.event_time&&['Москва','Санкт-Петербург'].includes(e.city)?{startDate:e.event_date+'T'+e.event_time.slice(0,5)+':00+03:00'}:{}),eventAttendanceMode:'https://schema.org/OfflineEventAttendanceMode',location:{'@type':'Place',name:e.venue||e.city,address:[e.address,e.city,'Россия'].filter(Boolean).join(', ')},description:clean(e.description)||desc,image:picture(e.cover_image_url),url:SITE+'/events/'+e.slug+'/'}
  // No offers, availability or ticket sales claims. Escape '<' to prevent closing script injection.

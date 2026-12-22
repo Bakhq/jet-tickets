@@ -9,6 +9,8 @@ export default function FreeRegistration({ event }) {
   const location = useLocation()
   const uid = user?.is_anonymous ? null : user?.id
   const isOwner = uid && uid === event.organizerId
+  const past = event.rawDate < dateKey()
+  const paid = !event.freeRegistrationEnabled && event.priceFrom > 0
   const open = event.status === 'active' && event.freeRegistrationEnabled && event.rawDate >= dateKey()
   const [registered, setRegistered] = useState(null)
   const [count, setCount] = useState(null)
@@ -47,8 +49,8 @@ export default function FreeRegistration({ event }) {
 
   return <section className="rsvp-panel lg:sticky lg:top-6" aria-labelledby="registration-heading">
     <p className="rsvp-kicker">{open ? 'БЕСПЛАТНОЕ УЧАСТИЕ' : 'АФИША JETŪNA'}</p>
-    <h2 id="registration-heading">{registered ? 'Вы зарегистрированы' : open ? 'Присоединяйтесь' : 'Регистрация закрыта'}</h2>
-    <p>{registered ? 'Ваша запись сохранена в личном кабинете. Вы можете отменить её в любое время.' : open ? 'Отметьте своё участие в событии. Никаких платежей или комиссий.' : 'Организатор не открыл бесплатную регистрацию или дата события уже прошла.'}</p>
+    <h2 id="registration-heading">{registered ? 'Вы зарегистрированы' : open ? 'Присоединяйтесь' : past ? 'Событие завершилось' : paid ? 'Билеты' : 'Регистрация закрыта'}</h2>
+    {(registered || open || (!paid && !past)) && <p>{registered ? 'Ваша запись сохранена в личном кабинете. Вы можете отменить её в любое время.' : open ? 'Отметьте своё участие в событии. Никаких платежей или комиссий.' : 'Бесплатная регистрация сейчас недоступна.'}</p>}
     {loading || (uid && registered === null && !error) ? <p role="status">Проверяем регистрацию…</p>
       : registered ? <button className="rsvp-secondary" disabled={busy || !!error} onClick={change}>{busy ? 'Сохраняем…' : 'Отменить регистрацию'}</button>
       : open && !uid ? <Link className="rsvp-action" to="/auth" state={{from: location}}>Войти и зарегистрироваться</Link>

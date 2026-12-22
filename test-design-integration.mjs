@@ -42,7 +42,7 @@ try{
  check(await page.locator('.editorial-event').getByText('600 ₽',{exact:true}).isVisible(),'Paid event card shows informational price')
  await page.getByRole('link',{name:/Тестовый спортивный турнир/}).click()
  await page.getByRole('heading',{name:'Тестовый спортивный турнир'}).waitFor()
- await page.getByRole('heading',{name:'Регистрация закрыта'}).waitFor()
+ await page.getByRole('heading',{name:'Билеты',exact:true}).waitFor()
  check(await page.getByText('Стоимость билета:',{exact:false}).isVisible(),'Detail displays informational price')
  check(await page.getByRole('button',{name:/Купить|оформление|Оплатить/}).count()===0,'Paid event has no purchase CTA')
  await page.goto(host+'/catalog?free=1')
