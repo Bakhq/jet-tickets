@@ -96,7 +96,7 @@ async function mockPage(admin,existing=false,failUser=false){
 }
 try{
  const a=await mockPage(true)
- const checkWidth=async(page,label)=>{if(process.env.MOBILE_TEST==='1'){assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no horizontal overflow: '+label)}}
+ const checkWidth=async(page,label)=>{if(process.env.MOBILE_TEST==='1'){const overflow=await page.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth,offenders:[...document.querySelectorAll('body *')].filter(e=>e.getBoundingClientRect().right>innerWidth+1).slice(0,8).map(e=>[e.tagName,e.className?.baseVal||String(e.className),Math.round(e.getBoundingClientRect().right)])}));assert.ok(overflow.scroll<=overflow.width,'no horizontal overflow: '+label+' '+JSON.stringify(overflow))}}
  await a.page.goto(host+'/admin')
  await a.page.getByRole('heading',{name:'Двухфакторная аутентификация'}).waitFor()
  await checkWidth(a.page,'MFA')

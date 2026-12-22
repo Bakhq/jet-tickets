@@ -171,7 +171,7 @@ function TicketCard({ ticket, onRefundRequested }) {
           >
             <JetMark size={28} />
           </div>
-          <div className="flex-1 sm:hidden">
+          <div className="flex-1 min-w-0 break-words sm:hidden">
             <div className="text-base font-semibold text-ink-2 mb-1">{ticket.eventTitle}</div>
             <div className="text-[13px] text-muted mb-1.5">
               {ticket.date} · {ticket.venue}
@@ -190,11 +190,11 @@ function TicketCard({ ticket, onRefundRequested }) {
             {ticket.tier} × {ticket.qty} · Заказ №{ticket.orderNumber}
           </div>
         </div>
-        <div className="flex items-center justify-between sm:contents">
+        <div className="jet-ticket-actions flex items-center justify-between sm:contents">
           <span className={`inline-block text-[11px] font-semibold tracking-wide uppercase px-[11px] py-[5px] rounded-md shrink-0 ${badgeClass}`}>
             {ticket.status}
           </span>
-          <div className="flex gap-2.5 shrink-0">
+          <div className="jet-ticket-action-group flex gap-2.5 shrink-0">
             {/* A pending manual-payment order has no ticket yet — the QR and PDF
                 only make sense once the admin confirms the transfer and the
                 order has a trusted server-side paid status. */}

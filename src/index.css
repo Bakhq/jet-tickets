@@ -579,3 +579,11 @@ body {
  .jet-share-overlay{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
  .jet-share-overlay>div{max-height:calc(100dvh - 32px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));overflow-y:auto;overscroll-behavior:contain}
 }
+
+@media(max-width:639px){
+ .jet-account .jet-ticket-actions{display:flex;flex-direction:column;align-items:flex-start;gap:12px;min-width:0}
+ .jet-ticket-actions>span{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+ .jet-account .jet-ticket-action-group{width:100%;min-width:0;flex-wrap:wrap;gap:8px;flex-shrink:1;overflow-wrap:anywhere}
+ .jet-ticket-action-group a,.jet-ticket-action-group button{flex:1 1 98px;min-height:44px;text-align:center;display:flex;align-items:center;justify-content:center;white-space:normal}
+ .jet-ticket-action-group>span{min-width:0;max-width:100%}
+}

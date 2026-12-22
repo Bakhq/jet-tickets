@@ -73,6 +73,7 @@ try{
   await page.getByRole('button',{name:'Поделиться'}).click()
   await page.getByRole('button',{name:'Скопировать ссылку'}).waitFor();await page.keyboard.press('Escape')
   await dock.getByRole('link',{name:'Избранное'}).click();await page.getByRole('heading',{name:'Избранное',exact:true}).waitFor()
+  await page.getByRole('heading',{name:'Пока нет сохранённых событий'}).waitFor()
   await fits(page,'favorites '+w)
   // Last footer control must remain above the fixed dock when scrolled to the bottom.
   await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight))
