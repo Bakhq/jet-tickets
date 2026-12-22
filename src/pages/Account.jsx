@@ -416,12 +416,12 @@ export default function Account() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="jet-account min-h-screen flex flex-col">
       <Header variant="account" />
 
       <div className="max-w-[1200px] mx-auto w-full px-5 sm:px-12 py-6 sm:py-10 flex flex-col lg:flex-row items-start gap-6 lg:gap-10">
         {/* SIDEBAR */}
-        <div className="w-full lg:w-[220px] shrink-0 flex flex-row lg:flex-col gap-2 lg:gap-0.5 overflow-x-auto no-scrollbar">
+        <nav aria-label="Разделы личного кабинета" className="jet-account-nav w-full lg:w-[220px] shrink-0 flex flex-row lg:flex-col gap-2 lg:gap-0.5 overflow-x-auto no-scrollbar">
           <div className="hidden lg:flex items-center gap-2.5 py-5 px-1">
             <div className="w-11 h-11 rounded-full bg-teal-band text-teal text-base font-bold flex items-center justify-center">
               {initials}
@@ -434,6 +434,7 @@ export default function Account() {
           {SIDE_ITEMS.map((item) => (
             <button
               key={item.key}
+              aria-current={item.key===section?"page":undefined}
               onClick={() => {
                 setSection(item.key)
                 if (item.key === 'tickets') setTab('upcoming')
@@ -456,10 +457,10 @@ export default function Account() {
             </svg>
             Выйти
           </button>
-        </div>
+        </nav>
 
         {/* CONTENT */}
-        <div className="flex-1 w-full">
+        <div className="flex-1 w-full min-w-0">
           <div className="text-2xl sm:text-[30px] font-bold tracking-tight text-ink-2 mb-5 sm:mb-6">
             {sectionTitle}
           </div>

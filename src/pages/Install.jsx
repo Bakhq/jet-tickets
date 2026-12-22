@@ -1,15 +1,32 @@
-import {useEffect,useState} from 'react'
+import {useState,useSyncExternalStore} from 'react'
 import {Link} from 'react-router-dom'
 import Header from '../components/Header.jsx'
 import {Footer} from '../components/Footer.jsx'
-import {installAvailable,subscribeInstall,requestInstall} from '../lib/pwa.js'
+import {installAvailable,appInstalled,subscribeInstall,requestInstall} from '../lib/pwa.js'
+const installState=()=>appInstalled()?'installed':installAvailable()?'available':'manual'
 export default function Install(){
- const [available,setAvailable]=useState(installAvailable),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false)
- const standalone=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true
- useEffect(()=>subscribeInstall(()=>setAvailable(installAvailable())),[])
- async function install(){setBusy(true);try{const result=await requestInstall();if(result?.outcome==='accepted')setNotice('Браузер принял запрос на установку.');else if(result?.outcome==='dismissed')setNotice('Установка отменена.')}catch{setNotice('Установите Jetūna через меню браузера.')}finally{setBusy(false)}}
- return <div className="jet-discovery min-h-screen flex flex-col"><Header/><main className="discovery-section catalog-main flex-1"><Link className="breadcrumb" to="/">Главная /</Link><section className="community-hero"><div><img src="/pwa/icon-192.png" alt="Jetūna" width="70" height="70" className="rounded-2xl mb-4"/><h1>Jetūna всегда под рукой</h1><p>Добавьте афишу памирского сообщества на главный экран смартфона — без магазина приложений.</p></div>{standalone?<p>Вы уже открыли приложение.</p>:available?<button className="primary-action" disabled={busy} onClick={install}>Установить Jetūna</button>:<Link className="primary-action" to="/catalog">Открыть афишу ↗</Link>}</section>
- {notice&&<p role="status" className="mt-4">{notice}</p>}
- <div className="community-grid mt-8"><article className="review-row"><h2 className="text-xl font-semibold">iPhone и iPad</h2><p className="mt-2">Откройте Jetūna в Safari, нажмите «Поделиться», затем «На экран Домой».</p></article><article className="review-row"><h2 className="text-xl font-semibold">Android и компьютер</h2><p className="mt-2">В Chrome или другом поддерживаемом браузере откройте меню и выберите «Установить приложение» или «Добавить на главный экран».</p></article></div><p className="text-sm text-muted mt-5">Для актуальной афиши, регистрации и личного кабинета требуется интернет. Офлайн доступна только страница с уведомлением о потере соединения.</p>
+ const state=useSyncExternalStore(subscribeInstall,installState)
+ const [notice,setNotice]=useState(''),[busy,setBusy]=useState(false)
+ async function install(){
+  setBusy(true);setNotice('')
+  try{
+   const result=await requestInstall()
+   if(result?.outcome==='accepted')setNotice('Браузер принял запрос на установку.')
+   else if(result?.outcome==='dismissed')setNotice('Установка отменена. Вы можете установить Jetūna через меню браузера.')
+   else setNotice('Установите Jetūna через меню браузера.')
+  }catch{setNotice('Установите Jetūna через меню браузера.')}finally{setBusy(false)}
+ }
+ return <div className="jet-discovery min-h-screen flex flex-col"><Header/><main className="discovery-section catalog-main flex-1">
+  <Link className="breadcrumb" to="/">Главная /</Link>
+  <section className="community-hero jet-install-hero">
+   <div><img src="/pwa/icon-192.png" alt="Jetūna" width="76" height="76" className="rounded-2xl mb-4"/><h1>Jetūna всегда под рукой</h1><p>Добавьте афишу памирского сообщества на главный экран смартфона — без магазина приложений.</p></div>
+   {state==='installed'?<div><p role="status">Jetūna установлена.</p><Link className="primary-action mt-3" to="/catalog">Открыть афишу ↗</Link></div>:state==='available'?<button className="primary-action" disabled={busy} onClick={install}>{busy?'Подождите…':'Установить Jetūna'}</button>:<a className="primary-action" href="#install-instructions">Как установить ↓</a>}
+  </section>
+  {notice&&state!=='installed'&&<p role="status" className="mt-4">{notice}</p>}
+  {state!=='installed'&&<div id="install-instructions" className="community-grid mt-8 scroll-mt-6">
+   <article className="review-row"><h2 className="text-xl font-semibold">iPhone и iPad</h2><ol className="mt-3 list-decimal pl-5 space-y-2"><li>Откройте jetona.ru в Safari.</li><li>Нажмите «Поделиться».</li><li>Выберите «На экран Домой» и подтвердите добавление.</li></ol></article>
+   <article className="review-row"><h2 className="text-xl font-semibold">Android и компьютер</h2><ol className="mt-3 list-decimal pl-5 space-y-2"><li>Откройте jetona.ru в Chrome или другом поддерживаемом браузере.</li><li>В меню браузера выберите «Установить приложение» или «Добавить на главный экран».</li></ol></article>
+  </div>}
+  <p className="text-sm text-muted-2 mt-5">Для актуальной афиши, регистрации и личного кабинета требуется интернет. Офлайн доступна только страница с уведомлением о потере соединения.</p>
  </main><Footer/></div>
 }

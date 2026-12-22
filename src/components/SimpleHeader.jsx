@@ -5,7 +5,7 @@ import JetLogo from './JetLogo.jsx'
 // action: { label, to } renders a right-aligned link/button (e.g. "✕ Отмена").
 export default function SimpleHeader({ note, action, center = false }) {
   return (
-    <header className="bg-white border-b border-border">
+    <header className="jet-simple-header bg-white border-b border-border">
       <div
         className={`max-w-[1440px] mx-auto flex items-center h-16 sm:h-[76px] px-5 sm:px-12 ${
           center ? 'justify-center relative' : 'justify-between'

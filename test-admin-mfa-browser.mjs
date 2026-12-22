@@ -17,7 +17,7 @@ function session(admin,aal='aal1',factors=[]){
 const events={title:'Тестовый концерт',event_date:'2099-05-02',event_time:'18:00',venue:'Тестовый зал',city:'Москва',gradient_from:'#0e2e2b',gradient_to:'#153e35',cover_image_url:null}
 const makeOrder=(status,i)=>({id:'20000000-0000-4000-8000-00000000000'+i,order_number:'SYNTH-'+i,status,events,order_items:[{qty:1,tier_name:'Стандарт'}],buyer_name:'Тестовый пользователь',total:1500})
 async function mockPage(admin,existing=false,failUser=false){
- const page=await browser.newPage({serviceWorkers:'block',acceptDownloads:true})
+ const page=await browser.newPage({viewport:process.env.MOBILE_TEST==='1'?{width:320,height:760}:{width:1280,height:720},serviceWorkers:'block',acceptDownloads:true})
  let current=session(admin,'aal1',existing?[factor]:[]),enrollCount=0,adminCalls=0,priceCalls=0
  const priceTiers=[{id:'50000000-0000-4000-8000-000000000001',name:'Входной билет',price:1500,sold:0,sort_order:0}]
  const pricingEvents=[
@@ -96,8 +96,10 @@ async function mockPage(admin,existing=false,failUser=false){
 }
 try{
  const a=await mockPage(true)
+ const checkWidth=async(page,label)=>{if(process.env.MOBILE_TEST==='1'){assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no horizontal overflow: '+label)}}
  await a.page.goto(host+'/admin')
  await a.page.getByRole('heading',{name:'Двухфакторная аутентификация'}).waitFor()
+ await checkWidth(a.page,'MFA')
  await a.page.getByRole('button',{name:'Подключить аутентификатор'}).click()
  await a.page.getByRole('img',{name:'QR-код настройки второго фактора'}).waitFor()
  assert.equal(a.counts().enrollCount,1);assert.equal(a.counts().adminCalls,0)
@@ -108,6 +110,7 @@ try{
  await a.page.getByLabel('Одноразовый код').fill('123456')
  await a.page.getByRole('button',{name:'Подтвердить код'}).click()
  await a.page.getByRole('heading',{name:'Управление Jetūna'}).waitFor()
+ await checkWidth(a.page,'admin dashboard')
  const prices=a.page.locator('#ticket-prices')
  await prices.getByRole('heading',{name:'Цены билетов'}).waitFor()
  const priceInput=prices.getByLabel('Цена билета, ₽')
@@ -134,6 +137,7 @@ try{
  await pro.getByLabel('Текст под заголовком').waitFor()
  await pro.getByRole('button',{name:'Тарифы и места'}).click()
  await pro.getByLabel('Название тарифа').fill('VIP')
+ await checkWidth(a.page,'ticket tariff editor')
  await pro.getByLabel('Цена, ₽',{exact:true}).fill('2500')
  await pro.getByLabel('Мест',{exact:true}).fill('20')
  a.page.once('dialog',dialog=>dialog.accept())
@@ -161,6 +165,7 @@ try{
  const d=await mockPage(false)
  await d.page.goto(host+'/account?section=tickets')
  await d.page.getByRole('button',{name:'Скачать PDF'}).waitFor()
+ await checkWidth(d.page,'buyer account')
  assert.equal(await d.page.getByRole('button',{name:'Скачать PDF'}).count(),1)
  assert.equal(await d.page.getByRole('button',{name:'QR-код',exact:true}).count(),1)
  await d.page.getByRole('button',{name:'QR-код',exact:true}).click()

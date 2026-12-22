@@ -1,4 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom'
+import JetLogo from './JetLogo.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 
 const NAV_ITEMS = [
@@ -50,16 +51,14 @@ export default function OrganizerShell({ active, children }) {
   }
 
   return (
-    <div className="min-h-screen flex flex-col lg:flex-row bg-cream">
+    <div className="jet-organizer-shell min-h-screen flex flex-col lg:flex-row bg-cream">
       {/* SIDEBAR (desktop) / TOP BAR (mobile) */}
-      <div className="lg:w-[240px] shrink-0 bg-ink flex flex-col p-4 sm:p-5 lg:p-7 lg:pt-7">
+      <div className="jet-organizer-sidebar lg:w-[240px] shrink-0 bg-ink flex flex-col p-4 sm:p-5 lg:p-7 lg:pt-7">
         <div className="flex items-center justify-between lg:block">
           <Link to="/organizer" className="flex items-center gap-2 lg:mb-8">
-            <span className="text-lg font-bold tracking-tight whitespace-nowrap text-cream">
-              Jet<span className="u-ticket u-ticket--dark">ū</span>na
-            </span>
+            <JetLogo dark size={25} textClass="text-xl" />
             <span className="text-[9px] sm:text-[10px] font-semibold tracking-wide uppercase text-ink bg-teal px-[6px] sm:px-[7px] py-[3px] rounded">
-              Organizer
+              Организатор
             </span>
           </Link>
           <div className="w-8 h-8 rounded-full bg-ink-2 text-teal text-xs font-bold flex items-center justify-center lg:hidden">
@@ -67,7 +66,7 @@ export default function OrganizerShell({ active, children }) {
           </div>
         </div>
 
-        <nav className="flex lg:flex-col gap-2 lg:gap-0.5 mt-4 lg:mt-0 overflow-x-auto no-scrollbar">
+        <nav aria-label="Кабинет организатора" className="jet-organizer-nav flex lg:flex-col gap-2 lg:gap-0.5 mt-4 lg:mt-0 overflow-x-auto no-scrollbar">
           {NAV_ITEMS.map((item) => {
             const isActive = item.key === active
             const content = (
@@ -118,7 +117,7 @@ export default function OrganizerShell({ active, children }) {
       </div>
 
       {/* MAIN */}
-      <div className="flex-1 min-w-0 px-5 sm:px-8 lg:px-10 py-6 sm:py-8 lg:py-9 lg:pb-[60px]">{children}</div>
+      <div className="jet-organizer-content flex-1 min-w-0 px-5 sm:px-8 lg:px-10 py-6 sm:py-8 lg:py-9 lg:pb-[60px]">{children}</div>
 
     </div>
   )

@@ -8,6 +8,7 @@ import DiscoverySearch from '../components/DiscoverySearch.jsx'
 import { listEvents } from '../lib/api.js'
 import { supabase, isSupabaseConfigured } from '../lib/supabaseClient.js'
 import { CATEGORIES, INITIAL_CITIES, dateKey, catalogUrl } from '../lib/discovery.js'
+import heroMobile from '../assets/editorial/hero-mobile.webp'
 import { hero, EDITORIAL_CATEGORIES } from '../lib/editorial.js'
 
 function EventStatus({loading,error,onRetry}) {
@@ -48,7 +49,7 @@ export default function Home() {
       <main>
         <section className="hero-wrap">
           <div className="jet-hero premium-hero">
-            <img className="premium-hero-image" src={hero} alt="" fetchPriority="high" decoding="async" />
+            <picture><source media="(max-width: 760px)" srcSet={heroMobile}/><img className="premium-hero-image" src={hero} alt="" fetchPriority="high" decoding="async" /></picture>
             <div className="hero-copy">
               <p className="hero-kicker"><span/> СОБЫТИЯ ПАМИРСКОГО СООБЩЕСТВА</p>
               <h1>Ближе к своим.<br/> <em>Ближе к событиям.</em></h1>
