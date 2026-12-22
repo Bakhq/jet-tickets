@@ -1,30 +1,9 @@
 import { ticketQrPng } from './ticketQr.js'
 
-// Builds a designed single-page PDF e-ticket on explicit download request.
-// Keep the existing pinned CDN version for compatibility until a reviewed
-// npm/lockfile migration is available. No PDF script is loaded on page visit.
-let pdfPromise = null
+// Import the pinned, locally bundled library only when a ticket is requested.
+let pdfPromise
 function waitForJsPDF() {
-  if (window.jspdf?.jsPDF) return Promise.resolve(window.jspdf.jsPDF)
-  if (!pdfPromise) {
-    pdfPromise = new Promise((resolve, reject) => {
-      const script = document.createElement('script')
-      script.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'
-      script.async = true
-      script.referrerPolicy = 'no-referrer'
-      const finish = (error) => {
-        clearTimeout(timer)
-        script.onload = null
-        script.onerror = null
-        if (error) { script.remove(); reject(error) }
-        else resolve(window.jspdf.jsPDF)
-      }
-      const timer = setTimeout(() => finish(new Error('jsPDF load timed out')), 15000)
-      script.onload = () => finish(window.jspdf?.jsPDF ? null : new Error('jsPDF unavailable'))
-      script.onerror = () => finish(new Error('jsPDF failed to load'))
-      document.head.appendChild(script)
-    }).catch(error => { pdfPromise = null; throw error })
-  }
+  if (!pdfPromise) pdfPromise = import('jspdf').then(({jsPDF}) => jsPDF).catch(error => { pdfPromise = null; throw error })
   return pdfPromise
 }
 
@@ -32,13 +11,11 @@ function waitForJsPDF() {
 
 // jsPDF's built-in fonts (helvetica/times/courier) only cover WinAnsi/Latin,
 // so Russian text renders as garbage without an embedded Unicode font. PT
-// Sans is fetched once (as real, static — not variable — TTFs, which jsPDF's
-// simple font parser handles reliably) from the google/fonts GitHub mirror
-// and cached for the rest of the session; if the fetch fails for any reason,
-// callers fall back to Helvetica rather than failing the whole download.
+// Sans is fetched from same-origin, pinned TTF assets; no external font service.
+// This preserves Cyrillic glyphs and works with jsPDF's static font parser.
 const PT_SANS_REGULAR_URL =
-  'https://raw.githubusercontent.com/google/fonts/main/ofl/ptsans/PT_Sans-Web-Regular.ttf'
-const PT_SANS_BOLD_URL = 'https://raw.githubusercontent.com/google/fonts/main/ofl/ptsans/PT_Sans-Web-Bold.ttf'
+  '/fonts/PT_Sans-Web-Regular.ttf'
+const PT_SANS_BOLD_URL = '/fonts/PT_Sans-Web-Bold.ttf'
 
 let fontsPromise = null
 
@@ -62,7 +39,7 @@ function loadCyrillicFonts() {
   if (!fontsPromise) {
     fontsPromise = Promise.all([fetchFontBase64(PT_SANS_REGULAR_URL), fetchFontBase64(PT_SANS_BOLD_URL)]).then(
       ([regular, bold]) => ({ regular, bold })
-    )
+    ).catch(error => { fontsPromise = null; throw error })
   }
   return fontsPromise
 }
@@ -136,10 +113,7 @@ function hexToRgb(hex) {
 //   coverImageUrl, gradient — [from, to] hex, used when there's no cover photo
 // }
 export async function downloadTicketPdf(ticket) {
-  const [JsPDF, fonts] = await Promise.all([
-    waitForJsPDF(),
-    loadCyrillicFonts().catch(() => null), // fall back to Helvetica rather than fail the download
-  ])
+  const [JsPDF, fonts] = await Promise.all([waitForJsPDF(), loadCyrillicFonts()])
 
   const W = 380
   const H = 680

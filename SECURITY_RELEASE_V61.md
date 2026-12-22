@@ -5,8 +5,19 @@ Built on the existing V6.1 Excellence branch; no production deployment or databa
 - Generate historical ticket QR codes locally with a pinned MIT-licensed implementation and synthetic UUID regression tests.
 - Restrict ticket artifacts to paid orders; preserve historical records.
 - Separate account-scoped React state and roles when the authenticated identity changes.
-- Add conservative document-level CSP and no-referrer policy; these are not replacements for server-side headers.
+- Add document-level CSP and no-referrer policy; these are not replacements for server-side headers.
 - Restrict Pages build/deploy to main. Deployment validates public Supabase configuration before bundling; CI uses synthetic values only.
 - PR CI checks lint/build, local QR roundtrip, configuration, browser regressions and npm production advisory status.
-- A rollback-only SQL review script proposes reduced grants during maintenance; no production SQL is applied.
-- Before a commercial launch: independently verify live headers, full dependency/history scanning, privileged role test matrix and database grants in staging. Replace or integrity-pin the legacy on-demand PDF dependency and verify PDF with Cyrillic fonts. Keep checkout disabled and moderation enforced until separate explicit approval.
+- A dedicated financial-grants migration revokes unnecessary writes and anonymous financial reads while preserving authenticated history and public tier reads. It is not applied in production.
+- Admin TOTP MFA is required in the interface and enforced in a separate database migration; that migration aborts until all administrators have verified enrollment.
+- jsPDF is pinned to 4.2.1, dynamically imported from the local bundle; PT Sans TTFs are served locally with their OFL license. No third-party PDF script is loaded.
+- Strict document CSP blocks remote executable scripts. Actual HTTP security headers are audited from a read-only CI job; a hosting/proxy change may be required for server-side anti-framing.
+- Before a commercial launch: independently verify live headers, full dependency/history scanning, privileged role test matrix and database grants in staging. Verify the locally bundled PDF generation and Cyrillic font regression tests. Keep checkout disabled and moderation enforced until separate explicit approval.
+
+## Safe rollout (explicit approval required)
+
+1. Review and pass CI, including disposable database tests. Merge/deploy the UI only after approval.
+2. The administrator opens /admin, personally enrolls TOTP and confirms a six-digit code. Check login and moderation in the verified session.
+3. Apply the financial privilege migration and validate read access; keep maintenance policies intact.
+4. Check verified TOTP enrollment for every administrator, then explicitly approve the MFA database migration. It fails closed if any admin is unenrolled. Confirm an AAL1 session cannot access review decisions/analytics and AAL2 works. Never share TOTP secrets or recovery codes.
+5. Verify live response headers. A meta CSP cannot supply HSTS or frame-ancestors; if the host cannot set these, plan a controlled reverse-proxy migration, not an unreviewed DNS change.

@@ -16,6 +16,7 @@ const Catalog=lazy(()=>import('./pages/Catalog.jsx'))
 const EventDetail=lazy(()=>import('./pages/EventDetail.jsx'))
 import Header from './components/Header.jsx'
 import { Footer } from './components/Footer.jsx'
+const AdminMfaGate=lazy(()=>import('./components/AdminMfaGate.jsx'))
 const Account=lazy(()=>import('./pages/Account.jsx'))
 const OrganizerAnalytics=lazy(()=>import('./pages/OrganizerAnalytics.jsx'))
 const Organizer=lazy(()=>import('./pages/Organizer.jsx'))
@@ -87,7 +88,7 @@ function RequireAdmin({ children }) {
   if (!session || session.user?.is_anonymous) return <Navigate to="/auth" replace state={{ from: location }} />
   if (profileLoading) return <FullPageLoading />
   if (!profile || !isAdmin || session.user?.is_anonymous) return <Navigate to="/" replace />
-  return <Fragment key={session.user.id}>{children}</Fragment>
+  return <AdminMfaGate key={session.user.id} session={session}>{children}</AdminMfaGate>
 }
 
 export default function App() {
