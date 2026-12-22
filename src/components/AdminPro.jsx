@@ -1,11 +1,11 @@
+import TicketInventory from './TicketInventory.jsx'
 import {useEffect,useState} from 'react'
 import {supabase} from '../lib/supabaseClient.js'
 
 const sections=['Мероприятия','Тарифы и места','Пользователи','Главная','Журнал']
-const labels={edit:'На модерацию',tier:'Новый тариф',capacity:'Количество мест',role:'Роль',home:'Главная'}
+const labels={create:'Создан тариф',update:'Изменён тариф',archive:'В архив',restore:'Восстановлен тариф',edit:'На модерацию',tier:'Новый тариф',capacity:'Количество мест',role:'Роль',home:'Главная'}
 const roleName=r=>r==='organizer'?'Организатор':'Зритель'
 const personName=p=>p.name||'Профиль '+p.id.slice(-8)
-const numeric={type:'number',step:1,min:0,max:1000000,required:true}
 async function request(op,args={}){
  const {data,error}=await supabase.rpc('admin_pro',{op,args})
  if(error)throw error
@@ -23,11 +23,11 @@ export default function AdminPro({events,busy,setBusy,refresh,revision}){
  },[revision])
  const event=events.find(e=>e.id===id)||events[0]
  const context={event:event?.id,revision:event?.moderation_revision}
- async function save(op,args,message){
+ async function save(op,args,message,inventory=false){
   if(busy||!window.confirm(message))return
   setBusy(true);report('')
   try{
-   const result=await request(op,args)
+   const result=inventory?await supabase.rpc('ticket_inventory',{op,args}).then(({data,error})=>{if(error)throw error;return data}):await request(op,args)
    if(!result?.saved)throw Error()
    fail(false);report(op==='edit'?'Правки отправлены на модерацию.':'Изменения сохранены.')
    refresh()
@@ -52,18 +52,7 @@ export default function AdminPro({events,busy,setBusy,refresh,revision}){
       <label>Город<input name="city" defaultValue={event.city} required maxLength={100}/></label>
       <p>До повторного одобрения событие будет скрыто из афиши.</p>
       <button disabled={busy} className="primary-action">Отправить правки на модерацию</button>
-     </form>:event.free_registration_enabled?<p>Участие бесплатное.</p>:<>
-      <p className="mt-4">Количество мест используется для планирования. Продажи закрыты.</p>
-      {event.ticket_tiers.map(t=><form key={t.id} className="admin-price-row" onSubmit={form('capacity',{...context,id:t.id},'Изменить количество мест для тарифа «'+t.name+'»?')}>
-       <div><strong>{t.name}</strong><p>{t.price} ₽ · Продано {t.sold}</p></div>
-       <label className="workspace-field">Всего мест<input {...numeric} name="capacity" defaultValue={t.capacity} disabled={busy||!!t.sold}/></label>
-       <button className="secondary-action" disabled={busy||!!t.sold}>Сохранить места</button>
-      </form>)}
-      <form className="culture-form" onSubmit={form('tier',context,'Добавить тариф к событию «'+event.title+'»?')}>
-       <h3>Новый тариф</h3><label>Название тарифа<input name="name" required maxLength={60} placeholder="Например, VIP"/></label>
-       <div className="workspace-filters"><label>Цена, ₽<input {...numeric} min={1} name="price"/></label><label>Мест<input {...numeric} name="capacity"/></label></div>
-       <button disabled={busy} className="primary-action">Добавить тариф</button>
-      </form></>}
+     </form>:event.free_registration_enabled?<p>Участие бесплатное.</p>:<TicketInventory event={event} busy={busy} save={save}/>}
     </div></>:<p>Предстоящих событий нет.</p>)}
    {tab===2&&<><label className="workspace-field">Поиск по имени или ID<input value={search} onChange={e=>filter(e.target.value)}/></label>
     {data.people.filter(p=>(personName(p)+' '+p.id).toLowerCase().includes(search.trim().toLowerCase())).map(p=><div className="workspace-heading py-3 border-b border-stone-200" key={p.id}>

@@ -58,6 +58,7 @@ export default function FreeRegistration({ event }) {
     {isOwner && <div className="rsvp-owner"><p>Записалось: {count ?? '—'}</p><Link to={`/organizer/events/${event.dbId}/edit`}>Настройки события ↗</Link></div>}
     {(open || registered) && <small>Регистрация не является билетом и не гарантирует место. Условия посещения уточняйте у организатора.</small>}
     {!open && event.priceFrom > 0 && <div className="rsvp-owner"><p>Стоимость билета: <strong>{event.tiers?.length > 1 ? 'от ' : ''}{event.priceFrom.toLocaleString('ru-RU')} ₽</strong></p></div>}
+    {!event.freeRegistrationEnabled&&event.tiers?.length>1&&<ul className="my-3">{event.tiers.map(t=><li className="flex justify-between gap-3 py-2" key={t.id}><span className="min-w-0 break-words">{t.name}</span><strong className="whitespace-nowrap">{t.price.toLocaleString('ru-RU')} ₽</strong></li>)}</ul>}
     <small>Продажа билетов временно недоступна.</small>
   </section>
 }
