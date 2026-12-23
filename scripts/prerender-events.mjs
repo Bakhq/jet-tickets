@@ -60,6 +60,25 @@ const schedule=cityEvents.map(e=>({
    (/^\/images\/[a-z0-9_-]+\.(webp|png|jpg)$/i.test(e.cover_image_url)?e.cover_image_url:null)
 }))
 await writeFile(path.join(DIST,'public-schedule.json'),JSON.stringify({created:Date.now(),events:schedule}))
+// Standalone read-only snapshot for browsers unable to run the application.
+const updated=new Date().toLocaleString('ru-RU',{timeZone:'Europe/Moscow'})
+const cards=schedule.map(e=>{
+ const when=[e.day.split('-').reverse().join('.'),e.time].filter(Boolean).join(' · ')
+ const where=[e.city,e.venue,e.address].filter(Boolean).join(' · ')
+ const photo=e.image==='/images/bakhrom-kodir-2027.webp'?'/images/bakhrom-kodir-2027.jpg':e.image
+ return '<article>'+(photo?'<img alt="" src="'+escape(photo)+'">':'')+
+   '<div><b>'+escape(when)+'</b><h2>'+escape(e.title)+'</h2><p>'+escape(where)+'</p></div></article>'
+}).join('')
+await mkdir(path.join(DIST,'lite'),{recursive:true})
+await writeFile(path.join(DIST,'lite','index.html'),`<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,follow"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'none'; img-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Лёгкая афиша — Jetūna</title>
+<style>body{background:#f5f3ef;color:#102f2b;font:17px/1.5 sans-serif;max-width:680px;margin:auto;padding:20px;word-wrap:break-word}article{background:white;border-radius:20px;overflow:hidden;margin:22px 0}article div{padding:20px}img{display:block;width:100%}h1,h2{line-height:1.2}b,a{color:#00695e}small{display:block}</style></head>
+<body><h1>Jetūna · Афиша</h1><small>Копия от ${escape(updated)} МСК. Данные могут измениться. Продажи закрыты.</small>
+${cards||'<p>События пока недоступны. Попробуйте позже.</p>'}
+<a href="/?full=1">Полная версия сайта</a></body></html>`)
 for(const region of CITY_PAGES){
  const featured=cityEvents.find(e=>e.city===region.city&&e.cover_image_url)
  await render(region.path.slice(1),region.title,region.description,featured?.cover_image_url)

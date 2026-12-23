@@ -51,7 +51,7 @@ function CheckoutMaintenance() {
 function FullPageLoading() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-cream">
-      <div className="text-sm text-muted">Загрузка…</div>
+      <div className="text-sm text-muted">Загрузка… <a className="underline" href="/lite/">Открыть лёгкую афишу</a></div>
     </div>
   )
 }
