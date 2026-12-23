@@ -10,5 +10,9 @@ try{
  const html=await readFile('dist/events/seo-test/index.html','utf8'),artist=await readFile('dist/artists/test-artist/index.html','utf8'),sitemap=await readFile('dist/sitemap.xml','utf8')
  assert.match(html,/Тест \$&amp; &lt;афиша&gt;/);assert.match(html,/https:\/\/jetona.ru\/images\/bakhrom-kodir-2027.webp/);assert.match(html,/2027-05-02T18:00:00\+03:00/);assert.match(html,/\\u003c\/script>/);assert.ok(!html.includes('"offers"'))
  assert.match(artist,/<title>Артист — Jetūna<\/title>/);assert.match(sitemap,/https:\/\/jetona.ru\/artists\/test-artist\//);assert.ok(!sitemap.includes('evil'))
+ const city=await readFile('dist/catalog/moscow/index.html','utf8')
+ assert.ok(sitemap.includes('https://jetona.ru/catalog/moscow/'))
+ assert.ok(city.includes('Афиша Москвы')&&city.includes('https://jetona.ru/images/bakhrom-kodir-2027.webp'))
+ assert.ok(artist.includes('2027-05-02 · Москва'))
  console.log('PASS metadata escaping, absolute image, Event schema, artist page, sitemap and unsafe slug rejected')
 }finally{server.close()}

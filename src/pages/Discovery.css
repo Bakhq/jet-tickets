@@ -1,0 +1,4 @@
+.city-pills {display:flex; flex-wrap:wrap; gap:8px; margin:16px 0 24px}
+.city-pills .discovery-pill {display:inline-flex; align-items:center; min-height:44px; padding:8px 17px; border:1px solid #c5d6d3; border-radius:30px; color:#124741; font-size:15px; font-weight:550; cursor:pointer}
+.city-pills .discovery-pill:is(:hover,[aria-current=page],[aria-pressed=true]) {background:#123d39; color:white; border-color:#123d39}
+.artist-hero .artist-next {display:inline-block; padding:12px 0; text-decoration:underline; text-underline-offset:4px}

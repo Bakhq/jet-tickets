@@ -33,3 +33,33 @@ export function catalogUrl(params = {}) {
   const query = new URLSearchParams(Object.entries(params).filter(([,v]) => v))
   return '/catalog' + (query.size ? '?' + query.toString() : '')
 }
+
+export const CITY_PAGES = [
+  { path:'/catalog/moscow', city:'Москва', title:'Афиша Москвы', description:'Концерты, культурные вечера и встречи памирского сообщества в Москве.' },
+  { path:'/catalog/saint-petersburg', city:'Санкт-Петербург', title:'Афиша Санкт-Петербурга', description:'Концерты, культурные вечера и встречи памирского сообщества в Санкт-Петербурге.' },
+]
+
+const letters = Object.fromEntries([... 'абвгдеёжзийклмнопрстуфхцчшщъыьэюяғӣқӯҳҷ'].map((c,i) =>
+  [c,'a b v g d e e zh z i y k l m n o p r s t u f kh ts ch sh shch _ y _ e yu ya gh i q u h j'.split(' ')[i]]))
+function normalize(value) {
+  return String(value).toLowerCase().replace(/[а-яёғӣқӯҳҷ]/gu,c=>letters[c])
+    .replace(/_/g,'').replace(/kh/g,'h').replace(/q/g,'k').replace(/[^a-z0-9]+/g,' ').trim()
+}
+
+export function searchFor(query) {
+  const tokens=normalize(query).split(' ').filter(Boolean)
+  return (...fields)=>{
+    if(!tokens.length)return !query.trim()
+    const text=normalize(fields.filter(Boolean).join(' '))
+    return tokens.every(word=>text.includes(word))
+  }
+}
+
+export function artistIndex(artists,links) {
+  const names=new Map(artists.filter(a=>a.published).map(a=>[a.slug,a.display_name+' '+a.slug]))
+  const index=new Map()
+  for(const {artist_slug:slug,event_id:id} of links){
+    if(names.has(slug))index.set(id,[...(index.get(id)||[]),names.get(slug)])
+  }
+  return index
+}
