@@ -1,3 +1,4 @@
+import BackupSchedule from '../components/BackupSchedule.jsx'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import Header from '../components/Header.jsx'
@@ -78,6 +79,7 @@ export default function Catalog({region}) {
         {picks.length>0&&filtered.length>1&&<button className="discovery-pill" aria-pressed={personal} onClick={()=>setPersonal(v=>!v)}>Сначала для меня · {picks.length}</button>}
       </nav>
       {(city||category||query||date||free)&&<button className="reset-filters" onClick={reset}>Сбросить фильтры ×</button>}
+      {(loading||error)&&<BackupSchedule loading={loading} city={city} category={category} date={date} query={query} free={free}/>}
       {loading?<div className="event-skeletons" role="status" aria-label="Загружаем события">{[1,2,3].map(i=><div key={i}/>)}</div>
         :error?<div className="events-empty"><div><h3>Не удалось загрузить события</h3><p>Попробуйте ещё раз немного позже.</p></div>{isSupabaseConfigured && <button className="secondary-action" onClick={()=>{setLoading(true);setAttempt(v=>v+1)}}>Повторить попытку</button>}</div>
         :filtered.length?<div className={`editorial-grid catalog-grid premium-event-grid premium-count-${Math.min(filtered.length,3)}`}>{ordered.map(event=><EventCard key={event.id} event={event} featured={filtered.length===1}/>)}</div>

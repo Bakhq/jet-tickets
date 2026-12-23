@@ -59,6 +59,23 @@ try{
   assert.deepEqual(errors,[])
   await page.close()
  }
+ {
+  const {page,errors}=await makePage(390)
+  await page.route('**/rest/v1/events?*',r=>r.abort())
+  await page.route('**/public-schedule.json',r=>r.fulfill({json:{created:Date.now(),events:[
+    {slug:event.slug,title:event.title,day:event.event_date,city:event.city,image:event.cover_image_url}
+  ]}}))
+  for(const path of ['/','/catalog','/events/'+event.slug]){
+    await page.goto(host+path)
+    const backup=page.getByRole('region',{name:'Резервная афиша'})
+    await backup.getByText(event.title,{exact:true}).waitFor({timeout:12000})
+    assert.equal(await backup.locator('img').evaluate(async img=>{await img.decode();return img.naturalWidth>0}),true)
+    assert.equal(await page.getByText('Подарить билет').count(),0)
+    await fits(page,'backup '+path)
+  }
+  assert.deepEqual(errors,[])
+  await page.close()
+ }
  for(const w of [320,390,430]){
   const {page,errors,writes,resources}=await makePage(w)
   await page.goto(host);await page.locator('.premium-featured-event').waitFor()
@@ -102,6 +119,8 @@ try{
   const visible=(await page.locator('.premium-detail-content').innerText()).replace(/\s/g,'')
   assert.ok(visible.includes('2000₽')&&!visible.includes('1500₽'))
   assert.ok(await page.getByText('Продажа билетов временно недоступна.',{exact:true}).isVisible())
+  await page.getByText('Подарить билет',{exact:true}).click()
+  await page.getByText(/Покупка в подарок пока недоступна/).waitFor()
   await page.getByRole('button',{name:'Поделиться'}).click()
   if(w===320||w===390){
     if(w===390)await page.getByLabel('Сначала показать афишу').check()

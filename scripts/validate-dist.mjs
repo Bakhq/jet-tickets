@@ -2,7 +2,7 @@ import { readdir, readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-const allowedRoot = new Set(['CNAME','robots.txt','sitemap.xml','manifest.webmanifest','favicon.svg','icons.svg','404.html','offline.html','spa-redirect.js','spa-restore.js','sw.js'])
+const allowedRoot = new Set(['public-schedule.json','CNAME','robots.txt','sitemap.xml','manifest.webmanifest','favicon.svg','icons.svg','404.html','offline.html','spa-redirect.js','spa-restore.js','sw.js'])
 const assetExtensions = new Set(['.js','.css','.woff2','.woff','.ttf','.otf','.webp','.avif','.png','.jpg','.jpeg','.svg','.gif','.ico'])
 export function isPublicPath(relative) {
   const segments = relative.split('/')

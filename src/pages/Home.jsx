@@ -1,3 +1,4 @@
+import BackupSchedule from '../components/BackupSchedule.jsx'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Header from '../components/Header.jsx'
@@ -12,12 +13,12 @@ import heroMobile from '../assets/editorial/hero-mobile.webp'
 import { hero, EDITORIAL_CATEGORIES } from '../lib/editorial.js'
 
 function EventStatus({loading,error,onRetry}) {
-  if (loading) return <div className="event-skeletons" role="status" aria-label="Загружаем события">{[1,2,3].map(i=><div key={i}/>)}</div>
-  return <div className="events-empty">
+  if (loading) return <><BackupSchedule loading/><div className="event-skeletons" role="status" aria-label="Загружаем события">{[1,2,3].map(i=><div key={i}/>)}</div></>
+  return <>{error&&<BackupSchedule/>}<div className="events-empty">
     <div><h3>{error ? 'Не удалось загрузить события' : 'Скоро здесь появятся события'}</h3>
     <p>{error ? 'Попробуйте ещё раз немного позже.' : 'А пока выберите интересующую категорию или расскажите о своём мероприятии.'}</p></div>
     {error ? (isSupabaseConfigured ? <button className="secondary-action" onClick={onRetry}>Повторить попытку</button> : <Link className="secondary-action" to="/catalog">Перейти в афишу</Link>) : <Link className="secondary-action" to="/organizer">Разместить мероприятие <span aria-hidden="true">↗</span></Link>}
-  </div>
+  </div></>
 }
 
 export default function Home() {

@@ -1,10 +1,11 @@
+import {recoverCover} from './BackupSchedule.jsx'
 import { Link } from 'react-router-dom'
 import { CATEGORY_LABELS } from '../lib/discovery.js'
 import { categoryImage } from '../lib/editorial.js'
 export default function EventCard({event, featured = false}) {
   const cover = event.coverImageUrl || categoryImage(event.category)
   return <Link to={`/events/${event.id}`} className={`editorial-event${featured ? " premium-featured-event" : ""}${event.coverImageUrl ? " event-has-poster" : ""}`}>
-    <div className="event-cover"><img src={cover} loading={featured ? "eager" : "lazy"} decoding="async" alt=""/>
+    <div className="event-cover"><img src={cover} onError={e=>recoverCover(e,event.id)} loading={featured ? "eager" : "lazy"} decoding="async" alt=""/>
       {!event.coverImageUrl && <span className="event-label illustration">Иллюстрация</span>}
       <span className="event-type">{CATEGORY_LABELS[event.category]||event.category}</span>
     </div>

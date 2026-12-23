@@ -1,3 +1,4 @@
+import BackupSchedule,{recoverCover} from '../components/BackupSchedule.jsx'
 import PosterDownload from "../components/PosterDownload.jsx"
 import { publicNotes } from '../lib/eventCopy.js'
 import { useEffect, useState } from 'react'
@@ -62,15 +63,16 @@ export default function EventDetail() {
     setNotFound(false)
     setLoadError(false)
     setEvent(null)
-    Promise.all([getEvent(id), listEvents().catch(()=>[])])
-      .then(([ev, all]) => {
+    getEvent(id)
+      .then(ev => {
         if (!active) return
         if (!ev || (ev.status !== 'active' && ev.organizerId !== user?.id)) {
           setNotFound(true)
           return
         }
         setEvent(ev)
-        setSimilar(all.filter(e=>e.id!==ev.id && e.rawDate>=dateKey()).sort((a,b)=>Number(b.category===ev.category)-Number(a.category===ev.category)).slice(0,4))
+        setSimilar([])
+        listEvents().then(all=>{if(active)setSimilar(all.filter(e=>e.id!==ev.id && e.rawDate>=dateKey()).sort((a,b)=>Number(b.category===ev.category)-Number(a.category===ev.category)).slice(0,4))}).catch(()=>{})
       })
       .catch(() => active && setLoadError(true))
       .finally(() => active && setLoading(false))
@@ -130,7 +132,7 @@ export default function EventDetail() {
       <div className="min-h-screen flex flex-col">
         <Header variant="public" active="catalog" />
         <div className="flex-1 flex items-center justify-center px-5 py-20 text-center text-muted text-sm">
-          Загрузка…
+          <div>Загрузка…<BackupSchedule loading slug={id}/></div>
         </div>
         <Footer />
       </div>
@@ -144,6 +146,7 @@ export default function EventDetail() {
         <div className="flex-1 flex items-center justify-center px-5 py-20 text-center">
           <div>
             <div className="text-2xl font-bold text-ink-2 mb-3">{loadError ? 'Не удалось загрузить событие' : 'Событие не найдено'}</div>
+            {loadError && <BackupSchedule slug={id}/>}
             {loadError && <button className="rsvp-secondary mb-4" onClick={()=>setAttempt(n=>n+1)}>Повторить попытку</button>}
             <Link to="/catalog" className="text-teal-deep font-semibold">
               ← Вернуться в каталог
@@ -192,7 +195,7 @@ export default function EventDetail() {
 
           </div>
           <div className="premium-detail-poster" aria-hidden="true">
-            {event.coverImageUrl ? <img src={event.coverImageUrl} alt="" fetchPriority="high" decoding="async"/> : <JetMark size={144}/>}
+            {event.coverImageUrl ? <img src={event.coverImageUrl} onError={e=>recoverCover(e,event.id)} alt="" fetchPriority="high" decoding="async"/> : <JetMark size={144}/>}
           </div>
         </div>
       </section>
