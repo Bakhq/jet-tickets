@@ -12,7 +12,7 @@ export default function DiscoverySearch({ cities, categories }) {
     <form className="discovery-search" role="search" onSubmit={(e) => { e.preventDefault(); navigate(catalogUrl({city,category,date,q:query.trim()})) }}>
       <label className="discovery-field discovery-query">
         <span>Поиск</span>
-        <input aria-label="Название мероприятия" placeholder="Что хотите посетить?" value={query} onChange={e=>setQuery(e.target.value)}/>
+        <input aria-label="Название мероприятия" placeholder="Событие или артист" value={query} onChange={e=>setQuery(e.target.value)}/>
       </label>
       <label className="discovery-field">
         <span>Город</span>

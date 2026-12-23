@@ -1,3 +1,4 @@
+import {CITY_PAGES} from '../src/lib/discovery.js'
 import { publicTitle } from '../src/lib/eventCopy.js'
 // Build public crawler-readable metadata and sitemap; no private data or order/payment APIs.
 import {mkdir,readFile,writeFile} from 'node:fs/promises'
@@ -36,19 +37,25 @@ await render('community','Сообщество','Организаторы кул
 for(const [route,title] of [['about','О нас'],['careers','Вакансии'],['contacts','Контакты'],['pricing','Тарифы'],['refund','Возврат билета'],['terms','Условия использования'],['privacy','Политика конфиденциальности']]){
  await render(route,title,'Jetūna — концерты, культурные вечера, встречи и спорт для памирского сообщества в России.')
 }
+let cityEvents=[]
 if(url&&key){
  try{
  const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Moscow',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())
  const events=await rest('events',{select:'id,slug,title,description,cover_image_url,event_date,event_time,venue,city,address',status:'eq.active',event_date:'gte.'+today,order:'event_date.asc'})
+ cityEvents=events.filter(e=>safeSlug(e.slug)&&e.title)
  for(const e of events){if(!safeSlug(e.slug)||!e.title)continue;e.title=publicTitle(e.title);const when=[e.event_date,e.event_time?.slice(0,5),e.city,e.venue].filter(Boolean).join(' · ')
  const desc=short([when,clean(e.description)].filter(Boolean).join(' — '))
  const data={'@context':'https://schema.org','@type':'Event',name:e.title,startDate:e.event_date,...(e.event_time&&['Москва','Санкт-Петербург'].includes(e.city)?{startDate:e.event_date+'T'+e.event_time.slice(0,5)+':00+03:00'}:{}),eventAttendanceMode:'https://schema.org/OfflineEventAttendanceMode',location:{'@type':'Place',name:e.venue||e.city,address:[e.address,e.city,'Россия'].filter(Boolean).join(', ')},description:clean(e.description)||desc,image:picture(e.cover_image_url),url:SITE+'/events/'+e.slug+'/'}
  // No offers, availability or ticket sales claims. Escape '<' to prevent closing script injection.
  await render('events/'+e.slug,clean(e.title),desc,e.cover_image_url,'<script type="application/ld+json">'+JSON.stringify(data).replace(/</g,'\\u003c')+'</script>')
  }
- try{const [artists,links]=await Promise.all([rest('artists',{select:'slug,display_name,description',published:'eq.true'}),rest('artist_events',{select:'artist_slug,event_id'})]);for(const a of artists){if(!safeSlug(a.slug)||!a.display_name)continue;const ev=events.find(e=>links.some(l=>l.artist_slug===a.slug&&l.event_id===e.id)&&e.cover_image_url);await render('artists/'+a.slug,a.display_name,short(a.description)||'Выступления артиста на Jetūna.',ev?.cover_image_url)}}catch(e){console.warn('[prerender] Artist metadata:',e.message)}
+ try{const [artists,links]=await Promise.all([rest('artists',{select:'slug,display_name,description',published:'eq.true'}),rest('artist_events',{select:'artist_slug,event_id'})]);for(const a of artists){if(!safeSlug(a.slug)||!a.display_name)continue;const ev=cityEvents.find(e=>links.some(l=>l.artist_slug===a.slug&&l.event_id===e.id)&&e.cover_image_url);await render('artists/'+a.slug,a.display_name,short([ev&&[ev.event_date,ev.city,ev.title].filter(Boolean).join(' · '),a.description].filter(Boolean).join(' — '))||'Выступления артиста на Jetūna.',ev?.cover_image_url)}}catch(e){console.warn('[prerender] Artist metadata:',e.message)}
  }catch(e){console.warn('[prerender] Event metadata:',e.message)}
 }else console.warn('[prerender] Missing Supabase environment — public static pages only.')
+for(const region of CITY_PAGES){
+ const featured=cityEvents.find(e=>e.city===region.city&&e.cover_image_url)
+ await render(region.path.slice(1),region.title,region.description,featured?.cover_image_url)
+}
 const sitemap=await readFile(path.resolve('public/sitemap.xml'),'utf8')
 const existing=new Set([...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>m[1]))
 await writeFile(path.join(DIST,'sitemap.xml'),sitemap.replace('</urlset>',()=>[...new Set(pages)].filter(p=>!existing.has(p)).map(p=>'  <url><loc>'+escape(p)+'</loc></url>').join('\n')+'\n</urlset>'))

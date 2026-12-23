@@ -1,3 +1,4 @@
+import {CITY_PAGES} from './lib/discovery.js'
 import { Fragment, useEffect, useLayoutEffect, lazy, Suspense } from 'react'
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import {routeSeo} from './lib/seo.js'
@@ -97,6 +98,7 @@ export default function App() {
       <ScrollToTop />
       <Suspense fallback={<FullPageLoading/>}><Routes>
         <Route path="/" element={<Home />} />
+        {CITY_PAGES.map(region=><Route key={region.path} path={region.path} element={<Catalog region={region}/>}/>)}
         <Route path="/catalog" element={<Catalog />} />
         <Route path="/install" element={<Install/>}/>
         <Route path="/calendar" element={<Calendar/>}/>

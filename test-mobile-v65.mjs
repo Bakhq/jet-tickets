@@ -24,6 +24,8 @@ async function makePage(width,auth=false){
   const isObject=r.request().headers().accept?.includes('vnd.pgrst.object')
   if(u.pathname==='/auth/v1/user')return send(user)
   if(u.pathname.endsWith('/profiles'))return send(isObject?profile:[profile])
+  if(u.pathname.endsWith('/artists'))return send([{display_name:'Фируз',slug:'firuz',published:true,description:''}])
+  if(u.pathname.endsWith('/artist_events'))return send([{artist_slug:'firuz',event_id:event.id}])
   if(u.pathname.endsWith('/events'))return send(isObject?event:[event])
   if(u.pathname.endsWith('/home_editorial'))return send(isObject?{intro:null,featured:null}:[])
   if(u.pathname.endsWith('/record_event_view'))return r.fulfill({status:204,headers})
@@ -35,6 +37,24 @@ async function makePage(width,auth=false){
 const fits=async(page,label)=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),label+' overflows')
 try{
  assert.ok((await stat('src/assets/editorial/hero-mobile.webp')).size < (await stat('src/assets/editorial/hero.webp')).size*.60,'mobile hero reduced by at least 40%')
+ {
+  const {page,errors}=await makePage(390)
+  await page.addInitScript(()=>localStorage.setItem('jetuna:favorites','["test-concert"]'))
+  await page.route('**/rest/v1/events?*',route=>route.fulfill({headers:{'access-control-allow-origin':'*'},json:[
+    event,{...event,id:'two',slug:'second',title:'Второй концерт',event_date:'2099-05-03'}
+  ]}))
+  await page.goto(host+'/catalog')
+  const toggle=page.getByRole('button',{name:/Сначала для меня/})
+  await toggle.waitFor({timeout:8000})
+  const first=page.locator('.editorial-event h3').first()
+  assert.equal(await first.innerText(),event.title)
+  await toggle.click()
+  assert.equal(await first.innerText(),'Второй концерт')
+  await toggle.click()
+  assert.equal(await first.innerText(),event.title)
+  assert.deepEqual(errors,[])
+  await page.close()
+ }
  for(const w of [320,390,430]){
   const {page,errors,writes,resources}=await makePage(w)
   await page.goto(host);await page.locator('.premium-featured-event').waitFor()
@@ -62,6 +82,14 @@ try{
   await fits(page,'calendar '+w)
   assert.equal(await dock.getByRole('link',{name:'Календарь'}).getAttribute('aria-current'),'page')
   await dock.getByRole('link',{name:'Афиша'}).click();await page.locator('.premium-featured-event').waitFor()
+  await page.getByLabel('Поиск по названию').fill('Firuz Москва')
+  await page.locator('.premium-featured-event').waitFor()
+  await page.getByRole('link',{name:'Москва',exact:true}).click()
+  await page.getByRole('heading',{name:'Афиша Москвы'}).waitFor()
+  assert.equal(await page.getByLabel('Поиск по названию').inputValue(),'Firuz Москва')
+  await fits(page,'city '+w)
+  await page.getByLabel('Поиск по названию').fill('Bahrom Qodir')
+  await page.locator('.premium-featured-event').waitFor()
   await page.getByLabel('Поиск по названию').fill('не найдено')
   await page.getByRole('heading',{name:'Нет подходящих событий'}).waitFor()
   await page.getByRole('button',{name:'Сбросить фильтры ×'}).click()
