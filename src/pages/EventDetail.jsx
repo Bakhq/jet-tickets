@@ -297,14 +297,14 @@ export default function EventDetail() {
       <Footer />
 
       {toast && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 bg-ink text-cream text-[13px] font-medium px-4 py-2.5 rounded-[10px] shadow-[0_12px_28px_rgba(11,10,13,0.28)] z-50">
+        <div className="jet-event-toast fixed bottom-6 left-1/2 -translate-x-1/2 bg-ink text-cream text-[13px] font-medium px-4 py-2.5 rounded-[10px] shadow-[0_12px_28px_rgba(11,10,13,0.28)] z-50">
           {toast}
         </div>
       )}
 
       {shareOpen && (
         <div
-          className="fixed inset-0 bg-ink/60 flex items-center justify-center z-50 px-5"
+          className="jet-share-overlay fixed inset-0 bg-ink/60 flex items-center justify-center z-50 px-5"
           onClick={() => setShareOpen(false)}
         >
           <div role="dialog" aria-modal="true" aria-label="Поделиться афишей" className="bg-white rounded-2xl p-6 max-w-[340px] w-full" onClick={(e) => e.stopPropagation()}>

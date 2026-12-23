@@ -490,3 +490,100 @@ body {
 .admin-price-row strong{color:#173d35;overflow-wrap:anywhere}.admin-price-row p{margin-top:5px}.admin-prices{scroll-margin-top:100px}
 .admin-price-row button{min-height:44px;white-space:nowrap}
 @media(max-width:650px){.admin-price-row{grid-template-columns:1fr;gap:10px}.admin-price-row button{width:100%}}
+
+/* V6.5 Mobile Premium — responsive navigation and workspaces.
+   Desktop routes and business logic remain unchanged. */
+.jet-mobile-dock{display:none}
+.jet-header-brand,.jet-header-account,.jet-header-icon{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px}
+.jet-header .premium-mobile-menu a{gap:10px;padding:8px 0;white-space:normal}
+.jet-header .premium-mobile-menu a[aria-current="page"]{color:#08786d}
+.jet-header .premium-menu-toggle[aria-expanded="true"] span:nth-child(1){transform:translateY(5.8px) rotate(45deg)}
+.jet-header .premium-menu-toggle[aria-expanded="true"] span:nth-child(2){opacity:0}
+.jet-header .premium-menu-toggle[aria-expanded="true"] span:nth-child(3){transform:translateY(-5.8px) rotate(-45deg)}
+@media(prefers-reduced-motion:no-preference){.jet-header .premium-menu-toggle span{transition:transform 140ms var(--premium-ease),opacity 140ms var(--premium-ease)}}
+@media(max-width:1279px){
+ .jet-header .premium-mobile-menu{max-height:calc(100dvh - 100px - env(safe-area-inset-top,0px));overflow:auto;overscroll-behavior:contain}
+}
+@media(max-width:760px){
+ :root{--discover-gutter:clamp(14px,4.2vw,24px);--jet-dock-height:calc(67px + env(safe-area-inset-bottom,0px))}
+ html:has(.jet-mobile-dock){scroll-padding-bottom:calc(var(--jet-dock-height) + 12px)}
+ #root:has(.jet-mobile-dock)>div{padding-bottom:var(--jet-dock-height)}
+ .jet-header{margin:0 auto;z-index:20;padding-top:env(safe-area-inset-top,0px)}
+ .jet-header .jet-header-inner{padding-inline:var(--discover-gutter);gap:10px;height:66px}
+ .jet-header .jet-header-actions{gap:8px;min-width:0}
+ .jet-header .jet-header-cta{display:none}
+ .jet-header .premium-menu-toggle{width:44px;height:44px}
+ .jet-header .jet-header-brand{min-width:0}
+ .jet-header .jet-header-brand .jet-wordmark-wrap{font-size:23px}
+ .jet-header .jet-header-account>span:last-child:not(:first-child){display:none}
+ .jet-header .premium-mobile-menu{padding:10px var(--discover-gutter) 14px;max-height:calc(100dvh - 82px - env(safe-area-inset-top,0px));box-shadow:0 16px 30px #0e2e2b20}
+ .jet-header .premium-mobile-menu a{min-height:46px;font-size:16px}
+ .jet-mobile-dock{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:fixed;inset:auto 0 0;z-index:10;background:#fcfbf9;border-top:1px solid #dedad0;box-shadow:0 -8px 32px #0e2e2b0d;min-height:var(--jet-dock-height);padding:5px max(5px,env(safe-area-inset-right,0px)) calc(5px + env(safe-area-inset-bottom,0px)) max(5px,env(safe-area-inset-left,0px));}
+ .jet-header .jet-mobile-dock a{min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#625f56;font-size:11px;line-height:1.15;font-weight:550;white-space:normal;text-align:center;border-radius:12px}
+ .jet-mobile-dock .dock-icon{display:grid;place-items:center;width:44px;height:30px;border-radius:12px}
+ .jet-header .jet-mobile-dock a[aria-current="page"]{color:#0e2e2b;font-weight:700}
+ .jet-mobile-dock a[aria-current="page"] .dock-icon{background:#d3eee7;color:#0e2e2b}
+ .jet-header .jet-mobile-dock a[aria-current="page"]::after{display:none}
+ .jet-header .jet-mobile-dock a:active .dock-icon{background:#e2eee8}
+ .jet-discovery .primary-action,.jet-discovery .secondary-action,.jet-discovery .rsvp-action,.jet-discovery .rsvp-secondary{min-height:44px;white-space:normal;max-width:100%;overflow-wrap:anywhere;justify-content:center}
+ .jet-discovery :is(input:not([type=checkbox]):not([type=radio]),select,textarea),.jet-account :is(input:not([type=checkbox]):not([type=radio]),select,textarea),.jet-organizer-shell :is(input:not([type=checkbox]):not([type=radio]),select,textarea){font-size:16px;min-width:0;max-width:100%}
+ .jet-discovery :is(input:not([type=checkbox]):not([type=radio]),select),.jet-account :is(input:not([type=checkbox]):not([type=radio]),select),.jet-organizer-shell :is(input:not([type=checkbox]):not([type=radio]),select){min-height:44px}
+ .premium-home .discovery-field,.premium-catalog .catalog-filters label{padding:8px 10px;overflow:hidden}
+ .premium-home .discovery-field input,.premium-home .discovery-field select,.premium-catalog .catalog-filters input,.premium-catalog .catalog-filters select{min-height:36px}
+ .premium-home .premium-hero{min-height:clamp(350px,105vw,420px)}
+ .premium-home .hero-copy h1{font-size:clamp(33px,8.5vw,47px);text-wrap:balance}
+ .premium-home .hero-desc{max-width:33ch}
+ .premium-home .section-heading .inline-action{min-height:44px;align-items:center}
+ .premium-footer a.premium-footer-link{min-height:44px}
+ .jet-organizer-shell{padding-bottom:env(safe-area-inset-bottom,0px)}
+ .jet-organizer-sidebar{padding-top:calc(16px + env(safe-area-inset-top,0px))}
+ .jet-organizer-shell .jet-organizer-nav,.jet-account .jet-account-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;overflow:visible}
+ .jet-organizer-nav a,.jet-account-nav button{min-height:48px;min-width:0;white-space:normal;overflow-wrap:anywhere}
+ .jet-account-nav button svg,.jet-organizer-nav a svg{flex-shrink:0}
+ .jet-account-nav button{border:1px solid #dedad0;text-align:left;background:#fcfbf9}
+ .jet-account-nav button[aria-current="page"]{border-color:#9ccec2;background:#dceee8;color:#0e2e2b}
+ .jet-organizer-content{padding-inline:var(--discover-gutter)}
+ .platform-admin,.culture-admin{width:100%;min-width:0}
+ .platform-admin .workspace-period{max-width:100%;width:100%}
+ .platform-admin .workspace-period button{min-height:44px;flex:1 1 120px}
+ .platform-admin .workspace-chart,.platform-admin .culture-form,.platform-admin .platform-review{padding:14px;min-width:0}
+ .platform-admin .workspace-filters{grid-template-columns:minmax(0,1fr)}
+ .platform-admin .culture-form label{min-width:0}
+ .platform-admin .culture-form button{justify-self:stretch}
+ .platform-admin .workspace-heading{min-width:0;overflow-wrap:anywhere}
+ .platform-admin .workspace-heading>.flex{width:100%}
+ .platform-admin .workspace-heading>.flex button{flex:1;min-height:44px}
+ .platform-admin .platform-metrics>div{min-width:0;overflow-wrap:anywhere}
+ .platform-admin .section-heading,.culture-admin .section-heading{flex-wrap:wrap}
+ .platform-admin .community-hero .primary-action{flex:1 1 140px}
+ .calendar-arrow{min-width:44px;min-height:44px}
+ .calendar-day{min-height:40px}
+ .jet-install-hero{border-radius:20px}
+}
+@media(max-width:360px){.jet-mobile-dock a{font-size:10px!important}.jet-header .jet-header-brand .jet-wordmark-wrap{font-size:21px}.jet-header .jet-header-actions{gap:4px}.platform-admin .culture-form,.platform-admin .workspace-chart{padding:12px}}
+@media(prefers-reduced-motion:reduce){.jet-header *,.jet-mobile-dock *{transition:none!important;animation:none!important}}
+.premium-hero>picture{display:contents}
+@media(max-width:760px){.premium-hero-image{object-position:center}}
+@media(max-width:760px){
+ .jet-auth input:not([type=checkbox]){font-size:16px;min-height:44px;min-width:0}
+ .jet-auth{padding-bottom:env(safe-area-inset-bottom,0px)}
+}
+
+@media(max-width:1279px){
+ body{padding-inline:env(safe-area-inset-left,0px) env(safe-area-inset-right,0px)}
+ .jet-header,.jet-simple-header{padding-top:env(safe-area-inset-top,0px)}
+ .jet-organizer-shell,.jet-account{padding-bottom:env(safe-area-inset-bottom,0px)}
+}
+@media(max-width:760px){
+ .jet-event-toast{bottom:calc(var(--jet-dock-height) + 10px);width:max-content;max-width:calc(100% - 32px);pointer-events:none}
+ .jet-share-overlay{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+ .jet-share-overlay>div{max-height:calc(100dvh - 32px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));overflow-y:auto;overscroll-behavior:contain}
+}
+
+@media(max-width:639px){
+ .jet-account .jet-ticket-actions{display:flex;flex-direction:column;align-items:flex-start;gap:12px;min-width:0}
+ .jet-ticket-actions>span{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+ .jet-account .jet-ticket-action-group{width:100%;min-width:0;flex-wrap:wrap;gap:8px;flex-shrink:1;overflow-wrap:anywhere}
+ .jet-ticket-action-group a,.jet-ticket-action-group button{flex:1 1 98px;min-height:44px;text-align:center;display:flex;align-items:center;justify-content:center;white-space:normal}
+ .jet-ticket-action-group>span{min-width:0;max-width:100%}
+}

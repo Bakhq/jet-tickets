@@ -135,7 +135,7 @@ export default function Auth() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="jet-auth min-h-screen flex flex-col">
       <SimpleHeader center action={{ label: '✕', to: '/' }} />
 
       <div className="flex items-center justify-center px-5 sm:px-6 py-8 sm:py-16 pb-12 sm:pb-24">
