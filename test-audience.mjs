@@ -43,7 +43,7 @@ try{
  await page.goto(host+'/account?section=notifications');await page.getByText('Пока нет уведомлений').waitFor()
  await guest.goto(host+'/events/audience-test?private=ignored');await guest.getByRole('heading',{name:event.title}).waitFor();await guest.getByRole('button',{name:'Поделиться',exact:true}).click();await guest.getByRole('button',{name:'Telegram'}).waitFor();await guest.getByRole('button',{name:'WhatsApp'}).waitFor();assert.equal(await guest.locator('link[rel=canonical]').getAttribute('href'),'https://jetona.ru/events/audience-test/')
  await guest.keyboard.press('Escape');await guest.getByRole('dialog').waitFor({state:'hidden'})
- await guest.goto(host+'/checkout');await guest.getByRole('heading',{name:'Оформление временно недоступно'}).waitFor();assert.equal(await guest.locator('meta[name=robots]').getAttribute('content'),'noindex,follow')
+ await guest.goto(host+'/checkout');await guest.getByRole('heading',{name:'Оформление временно недоступно'}).waitFor();assert.equal(await guest.locator('meta[name=robots]').getAttribute('content'),'noindex,nofollow')
  assert.equal(await page.evaluate(()=>document.body.scrollWidth<=innerWidth),true);assert.deepEqual(errors,[])
  console.log('PASS guest, artist follow/unfollow, notification revision/read, recommendations, share menu, canonical/noindex, checkout, mobile')
 }finally{await browser.close()}
