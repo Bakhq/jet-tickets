@@ -1,6 +1,10 @@
+import jsQR from 'jsqr'
+import {posterPrice} from "./src/lib/socialPoster.js"
+assert.equal(posterPrice({priceFrom:2000,tiers:[{},{}]}).replace(/\s/g,""),"от2000₽")
+assert.equal(posterPrice({freeRegistrationEnabled:true}),"Бесплатная регистрация")
 import {chromium} from 'playwright'
 import assert from 'node:assert/strict'
-import {stat} from 'node:fs/promises'
+import {stat,readFile} from 'node:fs/promises'
 const host=process.env.TEST_SITE_URL||'http://127.0.0.1:4200'
 const authHost='https://jetuna-test.invalid'
 const browser=await chromium.launch({...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{}),headless:true,args:['--no-sandbox']})
@@ -99,6 +103,25 @@ try{
   assert.ok(visible.includes('2000₽')&&!visible.includes('1500₽'))
   assert.ok(await page.getByText('Продажа билетов временно недоступна.',{exact:true}).isVisible())
   await page.getByRole('button',{name:'Поделиться'}).click()
+  if(w===320){
+    for(const [name,height] of [['Пост 4:5',1350],['Сторис 9:16',1920]]){
+      const pending=page.waitForEvent('download',{timeout:10000})
+      await page.getByRole('button',{name,exact:true}).click()
+      const file=await pending
+      const png=await readFile(await file.path())
+      assert.equal(png.readUInt32BE(16),1080)
+      assert.equal(png.readUInt32BE(20),height)
+      assert.ok(png.length>20000)
+      const pixels=await page.evaluate(async ({data,height})=>{
+        const blob=new Blob([Uint8Array.from(atob(data),c=>c.charCodeAt(0))])
+        const bitmap=await createImageBitmap(blob)
+        const ctx=new OffscreenCanvas(240,240).getContext('2d')
+        ctx.drawImage(bitmap,-780,-(height-(height===1920?230:60)-245))
+        return Array.from(ctx.getImageData(0,0,240,240).data)
+      },{data:png.toString('base64'),height})
+      assert.equal(jsQR(new Uint8ClampedArray(pixels),240,240)?.data,'https://jetona.ru/events/test-concert/')
+    }
+  }
   await page.getByRole('button',{name:'Скопировать ссылку'}).waitFor();await page.keyboard.press('Escape')
   await dock.getByRole('link',{name:'Избранное'}).click();await page.getByRole('heading',{name:'Избранное',exact:true}).waitFor()
   await page.getByRole('heading',{name:'Пока нет сохранённых событий'}).waitFor()
