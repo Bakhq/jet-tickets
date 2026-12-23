@@ -1,3 +1,4 @@
+import PosterDownload from "../components/PosterDownload.jsx"
 import { publicNotes } from '../lib/eventCopy.js'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
@@ -307,8 +308,8 @@ export default function EventDetail() {
           className="jet-share-overlay fixed inset-0 bg-ink/60 flex items-center justify-center z-50 px-5"
           onClick={() => setShareOpen(false)}
         >
-          <div role="dialog" aria-modal="true" aria-label="Поделиться афишей" className="bg-white rounded-2xl p-6 max-w-[340px] w-full" onClick={(e) => e.stopPropagation()}>
-            <div className="text-base font-semibold text-ink-2 mb-4 text-center">Поделиться как?</div>
+          <div role="dialog" aria-modal="true" aria-label="Поделиться афишей" className="bg-white rounded-2xl p-6 max-w-[340px] w-full max-h-[90dvh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+            <div className="text-base font-semibold text-ink-2 mb-4 text-center">Поделиться афишей</div>
             <div className="flex flex-col gap-2">
               {typeof navigator.share==='function'&&<button className="secondary-action" onClick={()=>{navigator.share({title:event.title,text:event.date,url:publicUrl}).catch(()=>{});setShareOpen(false)}}>Другие приложения</button>}
               {SHARE_TARGETS.map((target) => (
@@ -347,6 +348,7 @@ export default function EventDetail() {
                 Скопировать ссылку
               </button>
               <input aria-label="Ссылка на событие" className="w-full min-w-0 rounded-lg border p-3 text-sm" readOnly value={publicUrl} onFocus={e => e.target.select()} />
+              <PosterDownload key={event.id} event={event}/>
             </div>
             <button
               type="button"
