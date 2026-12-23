@@ -85,16 +85,24 @@ export async function renderPoster(event,story){
   ctx.restore()
   const when=photo+photoHeight+(story?100:75)
   line([event.date,event.time,event.ageRating].filter(Boolean).join('   ·   '),60,when,47,960,teal,600)
-  const words=event.title.trim().split(/\s+/)
-  font(76,650)
-  let first=words.shift()
-  while(words.length&&ctx.measureText(first+' '+words[0]).width<=960)first+=' '+words.shift()
-  line(first,60,when+100,76,960,cream,650)
-  if(words.length)line(words.join(' '),60,when+182,76,960,cream,650)
+  function twoLines(value,y,maxSize,minSize,width,color,weight){
+    for(let size=maxSize;size>=minSize;size-=2){
+      font(size,weight)
+      const words=value.trim().split(/\s+/)
+      let first=words.shift()
+      while(words.length&&ctx.measureText(first+' '+words[0]).width<=width)first+=' '+words.shift()
+      const rest=words.join(' ')
+      if(size>minSize&&[first,rest].some(t=>ctx.measureText(t).width>width))continue
+      line(first,60,y,size,width,color,weight)
+      if(rest)line(rest,60,y+size+6,size,width,color,weight)
+      break
+    }
+  }
+  twoLines(event.title,when+100,76,44,960,cream,650)
   ctx.fillStyle='#34423f'
   ctx.fillRect(60,bottom-270,960,2)
   line(event.city||'',60,bottom-185,48,680,cream,600)
-  line(event.address||event.venue||'',60,bottom-125,35,680,'#d0d5d4')
+  twoLines(event.address||event.venue||'',bottom-135,34,26,680,'#d0d5d4',500)
   line(posterPrice(event),60,bottom-30,47,680,teal,600)
   drawLink(ctx,'https://jetona.ru/events/'+encodeURIComponent(event.id)+'/',780,bottom-245)
   line('Об афише',828,bottom+30,30,190)

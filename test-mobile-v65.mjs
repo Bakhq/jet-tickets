@@ -103,10 +103,19 @@ try{
   assert.ok(visible.includes('2000₽')&&!visible.includes('1500₽'))
   assert.ok(await page.getByText('Продажа билетов временно недоступна.',{exact:true}).isVisible())
   await page.getByRole('button',{name:'Поделиться'}).click()
-  if(w===320){
+  if(w===320||w===390){
+    if(w===390)await page.getByLabel('Сначала показать афишу').check()
     for(const [name,height] of [['Пост 4:5',1350],['Сторис 9:16',1920]]){
+      const format=page.getByRole('button',{name,exact:true})
+      if(w===390){
+        await format.click()
+        await page.getByRole('link',{name:'Скачать PNG · 1080 × '+height}).waitFor()
+        const preview=page.getByRole('img',{name:/Предпросмотр афиши/})
+        assert.equal(await preview.evaluate(async img=>{await img.decode();return img.naturalHeight}),height)
+        await fits(page,'poster preview')
+      }
       const pending=page.waitForEvent('download',{timeout:10000})
-      await page.getByRole('button',{name,exact:true}).click()
+      await (w===390?page.getByRole('link',{name:/Скачать PNG/}):format).click()
       const file=await pending
       const png=await readFile(await file.path())
       assert.equal(png.readUInt32BE(16),1080)
