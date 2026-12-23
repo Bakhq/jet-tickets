@@ -10,6 +10,8 @@ try{
  const html=await readFile('dist/events/seo-test/index.html','utf8'),artist=await readFile('dist/artists/test-artist/index.html','utf8'),sitemap=await readFile('dist/sitemap.xml','utf8')
  assert.match(html,/Тест \$&amp; &lt;афиша&gt;/);assert.match(html,/https:\/\/jetona.ru\/images\/bakhrom-kodir-2027.webp/);assert.match(html,/2027-05-02T18:00:00\+03:00/);assert.match(html,/\\u003c\/script>/);assert.ok(!html.includes('"offers"'))
  assert.match(artist,/<title>Артист — Jetūna<\/title>/);assert.match(sitemap,/https:\/\/jetona.ru\/artists\/test-artist\//);assert.ok(!sitemap.includes('evil'))
+ const lite=await readFile('dist/lite/index.html','utf8')
+ assert.ok(lite.includes('Тест $&amp; &lt;афиша&gt;')&&!lite.includes('<script')&&!lite.includes('evil'))
  const schedule=JSON.parse(await readFile('dist/public-schedule.json','utf8'))
  assert.deepEqual(schedule.events.map(e=>e.slug),['seo-test'])
  assert.ok(schedule.events.every(e=>Object.keys(e).every(k=>['slug','title','city','venue','address','category','day','time','image'].includes(k))))

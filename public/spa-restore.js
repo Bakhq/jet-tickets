@@ -7,3 +7,11 @@
   if (target.origin !== l.origin) return
   window.history.replaceState(null, null, target.pathname + target.search + target.hash)
 })(window.location)
+
+// Keep auth callbacks and private routes untouched on older Apple devices.
+;(function (l) {
+  if (!/iPad; CPU OS 12_/.test(navigator.userAgent) || l.hash || l.search === '?full=1') return
+  if (/^\/(?:catalog(?:\/[^/]*)?|events\/[^/]+)?\/?$/.test(l.pathname)) {
+    l.replace('/lite/')
+  }
+})(window.location)
