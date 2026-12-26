@@ -1,3 +1,4 @@
+import Wallet from "../components/Wallet.jsx"
 import { ticketQrDataUrl } from '../lib/ticketQr.js'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
@@ -467,6 +468,7 @@ export default function Account() {
 
           {section === 'tickets' && (
             <>
+              <Wallet/>
               <div className="flex gap-5 sm:gap-7 border-b border-border mb-5 sm:mb-7">
                 <button
                   onClick={() => setTab('upcoming')}
@@ -490,7 +492,7 @@ export default function Account() {
                 <div className="text-sm text-muted py-8 text-center">Загружаем билеты…</div>
               ) : list.length === 0 ? (
                 <div className="text-sm text-muted py-8 text-center">
-                  {tab === 'upcoming' ? 'Пока нет предстоящих билетов.' : 'Пока нет прошедших билетов.'}
+                  {tab === 'upcoming' ? 'Предстоящих билетов для входа пока нет.' : 'Пока нет прошедших билетов.'}
                 </div>
               ) : (
                 <div className="flex flex-col gap-3.5 sm:gap-4">

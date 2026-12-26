@@ -21,7 +21,7 @@ export default function Auth() {
   const location = useLocation()
   const { signIn, signUp, signInWithGoogle, sendPasswordReset,resendConfirmation,session,loading } = useAuth()
 
-  const redirectTo = location.state?.from?.pathname ? location.state.from.pathname + (location.state.from.search || '') : '/account'
+  const redirectTo = location.state?.from?.pathname ? location.state.from.pathname + (location.state.from.search || '') + (location.state.from.hash?.startsWith('#claim=') ? location.state.from.hash : '') : '/account'
 
   useEffect(()=>{if(!loading&&session&&!session.user?.is_anonymous)navigate(redirectTo,{replace:true})},[loading,session,redirectTo,navigate])
 

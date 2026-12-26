@@ -40,6 +40,63 @@ async function makePage(width,auth=false){
 }
 const fits=async(page,label)=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),label+' overflows')
 try{
+ {
+  const {page,errors}=await makePage(390,true)
+  page.setDefaultTimeout(7500)
+  const token=event.ticket_tiers[0].id,code=event.id
+  let claimed=false,used=false
+  await page.route('**/rpc/demo_wallet*',async r=>{
+    const params=r.request().postDataJSON()
+    const item={id:user.id,mine:true,code,title:event.title,day:'02.05.2099',time:'18:00',venue:event.venue,tier:'Входной',recipient:'Лола',message:'С праздником!',status:'active'}
+    let data
+    switch(params.action){
+      case 'issue': assert.equal(params.recipient,item.recipient);data={invitation:token};break
+      case 'claim': assert.equal(params.token,token);claimed=true;data={status:'claimed'};break
+      case 'list': data=claimed?[item]:[];break
+      case 'events': data=[{id:event.id,title:event.title,day:item.day}];break
+      case 'scan': assert.equal(params.target,event.id);assert.equal(params.token,code);data={status:used?'already_checked_in':'ok'};used=true;break
+      default: throw Error('unexpected action')
+    }
+    await r.fulfill({json:data,headers:{'access-control-allow-origin':'*'}})
+  })
+  await page.goto(host+'/events/test-concert')
+  const click=name=>page.getByRole('button',{name,exact:true}).click()
+  await click('Подарить билет')
+  await page.getByLabel('Кому',{exact:true}).fill('Лола')
+  await page.getByLabel('Поздравление').fill('С праздником!')
+  await click('К тестовой оплате')
+  await page.getByRole('button',{name:/Оплатить в демо/}).click()
+  await click('Создать одноразовую ссылку')
+  const link=await page.getByLabel('Одноразовая ссылка').inputValue()
+  assert.equal(link,'https://jetona.ru/account/?section=tickets#claim='+token)
+  await page.goto(link.replace('https://jetona.ru',host))
+  await click('Принять в мои билеты')
+  await page.getByText('С праздником!').waitFor()
+  await fits(page,'wallet')
+  const qr=page.getByAltText('QR демобилета')
+  const pixels=await qr.evaluate(async img=>{
+    await img.decode()
+    const canvas=document.createElement('canvas')
+    canvas.width=canvas.height=300
+    const ctx=canvas.getContext('2d')
+    ctx.drawImage(img,0,0,300,300)
+    return Array.from(ctx.getImageData(0,0,300,300).data)
+  })
+  assert.equal(jsQR(new Uint8ClampedArray(pixels),300,300)?.data,code)
+  const [pdf]=await Promise.all([page.waitForEvent('download'),click('Скачать PDF')])
+  assert.equal((await readFile(await pdf.path())).subarray(0,4).toString(),'%PDF')
+  await page.goto(host+'/organizer/scan')
+  await page.getByLabel('Событие для проверки').selectOption(event.id)
+  for(const label of ['Тестовый проход отмечен','Билет уже использован']){
+    await page.getByPlaceholder('Код под QR демобилета').fill(code)
+    await click('Проверить')
+    await page.getByText(label,{exact:true}).waitFor()
+    await click('Сканировать следующий')
+  }
+  assert.deepEqual(errors,[])
+  await page.close()
+  console.log('PASS demo wallet, QR, PDF, check-in and duplicate')
+ }
  assert.ok((await stat('src/assets/editorial/hero-mobile.webp')).size < (await stat('src/assets/editorial/hero.webp')).size*.60,'mobile hero reduced by at least 40%')
  {
   const {page,errors}=await makePage(390)
