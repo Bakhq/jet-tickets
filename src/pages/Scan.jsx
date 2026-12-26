@@ -1,16 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import OrganizerShell from '../components/OrganizerShell.jsx'
-import { checkInTicket } from '../lib/api.js'
+import { wallet } from '../lib/demoWallet.js'
 import jsQR from 'jsqr'
 
-// A ticket's QR just encodes the order's own uuid (see Account.jsx
-// / Account.jsx) — nothing else to parse out of the scanned text.
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-// How each possible check_in_ticket() outcome is presented at the door.
+
 const RESULT_STYLES = {
   ok: {
-    title: 'Вход разрешён',
+    title: 'Тестовый проход отмечен',
     tone: 'text-teal-deep',
     bg: 'bg-teal/[0.12]',
     icon: '✓',
@@ -21,8 +19,8 @@ const RESULT_STYLES = {
     bg: 'bg-amber-bg',
     icon: '!',
   },
-  not_paid: {
-    title: 'Заказ не оплачен',
+  cancelled: {
+    title: 'Демобилет аннулирован',
     tone: 'text-danger',
     bg: 'bg-danger/10',
     icon: '✕',
@@ -106,7 +104,28 @@ function ResultCard({ result, onNext }) {
   )
 }
 
-export default function Scan() {
+export default function Scan(){
+  const [events,setEvents]=useState([])
+  const [target,select]=useState('')
+  const [notice,setNotice]=useState('Загрузка…')
+  useEffect(()=>{
+    wallet('events').then(rows=>{
+      setEvents(rows)
+      setNotice(rows.length?'':'Нет активных мероприятий')
+    }).catch(()=>setNotice('Не удалось загрузить события'))
+  },[])
+  return <OrganizerShell active="scan">
+    <h1 className="font-bold text-2xl">Сканер демобилетов</h1>
+    <p className="my-3">Только для тестирования. Настоящие билеты не проверяются.</p>
+    {notice||<select className="w-full bg-white rounded-xl p-3 mb-5" aria-label="Событие для проверки" value={target} onChange={e=>select(e.target.value)}>
+      <option value="">Выберите событие для запуска камеры</option>
+      {events.map(e=><option key={e.id} value={e.id}>{e.title} · {e.day}</option>)}
+    </select>}
+    {target&&<Reader key={target} target={target}/>}
+  </OrganizerShell>
+}
+
+function Reader({target}) {
   const videoRef = useRef(null)
   const canvasRef = useRef(document.createElement('canvas'))
   const rafRef = useRef(null)
@@ -120,17 +139,18 @@ export default function Scan() {
   const [manualError, setManualError] = useState(null)
 
   const runCheckIn = useCallback(async (orderId) => {
+    if(pausedRef.current)return
     pausedRef.current = true
     setChecking(true)
     try {
-      const data = await checkInTicket(orderId)
+      const data = await wallet('scan',{token:orderId,target})
       setResult(data)
     } catch {
       setResult({ status: 'error' })
     } finally {
       setChecking(false)
     }
-  }, [])
+  }, [target])
 
   const tick = useCallback(() => {
     const video = videoRef.current
@@ -156,6 +176,7 @@ export default function Scan() {
   }, [runCheckIn])
 
   useEffect(() => {
+    if(result)return
     let cancelled = false
     async function start() {
       try {
@@ -189,7 +210,7 @@ export default function Scan() {
       if (rafRef.current) cancelAnimationFrame(rafRef.current)
       streamRef.current?.getTracks().forEach((t) => t.stop())
     }
-  }, [tick])
+  }, [tick,result])
 
   const handleNext = () => {
     setResult(null)
@@ -202,7 +223,7 @@ export default function Scan() {
     e.preventDefault()
     const code = manualCode.trim()
     if (!UUID_RE.test(code)) {
-      setManualError('Похоже, это не похоже на код билета')
+      setManualError('Введите полный код демобилета')
       return
     }
     setManualError(null)
@@ -210,11 +231,11 @@ export default function Scan() {
   }
 
   return (
-    <OrganizerShell active="scan">
+    <>
       <div className="mb-6 sm:mb-8">
-        <div className="text-xl sm:text-[28px] font-bold tracking-tight text-ink-2 mb-1">Сканировать билеты</div>
+        <div className="text-xl sm:text-[28px] font-bold tracking-tight text-ink-2 mb-1">Проверка QR</div>
         <div className="text-[13px] sm:text-sm text-muted">
-          Наведите камеру на QR-код билета гостя — вход отмечается автоматически
+          Наведите камеру на QR-код билета гостя — тестовый проход отметится автоматически
         </div>
       </div>
 
@@ -248,7 +269,7 @@ export default function Scan() {
                 type="text"
                 value={manualCode}
                 onChange={(e) => setManualCode(e.target.value)}
-                placeholder="Номер заказа из ссылки билета"
+                placeholder="Код под QR демобилета"
                 className="flex-1 border border-border-2 rounded-[10px] px-3.5 py-2.5 text-[13.5px] sm:text-sm text-ink-2 placeholder:text-muted-light focus:outline-none focus:border-teal"
               />
               <button
@@ -263,6 +284,6 @@ export default function Scan() {
           </form>
         )}
       </div>
-    </OrganizerShell>
+    </>
   )
 }

@@ -139,7 +139,7 @@ export async function downloadTicketPdf(ticket) {
   doc.setTextColor(183, 178, 165)
   doc.setFont(fontFamily, 'normal')
   doc.setFontSize(9)
-  doc.text('ЭЛЕКТРОННЫЙ БИЛЕТ', margin, 56)
+  doc.text(ticket.demo?'ДЕМО · НЕ ДЛЯ ВХОДА':'ЭЛЕКТРОННЫЙ БИЛЕТ', margin, 56)
 
   let y = 72
 
@@ -195,8 +195,8 @@ export async function downloadTicketPdf(ticket) {
   }
 
   row('Билет', ticket.tierLine)
-  row('Номер заказа', ticket.orderNumber)
-  row('Покупатель', ticket.buyerName)
+  row(ticket.demo?'Демобилет':'Номер заказа', ticket.orderNumber)
+  row(ticket.demo?'Получатель':'Покупатель', ticket.buyerName)
   row('Оплачено', ticket.totalLabel)
   row('Статус', ticket.status || 'Оплачено')
 
@@ -227,7 +227,7 @@ export async function downloadTicketPdf(ticket) {
   doc.setFont(fontFamily, 'normal')
   doc.setFontSize(9.5)
   doc.setTextColor(114, 110, 99)
-  doc.text('Покажите этот QR-код на входе — его отсканирует организатор', W / 2, y, {
+  doc.text(ticket.demo?'Только для проверки сканера Jetūna. Не даёт права входа.':'Покажите этот QR-код на входе — его отсканирует организатор', W / 2, y, {
     align: 'center',
     maxWidth: contentW,
   })
