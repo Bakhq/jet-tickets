@@ -1,3 +1,4 @@
+import PassButtons from './PassButtons.jsx'
 import {useEffect,useState} from 'react'
 import {useLocation,useNavigate} from 'react-router-dom'
 import {useAuth} from '../context/AuthContext.jsx'
@@ -53,23 +54,26 @@ export function SaveGift({tier,recipient,message}){
 function Pass({item,onCancel}){
   const [error,setError]=useState('')
   const [confirm,setConfirm]=useState(false)
+  const seated=/^Ряд \d+ · место \d+$/.test(item.recipient)
   const date=[item.day,item.time].filter(Boolean).join(' · ')
   async function pdf(){
     try{
-      await downloadTicketPdf({demo:true,id:item.code,eventTitle:item.title.slice(0,90),dateLine:date,
+      await downloadTicketPdf({demo:true,seated,id:item.code,eventTitle:item.title.slice(0,90),dateLine:date,
         venue:item.venue.slice(0,48),tierLine:item.tier.slice(0,36),buyerName:item.recipient.slice(0,30),
         status:'Демо · не для входа',orderNumber:item.id.slice(0,8)})
     }catch{setError('Не удалось скачать PDF. Попробуйте ещё раз.')}
   }
-  return <article className="bg-[#102f2b] text-cream rounded-3xl p-5 grid gap-3 text-sm [overflow-wrap:anywhere]">
-    <div className="flex gap-2 text-teal font-semibold"><JetMark size={20}/>ДЕМО · НЕ ДЛЯ ВХОДА</div>
+  return <article className="bg-[#102f2b] text-cream rounded-3xl p-5 grid grid-cols-1 gap-3 text-sm [overflow-wrap:anywhere]">
+    <div className="flex gap-2 text-teal font-semibold"><JetMark size={20}/>Jetūna · ДЕМО · НЕ ДЛЯ ВХОДА</div>
     <h4 className="font-semibold text-xl">{item.title}</h4>
     <p>{date} · {item.venue}</p>
     <p>{item.tier} · {states[item.status]}</p>
-    <p>{item.mine?'Для вас':'Подарок от вас'} · {item.recipient}</p>
+    <div aria-hidden="true" className="overflow-hidden whitespace-nowrap tracking-[6px] text-teal">{"◇◆◇  ".repeat(18)}</div>
+    <p>{seated?'Место':item.mine?'Для вас':'Подарок от вас'} · {item.recipient}</p>
     <p className="whitespace-pre-wrap">{item.message}</p>
     {item.invitation&&<Invitation token={item.invitation}/>}
     {item.code&&<>
+      <PassButtons id={item.id}/>
       <img className="mx-auto w-48 max-w-full rounded-xl" src={ticketQrDataUrl(item.code)} alt="QR демобилета"/>
       <code className="text-center select-all">{item.code}</code>
       <button className={button} onClick={pdf}>Скачать PDF</button>
@@ -118,7 +122,7 @@ export default function Wallet(){
       <button className={button} disabled={busy} onClick={()=>update('claim',token)}>Принять в мои билеты</button>
     </div>}
     {notice&&<p role="status">{notice}</p>}
-    {items.length>0&&<div className="flex justify-between"><strong>Демоподарки</strong><button onClick={()=>refresh(v=>v+1)}>Обновить</button></div>}
+    {items.length>0&&<div className="flex justify-between"><strong>Тестовые билеты и подарки</strong><button onClick={()=>refresh(v=>v+1)}>Обновить</button></div>}
     {items.map(item=><Pass key={item.id} item={item} onCancel={id=>update('cancel',id)}/>)}
   </section>
 }

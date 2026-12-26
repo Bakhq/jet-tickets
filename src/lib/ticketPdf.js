@@ -144,7 +144,7 @@ export async function downloadTicketPdf(ticket) {
   let y = 72
 
   // Cover photo, or a flat gradient-colored band when the event has none.
-  const imgH = 150
+  const imgH = ticket.demo?78:150
   try {
     if (!ticket.coverImageUrl) throw new Error('no cover')
     const dataUrl = await fetchCroppedImageDataUrl(ticket.coverImageUrl, contentW, imgH)
@@ -154,6 +154,15 @@ export async function downloadTicketPdf(ticket) {
     const rgb = hexToRgb(c1)
     doc.setFillColor(rgb.r, rgb.g, rgb.b)
     doc.roundedRect(margin, y + 16, contentW, imgH, 10, 10, 'F')
+    if(ticket.demo){
+      const center=y+16+imgH/2
+      for(let x=margin+20;x<W-margin;x+=36){
+        for(const [r,color] of [[15,[20,207,190]],[10,[14,46,43]],[5,[245,240,229]]]){
+          doc.setFillColor(...color)
+          doc.lines([[r,r],[-r,r],[-r,-r],[r,-r]],x,center-r,[1,1],'F',true)
+        }
+      }
+    }
   }
   y += 16 + imgH + 24
 
@@ -196,7 +205,7 @@ export async function downloadTicketPdf(ticket) {
 
   row('Билет', ticket.tierLine)
   row(ticket.demo?'Демобилет':'Номер заказа', ticket.orderNumber)
-  row(ticket.demo?'Получатель':'Покупатель', ticket.buyerName)
+  row(ticket.seated?'Место':ticket.demo?'Получатель':'Покупатель', ticket.buyerName)
   row('Оплачено', ticket.totalLabel)
   row('Статус', ticket.status || 'Оплачено')
 

@@ -64,6 +64,7 @@ function shapeTier(row) {
     name: row.name,
     price: row.price,
     capacity: row.capacity,
+    perBuyer: row.per_buyer, archived: row.archived,
     sold: row.sold,
   }
 }

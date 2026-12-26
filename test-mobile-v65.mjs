@@ -41,6 +41,44 @@ async function makePage(width,auth=false){
 const fits=async(page,label)=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),label+' overflows')
 try{
  {
+  const {page,errors}=await makePage(320,true)
+  page.setDefaultTimeout(7500)
+  const target=event.ticket_tiers[0].id
+  let hold=null
+  await page.route('**/rpc/demo_cart*',async r=>{
+    const params=r.request().postDataJSON()
+    assert.equal(params.target,target)
+    if(params.action==='reserve'){
+      assert.deepEqual(params.selection,[1,2])
+      assert.equal(params.expected,2000)
+      assert.equal(params.coupon,'PAMIR10')
+      hold={id:event.id,tier:target,seats:[1,2],seconds:900,total:3600,promo:params.coupon}
+    }
+    if(params.action==='confirm')assert.equal(params.reservation,event.id)
+    const json=params.action==='confirm'?{status:'issued'}:{status:'ready',occupied:[3],price:2000,...hold}
+    await r.fulfill({json,headers:{'access-control-allow-origin':'*'}})
+  })
+  const press=name=>page.getByRole('button',{name,exact:true}).click()
+  await page.goto(host+'/events/test-concert')
+  await press('Выбрать места · демо')
+  const cart=page.getByRole('dialog',{name:'Тестовая корзина'})
+  await cart.locator('button[disabled][aria-label="Ряд 1 · место 3"]').waitFor()
+  await press('Ряд 1 · место 1')
+  await press('Ряд 1 · место 2')
+  await cart.getByPlaceholder('Введите промокод').fill('PAMIR10')
+  await cart.getByText(/3.600 ₽/).waitFor()
+  assert.ok(await cart.evaluate(d=>d.scrollWidth<=d.clientWidth))
+  await press('Зарезервировать на 15 минут')
+  await cart.getByRole('timer').waitFor()
+  await page.reload()
+  await press('Выбрать места · демо')
+  await press('Получить демобилеты')
+  await cart.getByText('Демобилеты сохранены').waitFor()
+  assert.deepEqual(errors,[])
+  await page.close()
+  console.log('PASS cart, occupied seat, promo, reservation restore and confirmation')
+ }
+ {
   const {page,errors}=await makePage(390,true)
   page.setDefaultTimeout(7500)
   const token=event.ticket_tiers[0].id,code=event.id
