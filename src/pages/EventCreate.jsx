@@ -1,3 +1,4 @@
+import OrganizerCapacity from '../components/OrganizerCapacity.jsx'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import OrganizerShell from '../components/OrganizerShell.jsx'
@@ -326,6 +327,13 @@ export default function EventCreate() {
         </div>
       )}
 
+      {isEdit && !freeRegistrationEnabled && tiers.some(t=>t.id&&Number(t.price)>0) && (
+        <section className="max-w-[820px] bg-white border border-border rounded-2xl p-5 sm:p-7 mb-6">
+          <h2 className="font-bold text-lg">Количество билетов по тарифам</h2>
+          <p className="text-sm text-muted">Сохраняется отдельно от афиши до первого заказа. Цена и статус публикации не меняются.</p>
+          {tiers.filter(t=>t.id&&Number(t.price)>0).map(t=><OrganizerCapacity key={t.id} tier={t}/>)}
+        </section>
+      )}
       <form
         onSubmit={(e) => {
           e.preventDefault()
@@ -487,7 +495,7 @@ export default function EventCreate() {
           <label className="flex items-start gap-3"><input type="checkbox" className="mt-1 accent-teal-deep" checked={freeRegistrationEnabled} onChange={e=>setFreeRegistrationEnabled(e.target.checked)}/><span><strong>Открыть бесплатную регистрацию</strong><span className="block text-sm text-muted mt-1">Только для событий с бесплатным участием. Запись означает намерение посетить событие, не является билетом и не гарантирует место. Продажи выключены.</span></span></label>
           <div className="mt-4"><Field label="Адрес (необязательно)" value={address} onChange={e=>setAddress(e.target.value)} placeholder="Улица, дом"/></div>
         </div>
-        {!freeRegistrationEnabled && <p className="text-sm text-muted mb-6">{isEdit && tiers.length > 0 ? "Существующие билетные тарифы сохранены. " : ""}Цену билета назначает администратор при модерации. Продажи пока отключены.</p>}
+        {!freeRegistrationEnabled && <p className="text-sm text-muted mb-6">{isEdit && tiers.length > 0 ? "Существующие билетные тарифы сохранены. " : ""}Цену билета назначает администратор при модерации. После создания тарифа вы сможете указать количество билетов в редакторе события. Продажи пока отключены.</p>}
 
         {/* ACTIONS */}
         <div className="flex flex-col-reverse sm:flex-row gap-3 sm:justify-end">
