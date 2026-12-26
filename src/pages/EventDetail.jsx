@@ -1,3 +1,4 @@
+import EventCountdown from '../components/EventCountdown.jsx'
 import BackupSchedule,{recoverCover} from '../components/BackupSchedule.jsx'
 import PosterDownload from "../components/PosterDownload.jsx"
 import { publicNotes } from '../lib/eventCopy.js'
@@ -174,6 +175,7 @@ export default function EventDetail() {
               <p><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/></svg><span>{event.date}{event.time ? ' · '+event.time : ''}</span></p>
               <p><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg><span>{[event.city, event.venue, event.address].filter(Boolean).join(' · ')}</span></p>
             </div>
+            <EventCountdown event={event}/>
             <div className="flex gap-2.5 sm:gap-3 shrink-0">
               <FavoriteButton key={event.dbId+':'+(user?.id||'guest')} event={event} onMessage={setToast}/>
               <button
