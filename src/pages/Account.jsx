@@ -1,4 +1,3 @@
-import Wallet from "../components/Wallet.jsx"
 import { ticketQrDataUrl } from '../lib/ticketQr.js'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
@@ -91,9 +90,7 @@ function RefundModal({ ticket, onClose, onSubmitted }) {
       >
         <div className="text-base font-semibold text-ink-2 mb-1.5">Запросить возврат</div>
         <div className="text-[13px] text-muted mb-4 leading-relaxed">
-          {ticket.eventTitle} · Заказ №{ticket.orderNumber}. Оплата пока принимается в тестовом режиме,
-          поэтому организатор рассматривает запрос и подтверждает возврат вручную — деньги не спишутся
-          и не вернутся автоматически в этот момент.
+          {ticket.eventTitle} · Заказ №{ticket.orderNumber}. По вопросам возврата обратитесь к организатору.
         </div>
         <label className="block mb-4">
           <span className="block text-[12.5px] font-semibold text-[#4A473F] mb-2">Причина (необязательно)</span>
@@ -468,7 +465,6 @@ export default function Account() {
 
           {section === 'tickets' && (
             <>
-              <Wallet/>
               <div className="flex gap-5 sm:gap-7 border-b border-border mb-5 sm:mb-7">
                 <button
                   onClick={() => setTab('upcoming')}
