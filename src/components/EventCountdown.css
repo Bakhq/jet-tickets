@@ -1,0 +1,8 @@
+.jet-countdown{width:100%;max-width:392px;margin:0 0 22px}
+.jet-countdown-title{display:flex;align-items:center;gap:9px;color:#f5f3ef;font-weight:550;font-size:16px;margin-bottom:10px}
+.jet-countdown-row{display:grid;grid-template-columns:1.28fr repeat(3,1fr);gap:clamp(4px,1vw,10px)}
+.jet-countdown-row>div{display:grid;gap:4px;text-align:center;padding:11px 0 9px;border-radius:12px;border:1px solid #ffffff20;background:#ffffff0b;font-size:clamp(11px,1.3vw,14px);color:#e0e8e3}
+.jet-countdown-row strong{font-size:clamp(22px,3vw,34px);line-height:1.1;letter-spacing:-.03em;font-weight:600;font-variant-numeric:tabular-nums;color:#55e6d7}
+.jet-countdown-row>div:first-child{background:#14cfbe;color:#0e2e2b}
+.jet-countdown-row>div:first-child strong{color:inherit}
+@media(max-width:380px){.jet-countdown-row strong{font-size:19px}}

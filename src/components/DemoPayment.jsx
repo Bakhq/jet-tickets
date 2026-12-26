@@ -1,11 +1,12 @@
+import {DemoGiftLink} from './DemoGiftLink.jsx'
 import {useState} from 'react'
 
 const primary='w-full rounded-xl bg-[#103934] text-white py-3 px-3 font-semibold'
 const secondary='w-full rounded-xl border border-border-2 py-3 px-3 font-medium'
 
 // Deliberately local. No payment API, order reference, persistent state or valid admission code.
-export default function DemoPayment({event,tier,recipient,message,back,close}){
-  const [step,setStep]=useState('checkout')
+export default function DemoPayment({event,tier,recipient,message,back,close,receiving=false}){
+  const [step,setStep]=useState(receiving?'received':'checkout')
   const gift=Boolean(recipient)
   const amount=Number(tier.price).toLocaleString('ru-RU')+' ₽'
   const paying=step==='checkout'||step==='declined'
@@ -16,7 +17,7 @@ export default function DemoPayment({event,tier,recipient,message,back,close}){
   }[step]
   return <div className="grid gap-4 [overflow-wrap:anywhere]">
     <div className="flex items-center justify-between gap-2">
-      <h3 id="gift-heading" role="status" className="text-xl font-semibold">{title}</h3>
+      <h3 id={receiving?'demo-heading':'gift-heading'} role="status" className="text-xl font-semibold">{title}</h3>
       <button type="button" className="size-11 shrink-0 text-2xl" aria-label="Закрыть демо" onClick={close}>×</button>
     </div>
     <div className="rounded-2xl bg-[#102f2b] text-cream p-5">
@@ -34,6 +35,7 @@ export default function DemoPayment({event,tier,recipient,message,back,close}){
       {step==='checkout'&&<button type="button" className={secondary} onClick={()=>setStep('declined')}>Имитировать отказ банка</button>}
       <button type="button" className={secondary} onClick={back}>Вернуться к выбору</button>
     </>}
+    {step==='paid'&&gift&&<DemoGiftLink event={event} tier={tier}/>}
     {step==='paid'&&<button type="button" className={primary} onClick={()=>setStep(gift?'received':'ticket')}>{gift?'Посмотреть как получатель':'Открыть демобилет'}</button>}
     {step==='received'&&<button type="button" className={primary} onClick={()=>setStep('ticket')}>Принять подарок в демо</button>}
     {step==='ticket'&&<button type="button" className={primary} onClick={()=>setStep('used')}>Имитировать проход</button>}
