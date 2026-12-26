@@ -16,7 +16,6 @@ const NAV_ITEMS = [
     ),
   },
   {key:'analytics',label:'Аналитика',to:'/organizer/analytics',icon:c=><span style={{color:c}} aria-hidden="true">▥</span>},
-  {key:'scan',label:'Сканер демобилетов',to:'/organizer/scan',icon:c=><span style={{color:c}} aria-hidden="true">▦</span>},
   {
     key: 'events',
     label: 'Создать афишу',

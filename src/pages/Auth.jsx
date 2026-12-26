@@ -21,7 +21,7 @@ export default function Auth() {
   const location = useLocation()
   const { signIn, signUp, signInWithGoogle, sendPasswordReset,resendConfirmation,session,loading } = useAuth()
 
-  const redirectTo = location.state?.from?.pathname ? location.state.from.pathname + (location.state.from.search || '') + (location.state.from.hash?.startsWith('#claim=') ? location.state.from.hash : '') : '/account'
+  const redirectTo = location.state?.from?.pathname ? location.state.from.pathname + (location.state.from.search || '') : '/account'
 
   useEffect(()=>{if(!loading&&session&&!session.user?.is_anonymous)navigate(redirectTo,{replace:true})},[loading,session,redirectTo,navigate])
 
@@ -289,7 +289,7 @@ export default function Auth() {
                       <button
                         key={s}
                         type="button"
-                        title={s === 'Google' ? 'Войти через Google' : 'Пока недоступно в демо-версии'}
+                        title={s === 'Google' ? 'Войти через Google' : 'Этот способ входа пока недоступен'}
                         onClick={() => handleSocialClick(s)}
                         className="flex-1 text-center border border-border-2 rounded-[10px] py-2.5 sm:py-[11px] text-[13px] font-semibold text-[#4A473F] hover:border-muted-light transition-colors"
                       >
