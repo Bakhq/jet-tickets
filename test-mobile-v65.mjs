@@ -41,6 +41,31 @@ async function makePage(width,auth=false){
 const fits=async(page,label)=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),label+' overflows')
 try{
  {
+  const {page,errors}=await makePage(390,true)
+  page.setDefaultTimeout(7500)
+  event.organizer_id=user.id
+  let saved=null
+  await page.route('**/rpc/organizer_capacity*',async r=>{
+    saved=r.request().postDataJSON()
+    await r.fulfill({json:'saved',headers:{'access-control-allow-origin':'*'}})
+  })
+  await page.goto(host+'/organizer/events/test-concert/edit')
+  const input=page.getByLabel('Количество билетов',{exact:true})
+  const save=page.getByRole('button',{name:'Сохранить количество'})
+  assert.equal(await input.inputValue(),'40')
+  await input.fill('0')
+  assert.ok(await save.isDisabled())
+  await input.fill('60')
+  await save.click()
+  await page.getByText('Количество билетов сохранено.').waitFor()
+  assert.deepEqual(saved,{tier_id_arg:event.ticket_tiers[0].id,previous_limit:40,new_limit:60})
+  await fits(page,'organizer capacity')
+  assert.deepEqual(errors,[])
+  delete event.organizer_id
+  await page.close()
+  console.log('PASS organizer capacity')
+ }
+ {
   const {page,resources,errors}=await makePage(390,true)
   await page.goto(host+'/events/test-concert/#demo-gift='+event.ticket_tiers[0].id)
   await page.getByRole('timer').waitFor()
