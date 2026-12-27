@@ -120,10 +120,11 @@ export async function listEvents({fromDate, signal} = {}) {
 }
 
 // Accepts either the public slug (e.g. "jazz-fest") or the real uuid.
-export async function getEvent(idOrSlug) {
+export async function getEvent(idOrSlug, {signal} = {}) {
   if (!idOrSlug) return null
   const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(idOrSlug)
   const query = supabase.from('events').select(EVENT_SELECT)
+  if (signal) query.abortSignal(signal)
   const { data, error } = isUuid
     ? await query.eq('id', idOrSlug).maybeSingle()
     : await query.eq('slug', idOrSlug).maybeSingle()

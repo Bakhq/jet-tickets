@@ -8,6 +8,7 @@ const event={slug:'sample',title:'Тестовая афиша',city:'Москв�
 async function test(path,width,stale) {
   const page=await browser.newPage({viewport:{width,height:760},serviceWorkers:'block',reducedMotion:'reduce'})
   page.setDefaultTimeout(16000)
+  const detail=path.startsWith('/events/')
   const errors=[],queries=[]
   page.on('pageerror',e=>errors.push(e.message))
   let resume
@@ -19,7 +20,7 @@ async function test(path,width,stale) {
     if(url.hostname!=='jetuna-test.invalid')return r.abort()
     const headers={'access-control-allow-origin':'*','access-control-allow-headers':'*'}
     if(r.request().method()==='OPTIONS')return r.fulfill({headers,status:204})
-    if(url.pathname==='/rest/v1/events'){
+    if(url.pathname==='/rest/v1/events' && (!detail || url.searchParams.has('slug'))){
       queries.push(url.searchParams)
       if(queries.length===1)await pause
       return r.fulfill({headers,json:[{...event,id:'10000000-0000-4000-8000-000000000003',event_date:event.day,
@@ -43,14 +44,32 @@ async function test(path,width,stale) {
     assert.equal(await backup.count(),0)
     assert.equal(queries.length,2)
     for(const q of queries){
+      if(detail){assert.equal(q.get('slug'),'eq.sample');continue}
       assert.equal(q.get('status'),'eq.active')
       assert.equal(q.get('event_date'),'gte.'+dateKey())
     }
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+    if(detail){
+      // A definitive empty response must supersede a fresh backup.
+      let finish
+      const waitForBackup=new Promise(resolve=>{finish=resolve})
+      await page.route('**/rest/v1/events?*',async r=>{
+        if(r.request().method()==='OPTIONS')return r.fallback()
+        await waitForBackup
+        return r.fulfill({headers:{'access-control-allow-origin':'*'},json:[]})
+      })
+      await page.reload()
+      try { await backup.getByText(event.title,{exact:true}).waitFor() }
+      finally { finish() }
+      await page.getByText('Событие не найдено',{exact:true}).waitFor()
+      assert.equal(await backup.count(),0)
+      assert.equal(await page.getByText(event.title,{exact:true}).count(),0)
+    }
     assert.deepEqual(errors,[])
     console.log('PASS slow schedule, expiry and retry',path,width)
   } finally {resume();await page.close()}
 }
 try {
   await Promise.all([test('/',320,false),test('/catalog',390,false),test('/',1440,true)])
+  await Promise.all([test('/calendar',320,false),test('/events/sample',390,false)])
 } finally {await browser.close()}
