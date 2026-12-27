@@ -12,7 +12,7 @@ export default function OutreachDrafts({events}){
  return <details className="bg-white border border-border rounded-2xl p-5 mb-6">
   <summary className="font-bold cursor-pointer">{t('Промокоды и приглашённые гости')}</summary>
   <button type="button" className="secondary-action mt-3" aria-label={lang==='ru'?'Переключить на тоҷикӣ':'Переключить на русский'} onClick={switchLanguage}>{lang==='ru'?'TJ':'RU'}</button>
-  <p className="text-sm text-muted my-3">{t('Промокоды пока не действуют. Приглашения не резервируют места. Передайте QR гостю лично.')}</p>
+  <p className="text-sm text-muted my-3">{lang==='tg'?'Рамзро пас аз сабт фаъол кунед. Тахфиф ба тамоми банд татбиқ мешавад. Даъват ҷойро банд намекунад. QR-ро шахсан диҳед.':'После сохранения включите код. Скидка действует на всю бронь по заданным условиям. Отключение не меняет уже оформленные брони. Приглашения не резервируют места. Передайте QR гостю лично.'}</p>
   <label className="block">{t('Выберите событие')}
    <select className="w-full border rounded-xl p-3" value={selected?id:''} onChange={e=>select(e.target.value)}>
     <option value="">{t('Выбрать…')}</option>
@@ -24,14 +24,14 @@ export default function OutreachDrafts({events}){
 }
 
 function DraftList({id,event}){
- const {t}=useLanguage()
+ const {t,lang}=useLanguage()
  const active=['active','low'].includes(event.status)
  const refresh=()=>reload(n=>n+1)
  const [rows,setRows]=useState(null),[notice,report]=useState(''),[busy,lock]=useState(false)
  const [guest,toggle]=useState(false),[search,filter]=useState(''),[retry,reload]=useState(0)
  useEffect(()=>{
    let active=true
-   supabase.from(table).select('id,label,kind,amount,admitted_at').eq('event_id',id).order('created_at',{ascending:false}).limit(501)
+   supabase.from(table).select('id,label,kind,amount,admitted_at,promo_active').eq('event_id',id).order('created_at',{ascending:false}).limit(501)
     .then(({data,error})=>{if(active)setRows(error?false:data)})
    return ()=>{active=false}
  },[id,retry])
@@ -50,10 +50,22 @@ function DraftList({id,event}){
    if(!guest&&(!Number.isInteger(amount)||amount<1||amount>(kind==='percent'?100:1000000)))return report('Укажите целую скидку от 1 до 100 % или до 1 000 000 ₽.')
    lock(true)
    try{
-    const {data,error}=await supabase.from(table).insert({event_id:id,label,kind,amount}).select('id,label,kind,amount,admitted_at').single()
+    const {data,error}=await supabase.from(table).insert({event_id:id,label,kind,amount}).select('id,label,kind,amount,admitted_at,promo_active').single()
     if(error)throw error
     setRows([data,...rows]);form.reset();report('Запись сохранена.')
    }catch(err){report(err.code==='23505'?'Такой промокод уже есть.':'Не удалось сохранить. Обновите список перед повтором.')}
+   finally{lock(false)}
+ }
+ async function activate(row){
+   if(busy)return
+   lock(true)
+   try{
+    const enabled=!row.promo_active
+    const {data,error}=await supabase.rpc('set_promo',{code_id:row.id,enabled})
+    if(error||data!==true)throw Error()
+    setRows(old=>old.map(r=>r.id===row.id?{...r,promo_active:enabled}:r))
+    report('')
+   }catch{report(lang==='tg'?'Тағйир додани ҳолат муяссар нашуд.':'Не удалось изменить статус кода.')}
    finally{lock(false)}
  }
  async function remove(row){
@@ -85,8 +97,58 @@ function DraftList({id,event}){
   {list.filter(r=>r.label.toLowerCase().includes(search.trim().toLowerCase())).map(r=>
    <div key={r.id} className="flex flex-wrap justify-between items-center gap-2 border-b py-3">
     <span className="break-all">{r.label}{!guest&&' · '+r.amount+(r.kind==='percent'?' %':' ₽')}</span>
+    {!guest&&<button disabled={busy} className="secondary-action" onClick={()=>activate(r)}>
+     {r.promo_active?(lang==='tg'?'Ғайрифаъол кардан':'Отключить код'):(lang==='tg'?'Фаъол кардан':'Включить код')}
+    </button>}
+    {!guest&&<PromoSettings row={r} update={values=>setRows(old=>old.map(item=>item.id===r.id?{...item,...values}:item))}/>}
     {guest&&active&&!r.admitted_at&&<GuestPass event={event} row={r} onUsed={refresh}/>}
     {r.admitted_at?<strong>{t('Вход отмечен')}</strong>:<button disabled={busy} className="text-danger"  onClick={()=>remove(r)}>{t('Удалить')}</button>}
    </div>)}
+ </div>
+}
+
+function PromoSettings({row,update}){
+ const {lang}=useLanguage()
+ const t=(ru,tj)=>lang==='tg'?tj:ru
+ const [open,show]=useState(false),[busy,lock]=useState(false),[notice,report]=useState('')
+ const moscow=value=>value?new Date(Date.parse(value)+10800000).toISOString().slice(0,16):''
+ async function request(settings=null){
+  if(busy)return
+  lock(true);report('')
+  try{
+   const {data,error}=await supabase.rpc('promo_settings',{code_id:row.id,settings})
+   if(error||!data)throw Error()
+   update(data);show(true)
+   if(settings)report(t('Условия сохранены.','Шартҳо сабт шуданд.'))
+  }catch{report(t('Проверьте условия и повторите попытку.','Шартҳоро санҷед ва дубора кӯшиш кунед.'))}
+  finally{lock(false)}
+ }
+ function save(e){
+  e.preventDefault()
+  const values=Object.fromEntries(new FormData(e.currentTarget))
+  for(const key of ['promo_from','promo_until'])values[key]=values[key]?values[key]+':00+03:00':null
+  for(const key of ['amount','buyer_limit','promo_limit'])values[key]=Number(values[key])||null
+  if(values.promo_from&&values.promo_until&&values.promo_from>=values.promo_until)
+   return report(t('Окончание должно быть позже начала.','Анҷом бояд баъд аз оғоз бошад.'))
+  return request(values)
+ }
+ return <div className="w-full min-w-0">
+  <button className="underline" disabled={busy} onClick={()=>open?show(false):request()}>
+   {open?t('Свернуть','Пӯшидан'):t('Условия и статистика','Шартҳо ва омор')}
+  </button>
+  {open&&<form className="culture-form my-3" onSubmit={save}>
+   <fieldset disabled={busy} className="grid gap-3 min-w-0 sm:grid-cols-2">
+    <p className="sm:col-span-2">{t('Активные брони','Бандҳои фаъол')} — {row.held} · {t('Подтверждённые заказы','Фармоишҳои тасдиқшуда')} — {row.used} · {t('Сумма скидок','Маблағи тахфифҳо')} — {row.saved} ₽</p>
+    <label>{t('Скидка','Тахфиф')}<input name="amount" required type="number" min="1" max="1000000" defaultValue={row.amount}/></label>
+    <label>{t('Единица','Воҳид')}<select name="kind" defaultValue={row.kind}><option value="percent">%</option><option value="rub">₽</option></select></label>
+    <label>{t('Начало (МСК)','Оғоз (Москва)')}<input type="datetime-local" name="promo_from" defaultValue={moscow(row.promo_from)}/></label>
+    <label>{t('Окончание (МСК)','Анҷом (Москва)')}<input type="datetime-local" name="promo_until" defaultValue={moscow(row.promo_until)}/></label>
+    <label>{t('Общий лимит','Ҳадди умумӣ')}<input name="promo_limit" type="number" min="1" max="1000000" defaultValue={row.promo_limit??''}/></label>
+    <label>{t('На покупателя','Барои як харидор')}<input name="buyer_limit" type="number" min="1" max="1000000" defaultValue={row.buyer_limit??''}/></label>
+    <p className="sm:col-span-2 text-sm">{t('Пустое поле означает отсутствие ограничения. Каждая активная бронь временно занимает одно применение. Изменения действуют для новых применений.','Майдони холӣ маънои набудани маҳдудиятро дорад. Ҳар банд як истифодаро муваққатан мегирад. Тағйирот барои истифодаи наванд.')}</p>
+    <button className="primary-action">{t('Сохранить условия','Сабти шартҳо')}</button>
+   </fieldset>
+  </form>}
+  <p role="status">{notice}</p>
  </div>
 }

@@ -33,6 +33,8 @@ function Booking({event,tj}){
   }
   try{
    let result=await request(op,args)
+   if(result.state==='slow_down'){report('slow');return}
+   if(result.state==='invalid_code'){report('invalid');return}
    if(result.state==='unavailable'){
     report('conflict')
     result=await request('status',{})
@@ -58,6 +60,8 @@ function Booking({event,tj}){
   return ()=>clearInterval(timer)
  },[data,run])
  const messages={
+  slow:t('Слишком много попыток. Повторите через минуту.','Кӯшишҳо зиёданд. Пас аз як дақиқа такрор кунед.'),
+  invalid:t('Промокод недействителен.','Рамзи тахфиф эътибор надорад.'),
   conflict:t('Места недоступны или превышен лимит. Выберите заново.','Ҷой дастрас нест ё маҳдудият гузашт. Дубора интихоб кунед.'),
   cancelled:t('Бронь отменена.','Банд бекор шуд.'),
   error:t('Не удалось проверить бронь. Обновите статус перед повтором.','Санҷиши банд имконнопазир шуд. Ҳолатро нав кунед.')
@@ -79,7 +83,17 @@ function Booking({event,tj}){
     {event.tiers.find(r=>r.id===unit.tier)?.name}
     {unit.row&&' · '+t('Ряд','Қатор')+' '+unit.row+' · '+t('место','ҷой')+' '+unit.pos} · {money(unit.price)}
    </li>)}</ul>
-   <strong>{t('Итого','Ҳамагӣ')} · {money(data.units.reduce((sum,u)=>sum+u.price,0))}</strong>
+   {data.promo?<p className="break-all">{data.promo} · −{money(data.discount)}
+    <button className="underline ml-2" disabled={busy} onClick={()=>run('promo',{id:data.id,code:''})}>{t('Убрать скидку','Хориҷ кардани тахфиф')}</button>
+   </p>:<form className="flex flex-wrap gap-2 my-3" onSubmit={e=>{
+    e.preventDefault()
+    const code=new FormData(e.currentTarget).get('code').trim()
+    if(code)run('promo',{id:data.id,code})
+   }}>
+    <input required maxLength={30} name="code" className="min-w-0 border rounded-xl p-2" aria-label={t('Промокод','Рамзи тахфиф')} placeholder={t('Промокод','Рамзи тахфиф')}/>
+    <button disabled={busy} className="secondary-action">{t('Применить','Татбиқ кардан')}</button>
+   </form>}
+   <strong>{t('Итого','Ҳамагӣ')} · {money(data.units.reduce((sum,u)=>sum+u.price,0)-(data.discount||0))}</strong>
    <button className="block text-danger underline mt-3" disabled={busy} onClick={()=>run('cancel',{id:data.id})}>{t('Отменить бронь','Бекор кардани банд')}</button>
   </>}
   <button className="underline text-sm mt-4" disabled={busy} onClick={()=>run()}>{busy?t('Проверяем…','Санҷиш…'):t('Обновить статус','Нав кардани ҳолат')}</button>
