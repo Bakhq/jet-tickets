@@ -71,7 +71,7 @@ function shapeTier(row) {
 
 function shapeEvent(row) {
   const tiers = [...(row.ticket_tiers || [])]
-    .sort((a, b) => a.sort_order - b.sort_order)
+    .sort((a, b) => (a.sort_order||0)-(b.sort_order||0)||String(a.id).localeCompare(String(b.id)))
     .map(shapeTier)
   const totalCapacity = tiers.reduce((s, t) => s + (t.capacity || 0), 0)
   const totalSold = tiers.reduce((s, t) => s + (t.sold || 0), 0)
@@ -97,6 +97,7 @@ function shapeEvent(row) {
     gradient: [row.gradient_from, row.gradient_to],
     coverImageUrl: row.cover_image_url || null,
     status: row.status,
+    holdsEnabled: row.holds_enabled===true,
     layout: {columns:row.seat_columns||0,aisle:!!row.seat_aisle},
     tierPlan: row.tier_plan || [],
     moderationNote: row.moderation_note || '',
@@ -334,7 +335,7 @@ export async function createEvent({
   publish,
   slug,
   coverImageUrl,
-  layout, tierPlan = [],
+  layout, holdsEnabled=false, tierPlan = [],
   freeRegistrationEnabled = false,
 }) {
   // Callers that already uploaded a cover image need the slug up front (it's
@@ -363,6 +364,7 @@ export async function createEvent({
       status: 'draft',
       free_registration_enabled: freeRegistrationEnabled,
       tier_plan: tierPlan,
+      holds_enabled: holdsEnabled,
       seat_columns: layout?.columns||0, seat_aisle: !!layout?.aisle,
     })
     .select()
@@ -409,7 +411,7 @@ export async function updateEventStatus(eventId, status) {
 // permissions error on a project created before event editing existed.
 export async function updateEvent(
   eventId,
-  { title, category, ageRating, description, eventDate, eventTime, city, venue, address, publish, coverImageUrl, tiers, removedTierIds, freeRegistrationEnabled, layout, tierPlan }
+  { title, category, ageRating, description, eventDate, eventTime, city, venue, address, publish, coverImageUrl, tiers, removedTierIds, freeRegistrationEnabled, layout, holdsEnabled, tierPlan }
 ) {
   const patch = {
     title,
@@ -423,6 +425,7 @@ export async function updateEvent(
     address: address || null,
     status: 'draft',
   }
+  if (holdsEnabled!==undefined) patch.holds_enabled=holdsEnabled
   if (layout) Object.assign(patch,{seat_columns:layout.columns,seat_aisle:layout.aisle})
   if (tierPlan !== undefined) patch.tier_plan = tierPlan
   if (freeRegistrationEnabled !== undefined) patch.free_registration_enabled = freeRegistrationEnabled

@@ -1,3 +1,4 @@
+import {useLanguage} from '../lib/language.js'
 import {SeatEditor} from '../components/SeatMap.jsx'
 import TierPlan,{checkPlan} from '../components/TierPlan.jsx'
 import OrganizerCapacity from '../components/OrganizerCapacity.jsx'
@@ -90,6 +91,8 @@ export default function EventCreate() {
   const isEdit = Boolean(eventId)
 
   const [plan,setPlan] = useState([])
+  const {lang}=useLanguage()
+  const [allowHolds,setAllowHolds]=useState(false)
   const [layout,setLayout]=useState({columns:0,aisle:false})
   const [tiers, setTiers] = useState([])
   const [freeRegistrationEnabled, setFreeRegistrationEnabled] = useState(false)
@@ -166,6 +169,7 @@ export default function EventCreate() {
           setCoverPreview(ev.coverImageUrl)
           setCoverIsRemote(true)
         }
+        setAllowHolds(ev.holdsEnabled)
         setLayout(ev.layout)
         setPlan(ev.tierPlan)
         setTiers(
@@ -290,6 +294,7 @@ export default function EventCreate() {
           venue: formVenue,
           address: address.trim() || null,
           freeRegistrationEnabled, tierPlan,
+          holdsEnabled: allowHolds&&!freeRegistrationEnabled&&!!(tiers.length||tierPlan.length),
           layout: freeRegistrationEnabled||(!tiers.length&&!tierPlan.length)?{columns:0,aisle:false}:layout,
           publish,
           coverImageUrl,
@@ -309,6 +314,7 @@ export default function EventCreate() {
           venue: formVenue,
           address: address.trim() || null,
           freeRegistrationEnabled, tierPlan,
+          holdsEnabled: allowHolds&&!freeRegistrationEnabled&&!!(tiers.length||tierPlan.length),
           layout: freeRegistrationEnabled||(!tiers.length&&!tierPlan.length)?{columns:0,aisle:false}:layout,
           tiers: [],
           publish,
@@ -541,6 +547,11 @@ export default function EventCreate() {
           ? <p className="text-sm text-muted mb-6">Действующие тарифы сохранены. Для изменения цены обратитесь к администратору.</p>
           : <TierPlan rows={plan} onChange={rows=>{changed();setPlan(rows)}}/>)}
 
+        {!freeRegistrationEnabled&&(tiers.length>0||plan.length>0)&&<label className="block p-4 bg-white rounded-xl mb-4">
+          <input type="checkbox" checked={allowHolds} onChange={e=>setAllowHolds(e.target.checked)}/>{' '}
+          {lang==='tg'?'Банд кардани ҷойҳо то 10 дақиқа бе пардохт':'Разрешить бронь до 10 минут без оплаты'}
+          <small className="block mt-2">{lang==='tg'?'Тағйири тариф ё аз нашр гирифтани эълон бандҳоро бекор мекунад.':'Изменение тарифов или снятие афиши с публикации отменит активные брони.'}</small>
+        </label>}
         {!freeRegistrationEnabled&&(tiers.length>0||plan.length>0)&&<SeatEditor layout={layout} setLayout={setLayout}
           tiers={tiers.length?tiers.map(r=>({...r,capacity:r.qty})):plan}/>}
         <button type="button" className="secondary-action mb-4" aria-expanded={!!preview}

@@ -1,4 +1,4 @@
-import SeatMap from '../components/SeatMap.jsx'
+import TicketHold from '../components/TicketHold.jsx'
 import { useLanguage, eventDate } from '../lib/language.js'
 import EventCountdown from '../components/EventCountdown.jsx'
 import BackupSchedule,{recoverCover} from '../components/BackupSchedule.jsx'
@@ -209,7 +209,7 @@ export default function EventDetail() {
       <div className="premium-detail-content max-w-[1440px] mx-auto w-full px-5 sm:px-12 py-8 sm:py-14 grid lg:grid-cols-[1.6fr_1fr] gap-8 sm:gap-12 items-start">
         {/* LEFT */}
         <div className="order-2 lg:order-1 min-w-0">
-          {!event.freeRegistrationEnabled&&<SeatMap key={event.dbId} layout={event.layout} tiers={event.tiers}/>}
+          {!event.freeRegistrationEnabled&&<TicketHold key={event.dbId+user?.id} event={event} user={user}/>}
           <div className="text-lg sm:text-[22px] font-bold text-ink-2 mb-3 sm:mb-4">{t('О событии')}</div>
           <p className="text-sm sm:text-[15px] leading-[1.7] text-[#4A473F] mb-7 sm:mb-8">
             {event.description || t('Организатор пока не добавил описание.')}

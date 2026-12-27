@@ -27,15 +27,15 @@ export function SeatEditor({layout,setLayout,tiers}){
  </section>
 }
 
-export default function SeatMap({tiers=[],layout,preview=false}){
+export default function SeatMap({tiers=[],layout,preview=false,booking}){
  const {lang}=useLanguage()
  if(!layout?.columns)return null
  const groups=tiers.filter(r=>!r.archived&&Number.isInteger(+r.price)&&+r.price>0&&+r.price<=1000000&&Number.isInteger(+r.capacity)&&+r.capacity>0&&+r.capacity<=1000000)
  if(!groups.length)return preview?<p role="status">{lang==='tg'?'Нарх ва шумораи ҷойҳоро ворид кунед.':'Укажите цену и количество мест в тарифе.'}</p>:null
- return <Seats key={JSON.stringify([layout,groups])} groups={groups} layout={layout} tj={lang==='tg'}/>
+ return <Seats key={JSON.stringify([layout,groups])} booking={booking} groups={groups} layout={layout} tj={lang==='tg'}/>
 }
 
-function Seats({groups,layout,tj}){
+function Seats({groups,layout,tj,booking}){
  const t=(ru,tg)=>tj?tg:ru
  const [chosen,select]=useState([])
  const [page,go]=useState(0)
@@ -52,7 +52,7 @@ function Seats({groups,layout,tj}){
  const toggle=seat=>select(old=>old.some(s=>s.id===seat.id)?old.filter(s=>s.id!==seat.id):[...old,seat])
  return <section className="my-5 min-w-0 max-w-full rounded-2xl border border-border bg-white p-3 sm:p-5" aria-label={t('Схема зала','Нақшаи толор')}>
   <h3 className="font-bold text-lg">{t('Схема зала','Нақшаи толор')}</h3>
-  <p className="text-sm text-muted-2 my-2">{t('Выберите места для расчёта. Это предварительный просмотр без бронирования. Свободные места не отображаются.','Барои ҳисоб ҷойҳоро интихоб кунед. Ин танҳо пешнамоиш аст. Ҷойҳо банд намешаванд ва мавҷудияти онҳо нишон дода намешавад.')}</p>
+  <p className="text-sm text-muted-2 my-2">{booking?t('Выберите до 10 мест. Серые места недоступны. Бронь действует до 10 минут.','То 10 ҷой интихоб кунед. Ҷойҳои хокистарӣ дастрас нестанд. Муҳлати банд то 10 дақиқа аст.'):t('Выберите места для расчёта. Это предварительный просмотр без бронирования. Свободные места не отображаются.','Барои ҳисоб ҷойҳоро интихоб кунед. Ин танҳо пешнамоиш аст. Ҷойҳо банд намешаванд ва мавҷудияти онҳо нишон дода намешавад.')}</p>
   <ul className="grid gap-1 my-4 text-sm">
    {sectors.map(g=><li key={g.first} className="flex flex-wrap items-center gap-2">
     <span className="rounded-full w-3 h-3" style={{backgroundColor:g.color}}/>
@@ -71,10 +71,12 @@ function Seats({groups,layout,tj}){
        const id=row+'-'+(i+1),label=name(row,i+1)
        const pressed=chosen.some(s=>s.id===id)
        const price=Number(g.price)
-       return <button type="button" key={id} aria-pressed={pressed} aria-label={label+' · '+g.name+' · '+money(price)}
-        style={{backgroundColor:pressed?'#70edcc':g.color,color:pressed?'#102f2b':'white',marginLeft:layout.aisle&&i===Math.ceil(columns/2)?20:0}}
+       const limit=booking?.inventory.find(r=>r.tier===g.id)
+       const blocked=booking&&!pressed&&(!limit||limit.taken.includes(id)||chosen.length>=10||chosen.filter(s=>s.tier===g.id).length>=limit.remaining)
+       return <button type="button" key={id} disabled={booking?.busy||blocked} aria-pressed={pressed} aria-label={label+' · '+g.name+' · '+money(price)}
+        style={{backgroundColor:blocked?'#c5c8ca':pressed?'#70edcc':g.color,color:blocked?'#404449':pressed?'#102f2b':'white',marginLeft:layout.aisle&&i===Math.ceil(columns/2)?20:0}}
         className="h-10 w-10 rounded-t-xl rounded-b-md text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-1"
-        onClick={()=>toggle({id,row,pos:i+1,price})}>{pressed?'✓':i+1}</button>
+        onClick={()=>toggle({id,row,pos:i+1,price,tier:g.id})}>{pressed?'✓':i+1}</button>
       })}
      </div>
     })}
@@ -92,5 +94,7 @@ function Seats({groups,layout,tj}){
    <strong role="status">{t('Выбрано','Интихоб шуд')} · {chosen.length} · {money(chosen.reduce((sum,s)=>sum+s.price,0))}</strong>
    {!!chosen.length&&<button type="button" className="underline" onClick={()=>select([])}>{t('Очистить','Тоза кардан')}</button>}
   </div>
+  {booking&&<button type="button" className="primary-action mt-4 disabled:opacity-50" disabled={booking.busy||!chosen.length}
+   onClick={()=>booking.hold(chosen.map(({row,pos,price,tier})=>({row,pos,price,tier})))}>{t('Забронировать','Банд кардан')}</button>}
  </section>
 }
