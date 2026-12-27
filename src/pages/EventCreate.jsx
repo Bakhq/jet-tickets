@@ -1,3 +1,4 @@
+import TierPlan,{checkPlan} from '../components/TierPlan.jsx'
 import OrganizerCapacity from '../components/OrganizerCapacity.jsx'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
@@ -87,6 +88,7 @@ export default function EventCreate() {
   const { id: eventId } = useParams()
   const isEdit = Boolean(eventId)
 
+  const [plan,setPlan] = useState([])
   const [tiers, setTiers] = useState([])
   const [freeRegistrationEnabled, setFreeRegistrationEnabled] = useState(false)
   const [address, setAddress] = useState('')
@@ -162,6 +164,7 @@ export default function EventCreate() {
           setCoverPreview(ev.coverImageUrl)
           setCoverIsRemote(true)
         }
+        setPlan(ev.tierPlan)
         setTiers(
           ev.tiers.length
             ? ev.tiers.map((t) => ({ id: t.id, name: t.name, price: String(t.price), qty: String(t.capacity), sold: t.sold || 0 }))
@@ -237,6 +240,9 @@ export default function EventCreate() {
     if (!formVenue) return invalid('venue','Укажите площадку.')
 
     setInvalidName('')
+    const tierPlan = freeRegistrationEnabled || tiers.length ? [] : plan.map(row=>({...row,name:row.name.trim()}))
+    const issue=checkPlan(tierPlan,eventDate+'T'+eventTime)
+    if(issue){setInvalidName('');setError(issue);return}
     saveLock.current = true
     setSubmitting(true)
     try {
@@ -280,7 +286,7 @@ export default function EventCreate() {
           city: formCity,
           venue: formVenue,
           address: address.trim() || null,
-          freeRegistrationEnabled,
+          freeRegistrationEnabled, tierPlan,
           publish,
           coverImageUrl,
           tiers: [],
@@ -298,7 +304,7 @@ export default function EventCreate() {
           city: formCity,
           venue: formVenue,
           address: address.trim() || null,
-          freeRegistrationEnabled,
+          freeRegistrationEnabled, tierPlan,
           tiers: [],
           publish,
           slug: eventSlug,
@@ -523,10 +529,12 @@ export default function EventCreate() {
 
         <div className="bg-white border border-border rounded-2xl p-5 sm:p-7 mb-6">
           <h2 className="text-base font-bold mb-3">Участие в событии</h2>
-          <label className="flex items-start gap-3"><input type="checkbox" className="mt-1 accent-teal-deep" checked={freeRegistrationEnabled} onChange={e=>setFreeRegistrationEnabled(e.target.checked)}/><span><strong>Открыть бесплатную регистрацию</strong><span className="block text-sm text-muted mt-1">Только для событий с бесплатным участием. Запись означает намерение посетить событие, не является билетом и не гарантирует место. Продажи выключены.</span></span></label>
+          <label className="flex items-start gap-3"><input type="checkbox" disabled={plan.length>0&&!tiers.length} className="mt-1 accent-teal-deep" checked={freeRegistrationEnabled} onChange={e=>setFreeRegistrationEnabled(e.target.checked)}/><span><strong>Открыть бесплатную регистрацию</strong><span className="block text-sm text-muted mt-1">Только для событий с бесплатным участием. Запись означает намерение посетить событие, не является билетом и не гарантирует место. Продажи выключены.</span></span></label>
           <div className="mt-4"><Field label="Адрес (необязательно)" value={address} onChange={e=>setAddress(e.target.value)} placeholder="Улица, дом"/></div>
         </div>
-        {!freeRegistrationEnabled && <p className="text-sm text-muted mb-6">{isEdit && tiers.length > 0 ? "Существующие билетные тарифы сохранены. " : ""}Цену билета назначает администратор при модерации. После создания тарифа вы сможете указать количество билетов в редакторе события. Продажи пока отключены.</p>}
+        {!freeRegistrationEnabled && (tiers.length
+          ? <p className="text-sm text-muted mb-6">Действующие тарифы сохранены. Для изменения цены обратитесь к администратору.</p>
+          : <TierPlan rows={plan} onChange={rows=>{changed();setPlan(rows)}}/>)}
 
         <button type="button" className="secondary-action mb-4" aria-expanded={!!preview}
           onClick={e=>setPreview(preview ? null : Object.fromEntries(new FormData(e.currentTarget.form)))}>
@@ -578,3 +586,4 @@ export default function EventCreate() {
     </OrganizerShell>
   )
 }
+

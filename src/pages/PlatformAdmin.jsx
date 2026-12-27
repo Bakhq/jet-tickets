@@ -13,8 +13,10 @@ function ReviewCard({event,busy,onDecision,onPricing,pricingEvent}){
  return <article className="platform-review">
  {event.cover_image_url&&<img src={event.cover_image_url} alt="Обложка афиши" loading="lazy"/>}
  <div className="min-w-0"><span className="platform-tag">На рассмотрении</span><h3>{event.title}</h3><p>{event.category} · {event.event_date} · {event.event_time?.slice(0,5)}</p><p>{[event.city,event.venue,event.address,event.age_rating].filter(Boolean).join(' · ')}</p><p className="whitespace-pre-wrap">{event.description||'Описание не добавлено'}</p><p>Бесплатная регистрация: {event.free_registration_enabled?'включена':'нет'}. Продажи отключены.</p>
- {pricingEvent&&!event.free_registration_enabled&&<p>Стоимость билета: <strong>{pricingEvent.ticket_tiers?.length?pricingEvent.ticket_tiers.map(t=>t.name+' — '+Number(t.price).toLocaleString('ru-RU')+' ₽').join(' · '):'Не назначена'}</strong> <a className="inline-action" href="#ticket-prices" onClick={()=>onPricing(event.id)}>Назначить цену</a></p>}
- <div className="flex flex-wrap gap-2 mt-4"><button className="primary-action" disabled={busy||reject} onClick={()=>onDecision(event,'active','')}>Одобрить и опубликовать</button><button className="secondary-action" disabled={busy} onClick={()=>setReject(x=>!x)}>{reject?'Отмена':'Отклонить'}</button></div>
+ {!!event.tier_plan?.length&&<div className="my-3 break-words"><strong>К утверждению вместе с афишей · МСК</strong>
+ {event.tier_plan.map((r,i)=><p key={i}>{r.name} · {r.price} ₽ · {r.capacity} мест · {r.start.replace('T',' ')||'без даты начала'} — {r.end.replace('T',' ')||'без даты окончания'}</p>)}</div>}
+ {pricingEvent&&!event.tier_plan?.length&&!event.free_registration_enabled&&<p>Стоимость билета: <strong>{pricingEvent.ticket_tiers?.length?pricingEvent.ticket_tiers.map(t=>t.name+' — '+Number(t.price).toLocaleString('ru-RU')+' ₽').join(' · '):'Не назначена'}</strong> <a className="inline-action" href="#ticket-prices" onClick={()=>onPricing(event.id)}>Назначить цену</a></p>}
+ <div className="flex flex-wrap gap-2 mt-4"><button className="primary-action" disabled={busy||reject} onClick={()=>onDecision(event,'active','')}>{event.tier_plan?.length?'Утвердить тарифы и опубликовать':'Одобрить и опубликовать'}</button><button className="secondary-action" disabled={busy} onClick={()=>setReject(x=>!x)}>{reject?'Отмена':'Отклонить'}</button></div>
  {reject&&<form className="culture-form" onSubmit={e=>{e.preventDefault();onDecision(event,'rejected',reason)}}><label>Причина отклонения<textarea required maxLength={1000} value={reason} onChange={e=>setReason(e.target.value)}/></label><button className="secondary-action" disabled={busy||!reason.trim()}>Отправить на доработку</button></form>}
  </div></article>
 }
@@ -45,3 +47,4 @@ function AdminWorkspace(){
  <div className="mt-10"><WorkspaceAnalytics admin revision={retry}/></div>
  </main><Footer/></div>
 }
+
