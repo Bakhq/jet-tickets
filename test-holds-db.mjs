@@ -26,6 +26,10 @@ try{
  insert into ticket_tiers values('${tier}','${event}',0,1,0,2000,false,2,null,null);
  `)
  await sql(fs.readFileSync(process.argv[2],'utf8'))
+ if(process.argv[3]){
+  await sql("alter table events add column title text default 'Concert'")
+  await sql(fs.readFileSync(process.argv[3],'utf8'))
+ }
  async function call(uid,op,args={}){
   const c=await pool.connect()
   try{
@@ -48,6 +52,14 @@ try{
  }
  const winner=await race([unit],0),other=winner===1?2:1
  const original=await call(winner,'status')
+ if(process.argv[3]){
+  const mine=async uid=>(await sql(`begin;set local role authenticated;set local app.uid='${id(uid)}';select public.my_ticket_holds() as items;commit`))[3].rows[0].items
+  assert.deepEqual(await mine(other),[])
+  const list=await mine(winner)
+  assert.equal(list.length,1)
+  assert.equal(list[0].subtotal,2000)
+  assert.equal(list[0].event_id,event)
+ }
  assert.equal((await hold(winner)).expires,original.expires)
  assert.equal((await call(other,'cancel',{id:original.id})).state,'ready')
  assert.equal((await call(winner,'status')).id,original.id)
