@@ -1,3 +1,4 @@
+import { useLanguage } from '../lib/language.js'
 import { Link } from 'react-router-dom'
 import JetLogo from './JetLogo.jsx'
 
@@ -35,6 +36,7 @@ const COLUMNS = [
 
 // full footer used on Home, Catalog, EventDetail, Account
 export function Footer() {
+  const {t} = useLanguage()
   return (
     <footer className="premium-footer bg-ink px-5 sm:px-12 pt-10 sm:pt-16 pb-8">
       <div className="max-w-[1344px] mx-auto">
@@ -44,13 +46,13 @@ export function Footer() {
               <JetLogo dark size={31} textClass="text-2xl"/>
             </Link>
             <div className="text-sm text-muted-dark max-w-[260px] leading-relaxed">
-              События памирского сообщества в России.
+              {t('События памирского сообщества в России.')}
             </div>
           </div>
           {COLUMNS.map((col) => (
             <div key={col.title}>
               <div className="text-[12px] sm:text-[13px] font-semibold tracking-widest uppercase text-muted-dark mb-3">
-                {col.title}
+                {t(col.title)}
               </div>
               <div className="flex flex-col gap-[9px] sm:gap-2.5">
                 {col.links.map(([label, to]) => (
@@ -59,7 +61,7 @@ export function Footer() {
                     to={to}
                     className="text-sm text-muted-light hover:text-cream transition-colors premium-footer-link"
                   >
-                    {label}
+                    {t(label)}
                   </Link>
                 ))}
               </div>
@@ -68,17 +70,17 @@ export function Footer() {
         </div>
         <div className="border-t border-white/[0.08] pt-5 sm:pt-6 flex flex-col sm:flex-row items-start sm:items-center sm:justify-between gap-3.5">
           <div className="text-[13px] text-muted-dark order-3 sm:order-1">
-            © 2026 Jetūna. Все права защищены.
+            © 2026 Jetūna. {t('Все права защищены.')}
           </div>
           <div className="order-1 sm:order-2">
-            <span className="text-[12px] text-muted-dark">Продажа билетов временно недоступна</span>
+            <span className="text-[12px] text-muted-dark">{t('Продажа билетов временно недоступна')}</span>
           </div>
           <div className="flex gap-4.5 sm:gap-6 order-2 sm:order-3">
             <Link to="/terms" className="text-[13px] text-muted-dark hover:text-cream transition-colors">
-              Условия использования
+              {t('Условия использования')}
             </Link>
             <Link to="/privacy" className="text-[13px] text-muted-dark hover:text-cream transition-colors">
-              Политика конфиденциальности
+              {t('Политика конфиденциальности')}
             </Link>
           </div>
         </div>
@@ -89,15 +91,16 @@ export function Footer() {
 
 // minimal footer used on Checkout / OrderConfirmation
 export function MinimalFooter() {
+  const {t} = useLanguage()
   return (
     <footer className="border-t border-border px-5 sm:px-12 py-6 flex flex-col sm:flex-row items-start sm:items-center sm:justify-between gap-2.5">
-      <div className="text-[13px] text-muted">© 2026 Jetūna. Все права защищены.</div>
+      <div className="text-[13px] text-muted">© 2026 Jetūna. {t('Все права защищены.')}</div>
       <div className="flex gap-4.5 sm:gap-6">
         <Link to="/terms" className="text-[13px] text-muted">
-          Условия использования
+          {t('Условия использования')}
         </Link>
         <Link to="/privacy" className="text-[13px] text-muted">
-          Политика конфиденциальности
+          {t('Политика конфиденциальности')}
         </Link>
       </div>
     </footer>
