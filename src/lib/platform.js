@@ -2,7 +2,7 @@ import {channelFrom} from './channels.js'
 import {supabase} from './supabaseClient.js'
 import {dateKey} from './discovery.js'
 export async function platformStats(){const {data,error}=await supabase.rpc('admin_platform_stats');if(error)throw error;return data}
-export async function listModerationEvents(){const {data,error}=await supabase.from('events').select('id,slug,title,category,event_date,event_time,city,venue,address,description,age_rating,cover_image_url,free_registration_enabled,status,seat_columns,seat_aisle,tier_plan,moderation_note,moderation_revision').eq('status','pending_review').order('created_at',{ascending:true});if(error)throw error;return data||[]}
+export async function listModerationEvents(){const {data,error}=await supabase.from('events').select('id,slug,title,category,event_date,event_time,city,venue,address,description,age_rating,cover_image_url,free_registration_enabled,status,holds_enabled,seat_columns,seat_aisle,tier_plan,moderation_note,moderation_revision').eq('status','pending_review').order('created_at',{ascending:true});if(error)throw error;return data||[]}
 // Read only active/upcoming and pending event pricing; RLS decides access to nonpublic tiers.
 export async function listPriceEvents(){
  const {data,error}=await supabase.from('events').select('id,title,city,slug,event_date,status,free_registration_enabled,moderation_revision,ticket_tiers(id,name,price,sold,capacity,sort_order,archived)').in('status',['active','pending_review']).gte('event_date',dateKey()).order('event_date',{ascending:true})

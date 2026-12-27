@@ -1,0 +1,95 @@
+// Run only against an empty disposable PostgreSQL instance with pg installed.
+// Pass the migration file path as argv[2]. Refuse non-loopback hosts.
+import pg from 'pg'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+assert.equal(process.env.PGHOST,'127.0.0.1')
+const pool=new pg.Pool({max:24})
+const sql=s=>pool.query(s)
+const id=n=>'10000000-0000-4000-8000-'+String(n).padStart(12,'0')
+const event=id(99),tier=id(88)
+try{
+ await sql(`
+ create role anon;create role authenticated;create schema auth;create schema jetuna_private;
+ grant usage on schema jetuna_private,auth to authenticated;
+ create function auth.uid() returns uuid language sql as $$select current_setting('app.uid')::uuid$$;
+ create function auth.jwt() returns jsonb language sql as $$select '{"is_anonymous":false}'::jsonb$$;
+ create table auth.users(id uuid primary key);
+ insert into auth.users values ${Array.from({length:20},(_,i)=>"('"+id(i+1)+"')").join(',')};
+ create table events(id uuid primary key,organizer_id uuid,status text,event_date date,event_time time,
+  seat_columns smallint,seat_aisle boolean,moderation_revision bigint,free_registration_enabled boolean);
+ create table orders(id uuid primary key,user_id uuid,event_id uuid,status text,subtotal int);
+ create table order_items(order_id uuid,tier_id uuid,qty int,price int);
+ create table ticket_tiers(id uuid primary key,event_id uuid,sort_order int,capacity int,sold int,price int,archived boolean,
+  per_buyer int,starts_at timestamptz,ends_at timestamptz);
+ insert into events values('${event}','${id(20)}','active',current_date+2,'18:00',0,false,1,false);
+ insert into ticket_tiers values('${tier}','${event}',0,1,0,2000,false,2,null,null);
+ `)
+ await sql(fs.readFileSync(process.argv[2],'utf8'))
+ async function call(uid,op,args={}){
+  const c=await pool.connect()
+  try{
+   await c.query(`begin;set local role authenticated;set local app.uid='${id(uid)}'`)
+   const out=await c.query('select public.ticket_hold($1,$2,$3) as data',[event,op,args])
+   await c.query('commit')
+   return out.rows[0].data
+  }catch(e){await c.query('rollback');throw e}finally{c.release()}
+ }
+ const unit={tier,price:2000}
+ const hold=(uid,units=[unit],columns=0)=>call(uid,'hold',{units,columns,revision:1})
+ assert.equal((await hold(1)).state,'closed')
+ await sql('update events set holds_enabled=true')
+ assert.equal((await hold(20)).state,'closed')
+ const race=async(units,cols)=>{
+  const results=await Promise.all(Array.from({length:16},(_,i)=>hold(i+1,units,cols)))
+  assert.equal(results.filter(x=>x.state==='held').length,1)
+  assert.equal(results.filter(x=>x.state==='unavailable').length,15)
+  return results.findIndex(x=>x.state==='held')+1
+ }
+ const winner=await race([unit],0),other=winner===1?2:1
+ const original=await call(winner,'status')
+ assert.equal((await hold(winner)).expires,original.expires)
+ assert.equal((await call(other,'cancel',{id:original.id})).state,'ready')
+ assert.equal((await call(winner,'status')).id,original.id)
+ await sql("update jetuna_private.ticket_holds set expires=now()-interval '1 second'")
+ assert.equal((await hold(other)).state,'held')
+ console.log('PASS 16 simultaneous buyers, last ticket, retry, ownership, expiry')
+ await sql('update events set seat_columns=4;update ticket_tiers set capacity=6')
+ const seat={...unit,row:2,pos:2}
+ const seated=await race([seat],4)
+ const second=seated===1?2:1
+ assert.equal((await hold(second,[{...seat,pos:1},seat],4)).state,'unavailable')
+ assert.equal((await call(second,'status')).units.length,0)
+ assert.equal((await hold(second,[{...seat,pos:1}],4)).state,'held')
+ const booked=await call(seated,'status')
+ assert.equal((await call(seated,'cancel',{id:booked.id})).state,'ready')
+ await assert.rejects(hold(seated,[{...seat,pos:3}],4))
+ assert.equal((await hold(seated,[{...seat,price:1}],4)).state,'unavailable')
+ assert.equal((await hold(seated,[seat,seat],4)).state,'unavailable')
+ assert.equal((await hold(seated,[seat,seat,seat],4)).state,'unavailable')
+ assert.equal((await hold(seated,[seat],4)).state,'held')
+ assert.equal((await call(seated,'cancel',{id:booked.id})).state,'held')
+ await sql("update ticket_tiers set ends_at=now()-interval '1 minute'")
+ assert.equal((await hold(seated,[seat],4)).state,'unavailable')
+ await sql("update ticket_tiers set ends_at=null,sold=1")
+ assert.equal((await hold(seated,[seat],4)).state,'unavailable')
+ await sql('update ticket_tiers set sold=0')
+ const final=await hold(seated,[seat],4)
+ const neighbor=await hold(second,[{...seat,pos:1}],4)
+ await sql(`insert into orders values('${id(50)}','${id(seated)}','${event}','pending',1500,'${final.id}');
+ insert into order_items values('${id(50)}','${tier}',1,2000)`)
+ const paid="update orders set status='paid'"
+ await assert.rejects(sql(paid))
+ await sql('update orders set subtotal=2000')
+ await Promise.all([sql(paid),sql(paid)])
+ assert.equal((await sql('select sold from ticket_tiers')).rows[0].sold,1)
+ assert.equal((await call(second,'status')).id,neighbor.id)
+ assert.equal((await call(seated,'status')).inventory[0].remaining,1)
+ assert.equal((await hold(seated,[{...seat,row:1},{...seat,row:1,pos:1}],4)).state,'unavailable')
+ assert.equal((await hold(seated,[seat],4)).state,'unavailable')
+ assert.equal((await call(seated,'status')).inventory[0].taken.includes('2-2'),true)
+ await assert.rejects(sql('update events set seat_columns=3'))
+ await assert.rejects(sql('update ticket_tiers set capacity=20'))
+ console.log('PASS order matching, duplicate callback, seat resale, protected layout')
+ console.log('PASS 16 concurrent seat requests, rollback, stale cancellation, validation, schedule, sold seats')
+}finally{await pool.end()}
