@@ -1,3 +1,4 @@
+import PromoReport from './PromoReport.jsx'
 import GuestPass from './GuestPass.jsx'
 import {useLanguage,switchLanguage} from '../lib/language.js'
 import {useEffect,useState} from 'react'
@@ -82,6 +83,7 @@ function DraftList({id,event}){
   <div className="flex flex-wrap gap-2">{['Промокоды','Список гостей'].map((title,i)=>
    <button key={title} disabled={busy} aria-pressed={guest===!!i} className={guest===!!i?'primary-action':'secondary-action'}
     onClick={()=>{toggle(!!i);filter('');report('')}}>{t(title)}</button>)}</div>
+  {!guest&&<PromoReport eventId={id}/>}
   {guest&&(active?<GuestPass event={event} onUsed={refresh}/>:<p>{t('QR доступен после публикации события.')}</p>)}
   <form key={String(guest)} onSubmit={save} className="culture-form my-4">
    <fieldset disabled={busy} className="min-w-0 grid gap-3 sm:grid-cols-2">

@@ -1,3 +1,4 @@
+import {readFile} from 'node:fs/promises'
 import {chromium} from 'playwright'
 import assert from 'node:assert/strict'
 const host=process.env.TEST_SITE_URL||'http://127.0.0.1:4188'
@@ -31,6 +32,10 @@ async function setup(uid,width=390){
    guest.admitted_at=new Date().toISOString()
    return send({state:'accepted',label:guest.label})
   }
+  if(url.pathname.endsWith('/rpc/promo_report'))return send({at:'2027-01-10T12:00:00Z',rows:[
+   {code:'JET10',state:'on',kind:'percent',amount:10,held:1,used:2,saved:400,cap:7},
+   {code:'-TEST',state:'off',kind:'rub',amount:20,held:0,used:1,saved:20,buyer:'private'}
+  ]})
   if(url.pathname.endsWith('/rpc/promo_settings')){
    const {settings}=req.postDataJSON()
    if(settings)assert.equal(settings.promo_limit,7)
@@ -73,6 +78,21 @@ try{
  await click('Свернуть')
  await click('Включить код')
  await click('Отключить код')
+ await click('Отчёт по промокодам')
+ await page.getByText(/Кодов — 2 .*Скидки, ₽ — 420/).waitFor()
+ const csv=async()=>{
+  const ready=page.waitForEvent('download')
+  await click('Скачать CSV')
+  return readFile(await (await ready).path(),'utf8')
+ }
+ const all=await csv()
+ assert.ok(all.includes("'-TEST")&&!all.includes('private'))
+ await page.getByLabel('Статус кода').selectOption('on')
+ const filtered=await csv()
+ assert.ok(filtered.includes('JET10')&&!filtered.includes('-TEST'))
+ assert.equal(filtered.split('\r\n').length,2)
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false)
+ await click('Скрыть отчёт')
  await click('Список гостей')
  await page.getByLabel('Имя гостя').fill('Тестовый гость')
  await click('Добавить гостя')
