@@ -1,3 +1,4 @@
+import SaleAlerts from './SaleAlerts.jsx'
 import { useLanguage } from '../lib/language.js'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
@@ -63,6 +64,8 @@ export default function FreeRegistration({ event }) {
     {(open || registered) && <small>{t('Регистрация не является билетом и не гарантирует место. Условия посещения уточняйте у организатора.')}</small>}
     {!open && event.priceFrom > 0 && <div className="rsvp-owner"><p>{t('Стоимость билета:')} <strong>{event.tiers?.length > 1 ? t('от ') : ''}{event.priceFrom.toLocaleString('ru-RU')} ₽</strong></p></div>}
     {!event.freeRegistrationEnabled&&event.tiers?.length>1&&<ul className="my-3">{event.tiers.map(t=><li className="flex justify-between gap-3 py-2" key={t.id}><span className="min-w-0 break-words">{t.name}</span><strong className="whitespace-nowrap">{t.price.toLocaleString('ru-RU')} ₽</strong></li>)}</ul>}
-    <small>{t('Продажа билетов временно недоступна.')}</small>
+    {paid && !past && !isOwner && !loading && event.status==='active' ? <SaleAlerts event={event} uid={uid}/> :
+    <small>{t('Продажа билетов временно недоступна.')}</small>}
   </section>
 }
+
