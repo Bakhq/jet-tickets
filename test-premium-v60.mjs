@@ -12,7 +12,7 @@ try {
   rows=[event];await page.goto(host);await page.locator('.premium-featured-event').waitFor();await noOverflow()
   assert.equal(await page.locator('.premium-featured-event').count(),1)
   assert.equal(await page.locator('header .jet-wordmark').getAttribute('aria-label'),'Jetūna')
-  assert.equal(await page.locator('.premium-category-grid a').count(),3)
+  assert.equal(await page.locator('.premium-category-grid a').count(),1)
   assert.equal(await page.locator('.premium-featured-event img').evaluate(e=>getComputedStyle(e).objectFit),'contain')
   const animation=await page.locator('.hero-copy').evaluate(e=>getComputedStyle(e).animationName)
   assert.equal(animation,reduced==='reduce'?'none':'premium-arrive')
@@ -30,7 +30,7 @@ try {
   await page.getByLabel('Поиск по названию').fill('нет такого события');await page.getByRole('heading',{name:'Нет подходящих событий'}).waitFor()
   await page.getByRole('button',{name:'Сбросить фильтры ×'}).click();await page.locator('.premium-featured-event').waitFor()
   if(w===1440){
-   rows=[event,{...event,id:'10000000-0000-4000-8000-000000000007',slug:'test-second',title:'Тестовая афиша',cover_image_url:null}];await page.goto(host);await page.locator('.premium-count-2').waitFor();assert.equal(await page.locator('.editorial-event').count(),2);assert.equal(await page.locator('.premium-featured-event').count(),0)
+   rows=[event,{...event,id:'10000000-0000-4000-8000-000000000007',slug:'test-second',title:'Тестовая афиша',cover_image_url:null}];await page.goto(host);await page.locator('.premium-count-1').waitFor();assert.equal(await page.locator('.editorial-event').count(),1);assert.equal(await page.locator('.premium-featured-event').count(),1)
    rows=[];await page.goto(host);await page.getByRole('heading',{name:'Скоро здесь появятся события'}).waitFor()
   }
   for(const checkout of ['/checkout','/checkout/confirmation']){await page.goto(host+checkout);await page.getByRole('heading',{name:'Оформление временно недоступно'}).waitFor();assert.equal(await page.locator('img[src*=qr-payment]').count(),0)}

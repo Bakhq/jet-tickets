@@ -18,6 +18,7 @@ const EventDetail=lazy(()=>import('./pages/EventDetail.jsx'))
 import Header from './components/Header.jsx'
 import { Footer } from './components/Footer.jsx'
 const AdminMfaGate=lazy(()=>import('./components/AdminMfaGate.jsx'))
+const Archive=lazy(()=>import('./pages/Archive.jsx'))
 const Account=lazy(()=>import('./pages/Account.jsx'))
 const OrganizerAnalytics=lazy(()=>import('./pages/OrganizerAnalytics.jsx'))
 const Organizer=lazy(()=>import('./pages/Organizer.jsx'))
@@ -102,6 +103,7 @@ export default function App() {
         <Route path="/catalog" element={<Catalog />} />
         <Route path="/install" element={<Install/>}/>
         <Route path="/calendar" element={<Calendar/>}/>
+        <Route path="/archive" element={<Archive/>}/>
         <Route path="/artists" element={<Artists/>}/>
         <Route path="/artists/:slug" element={<Artists/>}/>
         <Route path="/organizer/analytics" element={<RequireOrganizer><OrganizerAnalytics/></RequireOrganizer>}/>

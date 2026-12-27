@@ -1,3 +1,4 @@
+import {useLanguage,switchLanguage} from '../lib/language.js'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import JetLogo from './JetLogo.jsx'
@@ -32,22 +33,25 @@ function currentSection(pathname) {
   return ({events:'catalog',organizer:'organizers',organizers:'organizers',auth:'account'})[part]||part||'home'
 }
 function NavLinks({ active }) {
-  return <nav aria-label="Основная навигация" className="hidden xl:flex items-center gap-4 xl:gap-6 text-[14px]">
-    {NAV_ITEMS.map(({label,to,key})=><Link key={key} to={to} aria-current={active===key?'page':undefined} className={active===key?'font-semibold text-ink':'font-medium text-[#4A473F] hover:text-ink-2'}>{label}</Link>)}
+  const {t,lang}=useLanguage()
+  return <nav lang={lang} aria-label="Основная навигация" className="hidden xl:flex items-center gap-4 xl:gap-6 text-[14px]">
+    {NAV_ITEMS.map(({label,to,key})=><Link key={key} to={to} aria-current={active===key?'page':undefined} className={active===key?'font-semibold text-ink':'font-medium text-[#4A473F] hover:text-ink-2'}>{t(label)}</Link>)}
   </nav>
 }
 function MobileDock({ active, signedIn, close }) {
+  const {t,lang}=useLanguage()
   const items=[
     {label:'Главная',to:'/',key:'home'},
     NAV_ITEMS[0],NAV_ITEMS[1],NAV_ITEMS[4],
     {label:signedIn?'Профиль':'Войти',to:signedIn?'/account':'/auth',key:'account'},
   ]
-  return <nav aria-label="Быстрые разделы" className="jet-mobile-dock">
-    {items.map(({label,to,key})=><Link key={key} to={to} onClick={close} aria-current={active===key?'page':undefined}><span className="dock-icon"><NavIcon name={key}/></span><span>{label}</span></Link>)}
+  return <nav lang={lang} aria-label="Быстрые разделы" className="jet-mobile-dock">
+    {items.map(({label,to,key})=><Link key={key} to={to} onClick={close} aria-current={active===key?'page':undefined}><span className="dock-icon"><NavIcon name={key}/></span><span>{t(label)}</span></Link>)}
   </nav>
 }
 
 export default function Header({ variant = 'public', active }) {
+  const {t,lang}=useLanguage()
   const location=useLocation()
   const current=active||currentSection(location.pathname)
   const [menuOpen,setMenuOpen]=useState(false)
@@ -75,8 +79,10 @@ export default function Header({ variant = 'public', active }) {
       <Link to="/" onClick={close} className="jet-header-brand"><JetLogo size={31} textClass="text-lg sm:text-2xl"/></Link>
       {variant==='public'&&<NavLinks active={current}/>}
       <div className="jet-header-actions flex items-center gap-3 sm:gap-5">
-        {!signedIn&&<Link to="/auth" className="hidden xl:inline text-[15px] font-medium text-[#4A473F] hover:text-ink-2">Войти</Link>}
-        <Link to="/catalog" className="jet-header-cta bg-teal text-ink font-semibold text-sm sm:text-[15px] px-4 py-[9px] sm:px-[18px] sm:py-[10px] rounded-[10px] hover:opacity-85">Найти события</Link>
+        <button className="jet-locale min-h-11 min-w-11 rounded-xl border border-border font-semibold text-sm" onClick={switchLanguage}
+          title="Русский / Тоҷикӣ" aria-label={lang==='ru'?'Переключить на тоҷикӣ':'Переключить на русский'}>{lang==='ru'?'TG':'RU'}</button>
+        {!signedIn&&<Link to="/auth" className="hidden xl:inline text-[15px] font-medium text-[#4A473F] hover:text-ink-2">{t('Войти')}</Link>}
+        <Link to="/catalog" className="jet-header-cta bg-teal text-ink font-semibold text-sm sm:text-[15px] px-4 py-[9px] sm:px-[18px] sm:py-[10px] rounded-[10px] hover:opacity-85">{t('Найти события')}</Link>
         {signedIn&&<>
           <Link to="/account?section=notifications" aria-label="Уведомления" title="Уведомления" className="jet-header-icon rounded-xl text-ink-2 hover:bg-teal/10"><NavIcon name="bell"/></Link>
           {isAdmin&&<Link to="/admin" className="jet-admin-link hidden xl:inline text-sm font-semibold">Управление</Link>}
@@ -89,10 +95,10 @@ export default function Header({ variant = 'public', active }) {
       </div>
     </div>
     {menuOpen&&<nav id="jet-mobile-menu" aria-label="Мобильная навигация" className="premium-mobile-menu xl:hidden absolute inset-x-0 top-full border-b border-border shadow-lg z-20 px-5 py-3 flex flex-col gap-1">
-      {NAV_ITEMS.map(({label,to,key})=><Link key={key} to={to} onClick={close} aria-current={current===key?'page':undefined} className="font-medium text-[#4A473F]">{label}</Link>)}
-      <Link to="/install" onClick={close}><NavIcon name="install"/>Установить приложение</Link>
+      {NAV_ITEMS.map(({label,to,key})=><Link key={key} to={to} onClick={close} aria-current={current===key?'page':undefined} className="font-medium text-[#4A473F]">{t(label)}</Link>)}
+      <Link to="/install" onClick={close}><NavIcon name="install"/>{t('Установить приложение')}</Link>
       {signedIn&&isAdmin&&<Link to="/admin" onClick={close} aria-current={inAdmin?'page':undefined}>Управление</Link>}
-      <Link to={signedIn?'/account':'/auth'} onClick={close}>{signedIn?'Личный кабинет':'Войти'}</Link>
+      <Link to={signedIn?'/account':'/auth'} onClick={close}>{t(signedIn?'Личный кабинет':'Войти')}</Link>
     </nav>}
     {!inAdmin&&<MobileDock active={current} signedIn={signedIn} close={close}/>}
   </header>
