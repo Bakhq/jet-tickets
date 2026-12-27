@@ -20,6 +20,7 @@ async function setup(uid,width=390){
   if(url.pathname.endsWith('/auth/v1/user'))return send(user)
   if(url.pathname.endsWith('/events'))return send([event])
   if(url.pathname.endsWith('/rpc/my_sale_alerts'))return send([])
+  if(url.pathname.endsWith('/rpc/my_ticket_holds'))return send([{event_id:event.id,title:event.title,qty:2,subtotal:4000,server_time:new Date().toISOString(),expires:new Date(Date.now()+3000).toISOString()}])
   if(url.pathname.endsWith('/rpc/ticket_hold')){
    const {event_arg,op,args}=req.postDataJSON()
    assert.equal(event_arg,event.id);assert.equal(uid,buyer)
@@ -43,6 +44,14 @@ const event={id:'10000000-0000-4000-8000-000000000011',slug:'test',title:'Тес
 event.holds_enabled=true
 let conflict=true,units=[],duration=600000
 try{
+ const account=await setup(buyer,320)
+ await account.goto(host+'/account?section=tickets')
+ const link=account.getByRole('link',{name:'Открыть бронь'})
+ await link.waitFor()
+ assert.equal(await link.getAttribute('href'),'/events/'+event.id)
+ await account.getByText('Билетов — 2',{exact:false}).waitFor()
+ await link.waitFor({state:'detached',timeout:6000})
+ await account.close()
  const path=host+'/events/test'
  const guest=await setup(null,320)
  await guest.goto(path)

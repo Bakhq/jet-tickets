@@ -1,3 +1,4 @@
+import ActiveHolds from '../components/ActiveHolds.jsx'
 import EventTeam from '../components/EventTeam.jsx'
 import SaleAlerts from '../components/SaleAlerts.jsx'
 import "./Account.css"
@@ -480,6 +481,7 @@ export default function Account() {
 
           {section === 'tickets' && (
             <>
+              {user && !user.is_anonymous && <ActiveHolds key={user.id} />}
               <div className="flex gap-5 sm:gap-7 border-b border-border mb-5 sm:mb-7">
                 <button
                   onClick={() => setTab('upcoming')}
