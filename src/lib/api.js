@@ -97,6 +97,7 @@ function shapeEvent(row) {
     gradient: [row.gradient_from, row.gradient_to],
     coverImageUrl: row.cover_image_url || null,
     status: row.status,
+    tierPlan: row.tier_plan || [],
     moderationNote: row.moderation_note || '',
     moderationRevision: row.moderation_revision ?? 0,
     freeRegistrationEnabled: row.free_registration_enabled === true,
@@ -332,6 +333,7 @@ export async function createEvent({
   publish,
   slug,
   coverImageUrl,
+  tierPlan = [],
   freeRegistrationEnabled = false,
 }) {
   // Callers that already uploaded a cover image need the slug up front (it's
@@ -359,6 +361,7 @@ export async function createEvent({
       cover_image_url: coverImageUrl || null,
       status: 'draft',
       free_registration_enabled: freeRegistrationEnabled,
+      tier_plan: tierPlan,
     })
     .select()
     .single()
@@ -404,7 +407,7 @@ export async function updateEventStatus(eventId, status) {
 // permissions error on a project created before event editing existed.
 export async function updateEvent(
   eventId,
-  { title, category, ageRating, description, eventDate, eventTime, city, venue, address, publish, coverImageUrl, tiers, removedTierIds, freeRegistrationEnabled }
+  { title, category, ageRating, description, eventDate, eventTime, city, venue, address, publish, coverImageUrl, tiers, removedTierIds, freeRegistrationEnabled, tierPlan }
 ) {
   const patch = {
     title,
@@ -418,6 +421,7 @@ export async function updateEvent(
     address: address || null,
     status: 'draft',
   }
+  if (tierPlan !== undefined) patch.tier_plan = tierPlan
   if (freeRegistrationEnabled !== undefined) patch.free_registration_enabled = freeRegistrationEnabled
   if (coverImageUrl !== undefined) patch.cover_image_url = coverImageUrl
 
@@ -480,3 +484,4 @@ export async function countEventRegistrations(eventId) {
   if (error) throw error
   return count || 0
 }
+
