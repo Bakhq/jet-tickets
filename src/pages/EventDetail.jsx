@@ -1,4 +1,4 @@
-import { useLanguage } from '../lib/language.js'
+import { useLanguage, eventDate } from '../lib/language.js'
 import EventCountdown from '../components/EventCountdown.jsx'
 import BackupSchedule,{recoverCover} from '../components/BackupSchedule.jsx'
 import PosterDownload from "../components/PosterDownload.jsx"
@@ -46,7 +46,7 @@ const SHARE_TARGETS = [
 
 export default function EventDetail() {
   const { id } = useParams()
-  const {t} = useLanguage()
+  const {t,lang} = useLanguage()
   const { user } = useAuth()
 
   const [event, setEvent] = useState(null)
@@ -119,7 +119,7 @@ export default function EventDetail() {
   const publicUrl = event ? 'https://jetona.ru/events/'+encodeURIComponent(event.id)+'/' : ''
   const openShare = () => {if(event?.status==='active')setShareOpen(true)}
   const shareToTarget = (target) => {
-    window.open(target.href(publicUrl, `${event.title} — ${event.date}, ${event.time} · ${event.city}`), '_blank', 'noopener,noreferrer')
+    window.open(target.href(publicUrl, `${event.title} — ${eventDate(event,lang)}, ${event.time} · ${event.city}`), '_blank', 'noopener,noreferrer')
     setShareOpen(false)
   }
   useEffect(()=>{
@@ -174,7 +174,7 @@ export default function EventDetail() {
             <p className="premium-detail-category">{t(event.category)}{event.ageRating ? ' · '+event.ageRating : ''}</p>
             <h1>{event.title}</h1>
             <div className="premium-detail-meta">
-              <p><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/></svg><span>{event.date}{event.time ? ' · '+event.time : ''}</span></p>
+              <p><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/></svg><span>{eventDate(event,lang)}{event.time ? ' · '+event.time : ''}</span></p>
               <p><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg><span>{[event.city, event.venue, event.address].filter(Boolean).join(' · ')}</span></p>
             </div>
             <EventCountdown event={event}/>
@@ -282,7 +282,7 @@ export default function EventDetail() {
                 <div className="p-3.5 sm:p-4">
                   <div className="text-sm sm:text-[15px] font-semibold text-ink-2 mb-1">{e.title}</div>
                   <div className="text-[11.5px] sm:text-xs text-muted mb-2.5">
-                    {e.date} · {e.city}
+                    {eventDate(e,lang)} · {e.city}
                   </div>
                   <span className="text-[13px] sm:text-sm font-bold text-ink-2">
                     {e.freeRegistrationEnabled ? t('Бесплатная регистрация') : t('Подробнее')}
@@ -310,7 +310,7 @@ export default function EventDetail() {
           <div role="dialog" aria-modal="true" aria-label={t('Поделиться афишей')} className="bg-white rounded-2xl p-6 max-w-[340px] w-full max-h-[90dvh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <div className="text-base font-semibold text-ink-2 mb-4 text-center">{t('Поделиться афишей')}</div>
             <div className="flex flex-col gap-2">
-              {typeof navigator.share==='function'&&<button className="secondary-action" onClick={()=>{navigator.share({title:event.title,text:event.date,url:publicUrl}).catch(()=>{});setShareOpen(false)}}>{t('Другие приложения')}</button>}
+              {typeof navigator.share==='function'&&<button className="secondary-action" onClick={()=>{navigator.share({title:event.title,text:eventDate(event,lang),url:publicUrl}).catch(()=>{});setShareOpen(false)}}>{t('Другие приложения')}</button>}
               {SHARE_TARGETS.map((target) => (
                 <button
                   key={target.key}

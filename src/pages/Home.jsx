@@ -1,5 +1,5 @@
 import './PremiumPlus.css'
-import {useLanguage} from '../lib/language.js'
+import {useLanguage,eventDate} from '../lib/language.js'
 import {listArtists,listArtistLinks} from '../lib/culture.js'
 import BackupSchedule,{recoverCover} from '../components/BackupSchedule.jsx'
 import { useEffect, useState } from 'react'
@@ -67,7 +67,7 @@ export default function Home() {
             <div className="hero-copy">
               <p className="hero-kicker"><span/>{t('Ближайшее событие')} · {lead.city}</p>
               <h1>{lead.title}</h1>
-              <p className="plus-date">{lang==='tg'?new Date(lead.rawDate+'T12:00:00Z').toLocaleDateString('tg-TJ',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}):lead.date}{lead.time?' · '+lead.time:''}</p>
+              <p className="plus-date">{eventDate(lead,lang)}{lead.time?' · '+lead.time:''}</p>
               <p className="plus-venue">{lead.venue}</p>
               <div className="plus-action"><span className="hero-link">{t('Подробнее')} ↗</span>
                 <strong>{lead.freeRegistrationEnabled?t('Бесплатная регистрация'):lead.priceFrom>0?(lead.tiers.length>1?(lang==='tg'?'аз ':'от '):'')+lead.priceFrom.toLocaleString('ru-RU')+' ₽':''}</strong>
@@ -102,7 +102,7 @@ export default function Home() {
             const concert=events.find(e=>a.ids.includes(e.dbId))
             return <Link key={a.slug} to={'/artists/'+a.slug}>
               {concert?.coverImageUrl?<img alt="" loading="lazy" src={concert.coverImageUrl}/>:<span>{a.display_name.slice(0,1)}</span>}
-              <div><h3>{a.display_name}</h3>{concert&&<p>{concert.city} · {concert.date}</p>}</div><b aria-hidden="true">↗</b>
+              <div><h3>{a.display_name}</h3>{concert&&<p>{concert.city} · {eventDate(concert,lang)}</p>}</div><b aria-hidden="true">↗</b>
             </Link>
           })}</div>
         </section>}

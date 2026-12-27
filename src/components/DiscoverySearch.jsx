@@ -15,20 +15,20 @@ export default function DiscoverySearch({ cities, categories }) {
     <form className={"discovery-search plus-search"+(expanded?" expanded":"")} role="search" onSubmit={(e) => { e.preventDefault(); navigate(catalogUrl({city,category,date,q:query.trim()})) }}>
       <label className="discovery-field discovery-query">
         <span>{t('Поиск')}</span>
-        <input aria-label="Название мероприятия" placeholder={t('Событие или артист')} value={query} onChange={e=>setQuery(e.target.value)}/>
+        <input aria-label={t('Название мероприятия')} placeholder={t('Событие или артист')} value={query} onChange={e=>setQuery(e.target.value)}/>
       </label>
       <button type="button" className="plus-filter" aria-expanded={expanded} onClick={()=>toggle(!expanded)}>{t('Фильтры')} {expanded?'−':'+'}</button>
       <label className="discovery-field">
         <span>{t('Город')}</span>
-        <select value={city} onChange={e=>setCity(e.target.value)} aria-label="Город"><option value="">{t('Все города')}</option>{cities.map(c=><option key={c}>{c}</option>)}</select>
+        <select value={city} onChange={e=>setCity(e.target.value)} aria-label={t('Город')}><option value="">{t('Все города')}</option>{cities.map(c=><option key={c}>{c}</option>)}</select>
       </label>
       <label className="discovery-field">
         <span>{t('Категория')}</span>
-        <select value={category} onChange={e=>setCategory(e.target.value)} aria-label="Категория"><option value="">{t('Все события')}</option>{categories.map(c=><option key={c} value={c}>{t(CATEGORY_LABELS[c]||c)}</option>)}</select>
+        <select value={category} onChange={e=>setCategory(e.target.value)} aria-label={t('Категория')}><option value="">{t('Все события')}</option>{categories.map(c=><option key={c} value={c}>{t(CATEGORY_LABELS[c]||c)}</option>)}</select>
       </label>
       <label className="discovery-field">
         <span>{t('Когда')}</span>
-        <select value={date} onChange={e=>setDate(e.target.value)} aria-label="Дата">{DATE_OPTIONS.map(([v,label])=><option key={v} value={v}>{t(label)}</option>)}</select>
+        <select value={date} onChange={e=>setDate(e.target.value)} aria-label={t('Дата')}>{DATE_OPTIONS.map(([v,label])=><option key={v} value={v}>{t(label)}</option>)}</select>
       </label>
       <button className="primary-action discovery-submit" type="submit"><span>{t('Найти события')}</span><span aria-hidden="true">↗</span></button>
     </form>

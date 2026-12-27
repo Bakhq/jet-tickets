@@ -1,6 +1,7 @@
+import {useLanguage,tajikLabel} from '../lib/language.js'
 import {useEffect,useState} from 'react'
 import {Link} from 'react-router-dom'
-import {dateKey,matchesDate,searchFor} from '../lib/discovery.js'
+import {CATEGORY_LABELS,dateKey,matchesDate,searchFor} from '../lib/discovery.js'
 
 export function recoverCover(e,slug){
   const img=e.currentTarget
@@ -9,6 +10,7 @@ export function recoverCover(e,slug){
 }
 
 export default function BackupSchedule({slug,city,category,date,query='',free,loading=false}){
+  const {t}=useLanguage()
   const [copy,setCopy]=useState(null)
   useEffect(()=>{
     const controller=new AbortController()
@@ -29,10 +31,10 @@ export default function BackupSchedule({slug,city,category,date,query='',free,lo
   if(!copy||free)return null
   const match=searchFor(query)
   const rows=copy.events.filter(e=>e.day>=dateKey()&&(!slug||slug===e.slug)&&(!city||city===e.city)&&
-    (!category||category===e.category)&&matchesDate(e.day,date)&&match(e.title,e.city,e.venue,e.slug,e.category))
+    (!category||category===e.category)&&matchesDate(e.day,date)&&match(e.title,e.city,e.venue,e.slug,e.category,CATEGORY_LABELS[e.category],tajikLabel(e.category),tajikLabel(CATEGORY_LABELS[e.category])))
   if(!rows.length)return null
-  return <section className="my-6 w-full max-w-3xl mx-auto text-left" aria-label="Резервная афиша">
-    <p role="status" className="mb-3 text-sm text-muted">Резервная афиша · {new Date(copy.created).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Moscow'})} МСК. Данные могли измениться. Цены и регистрация недоступны.</p>
+  return <section className="my-6 w-full max-w-3xl mx-auto text-left" aria-label={t('Резервная афиша')}>
+    <p role="status" className="mb-3 text-sm text-muted">{t('Резервная афиша')} · {new Date(copy.created).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Moscow'})} {t('МСК. Данные могли измениться. Цены и регистрация недоступны.')}</p>
     {rows.map(e=><article key={e.slug} className="rounded-2xl overflow-hidden border border-border bg-white mb-4">
       {e.image&&<img className="w-full" src={e.image} alt=""/>}
       <div className="p-5">
