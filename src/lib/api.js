@@ -106,12 +106,15 @@ function shapeEvent(row) {
   }
 }
 
-export async function listEvents() {
-  const { data, error } = await supabase
+export async function listEvents({fromDate, signal} = {}) {
+  const query = supabase
     .from('events')
     .select(EVENT_SELECT)
     .eq('status', 'active')
     .order('event_date', { ascending: true })
+  if (fromDate) query.gte('event_date', fromDate)
+  if (signal) query.abortSignal(signal)
+  const { data, error } = await query
   if (error) throw error
   return (data || []).map(shapeEvent)
 }

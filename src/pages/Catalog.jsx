@@ -5,9 +5,9 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import Header from '../components/Header.jsx'
 import { Footer } from '../components/Footer.jsx'
 import EventCard from '../components/EventCard.jsx'
-import { listEvents } from '../lib/api.js'
+import { useUpcomingEvents } from '../lib/useUpcomingEvents.js'
 import { isSupabaseConfigured } from '../lib/supabaseClient.js'
-import { CATEGORIES, CATEGORY_LABELS, DATE_OPTIONS, INITIAL_CITIES, dateKey, matchesDate } from '../lib/discovery.js'
+import { CATEGORIES, CATEGORY_LABELS, DATE_OPTIONS, INITIAL_CITIES, matchesDate } from '../lib/discovery.js'
 import {CITY_PAGES,searchFor,artistIndex} from '../lib/discovery.js'
 import {listArtists,listArtistLinks} from '../lib/culture.js'
 import {useDiscoveryPicks} from '../lib/useDiscoveryPicks.js'
@@ -16,7 +16,7 @@ import './Discovery.css'
 
 export default function Catalog({region}) {
   const {t,lang}=useLanguage()
-  const [attempt,setAttempt]=useState(0)
+  const {events,loading,error,attempt,retry}=useUpcomingEvents()
   const navigate=useNavigate()
   const [personal,setPersonal]=useState(false)
   const [{artists,links},setDirectory]=useState({artists:[],links:[]})
@@ -30,17 +30,6 @@ export default function Catalog({region}) {
   },[attempt])
   const index=useMemo(()=>artistIndex(artists,links),[artists,links])
   const [params,setParams]=useSearchParams()
-  const [events,setEvents]=useState([])
-  const [loading,setLoading]=useState(isSupabaseConfigured)
-  const [error,setError]=useState(!isSupabaseConfigured)
-
-  useEffect(()=>{
-    if(!isSupabaseConfigured)return
-    let active=true
-    listEvents().then(data=>{if(active){setEvents(data.filter(e=>e.rawDate>=dateKey()));setError(false)}})
-      .catch(()=>active&&setError(true)).finally(()=>active&&setLoading(false))
-    return ()=>{active=false}
-  },[attempt])
   const city=region?.city||params.get('city')||'', category=params.get('category')||'', date=params.get('date')||'', query=params.get('q')||'', free=params.get('free')==='1'
   const change=(key,value)=>setParams(old=>{const next=new URLSearchParams(old);if(value)next.set(key,value);else next.delete(key);return next},{replace:true})
   const reset=()=>navigate('/catalog')
@@ -83,7 +72,7 @@ export default function Catalog({region}) {
       {(city||category||query||date||free)&&<button className="reset-filters" onClick={reset}>{t('Сбросить фильтры')} ×</button>}
       {(loading||error)&&<BackupSchedule loading={loading} city={city} category={category} date={date} query={query} free={free}/>}
       {loading?<div className="event-skeletons" role="status" aria-label={t('Загружаем события')}>{[1,2,3].map(i=><div key={i}/>)}</div>
-        :error?<div className="events-empty"><div><h3>{t('Не удалось загрузить события')}</h3><p>{t('Попробуйте ещё раз немного позже.')}</p></div>{isSupabaseConfigured && <button className="secondary-action" onClick={()=>{setLoading(true);setAttempt(v=>v+1)}}>{t('Повторить попытку')}</button>}</div>
+        :error?<div className="events-empty"><div><h3>{t('Не удалось загрузить события')}</h3><p>{t('Попробуйте ещё раз немного позже.')}</p></div>{isSupabaseConfigured && <button className="secondary-action" onClick={retry}>{t('Повторить попытку')}</button>}</div>
         :filtered.length?<div className={`editorial-grid catalog-grid premium-event-grid premium-count-${Math.min(filtered.length,3)}`}>{ordered.map(event=><EventCard key={event.id} event={event} featured={filtered.length===1}/>)}</div>
         :<div className="events-empty"><div><h3>{t('Нет подходящих событий')}</h3><p>{t('Измените фильтры или загляните позже.')}</p></div><button className="secondary-action" onClick={reset}>{t('Все события')}</button></div>}
     </main>

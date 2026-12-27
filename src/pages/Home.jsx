@@ -9,23 +9,29 @@ import JetLogo from '../components/JetLogo.jsx'
 import { Footer } from '../components/Footer.jsx'
 import EventCard from '../components/EventCard.jsx'
 import DiscoverySearch from '../components/DiscoverySearch.jsx'
-import { listEvents } from '../lib/api.js'
+import { useUpcomingEvents } from '../lib/useUpcomingEvents.js'
 import { supabase, isSupabaseConfigured } from '../lib/supabaseClient.js'
-import { CATEGORIES, INITIAL_CITIES, dateKey, catalogUrl } from '../lib/discovery.js'
+import { CATEGORIES, INITIAL_CITIES, catalogUrl } from '../lib/discovery.js'
 import heroMobile from '../assets/editorial/hero-mobile.webp'
 import { hero, EDITORIAL_CATEGORIES } from '../lib/editorial.js'
 
-function EventStatus({loading,error,onRetry}) {
-  if (loading) return <><BackupSchedule loading/><div className="event-skeletons" role="status" aria-label="Загружаем события">{[1,2,3].map(i=><div key={i}/>)}</div></>
-  return <>{error&&<BackupSchedule/>}<div className="events-empty">
-    <div><h3>{error ? 'Не удалось загрузить события' : 'Скоро здесь появятся события'}</h3>
-    <p>{error ? 'Попробуйте ещё раз немного позже.' : 'А пока выберите интересующую категорию или расскажите о своём мероприятии.'}</p></div>
-    {error ? (isSupabaseConfigured ? <button className="secondary-action" onClick={onRetry}>Повторить попытку</button> : <Link className="secondary-action" to="/catalog">Перейти в афишу</Link>) : <Link className="secondary-action" to="/organizer">Разместить мероприятие <span aria-hidden="true">↗</span></Link>}
-  </div></>
+function ScheduleStatus({loading,retry}) {
+  const {t}=useLanguage()
+  return <div className="plus-status">
+    <BackupSchedule loading={loading}>
+      <div className="plus-loading" role="status">
+        <JetLogo dark size={48} textClass="text-3xl"/>
+        <p>{t(loading?'Загружаем события':'Не удалось загрузить события')}</p>
+        {loading && <span className="plus-progress" aria-hidden="true"/>}
+      </div>
+    </BackupSchedule>
+    {!loading && isSupabaseConfigured && <button className="secondary-action" onClick={retry}>{t('Повторить попытку')}</button>}
+  </div>
 }
 
 export default function Home() {
   const {t,lang}=useLanguage()
+  const {events,loading,error,retry}=useUpcomingEvents()
   const [artists,setArtists]=useState([])
   useEffect(()=>{
     let live=true
@@ -42,17 +48,6 @@ export default function Home() {
       .then(({data})=>{if(active)setEditorial(data)}).catch(()=>{})
     return ()=>{active=false}
   },[])
-  const [events,setEvents] = useState([])
-  const [loading,setLoading] = useState(isSupabaseConfigured)
-  const [error,setError] = useState(!isSupabaseConfigured)
-  const [retry,setRetry] = useState(0)
-  useEffect(()=>{
-    if (!isSupabaseConfigured) return
-    let active=true
-    listEvents().then(data=>{if(active){setEvents(data.filter(e=>e.rawDate>=dateKey()));setError(false)}})
-      .catch(()=>active&&setError(true)).finally(()=>active&&setLoading(false))
-    return ()=>{active=false}
-  },[retry])
   const cities = [...new Set([...INITIAL_CITIES,...events.map(e=>e.city)])]
   const categories=[...new Set([...CATEGORIES,...events.map(e=>e.category)])]
   const [lead,...visibleEvents]=[...events].sort((a,b)=>a.rawDate.localeCompare(b.rawDate)||(a.time||'').localeCompare(b.time||'')).slice(0,7)
@@ -63,7 +58,7 @@ export default function Home() {
       <Header variant="public"/>
       <main lang={lang}>
         <section className="hero-wrap">
-          {loading?<div className="plus-loading" role="status" aria-label="Загружаем афишу"/>:lead?<Link className="plus-lead premium-featured-event premium-hero" to={'/events/'+lead.id}>
+          {loading||error?<ScheduleStatus loading={loading} retry={retry}/>:lead?<Link className="plus-lead premium-featured-event premium-hero" to={'/events/'+lead.id}>
             <div className="hero-copy">
               <p className="hero-kicker"><span/>{t('Ближайшее событие')} · {lead.city}</p>
               <h1>{lead.title}</h1>
@@ -87,13 +82,14 @@ export default function Home() {
         </section>
 
         <div className="plus-shortcuts"><Link to="/catalog">{t('Вся афиша')} ↗</Link><Link to="/archive">{t('Архив событий')} ↗</Link></div>
-        {(!lead||visibleEvents.length>0)&&<section className="discovery-section premium-events-section" aria-labelledby="events-title">
+        {!loading&&!error&&(!lead||visibleEvents.length>0)&&<section className="discovery-section premium-events-section" aria-labelledby="events-title">
           <div className="section-heading">
             <div><h2 id="events-title">{t('Ещё события')}</h2></div>
 
           </div>
-          {loading || error || !events.length
-            ? <EventStatus loading={loading} error={error} onRetry={()=>{if(isSupabaseConfigured){setLoading(true);setRetry(v=>v+1)}}}/>
+          {!events.length
+            ? <div className="events-empty"><h3>{t('Скоро здесь появятся события')}</h3>
+                <Link className="secondary-action" to="/organizer">{t('Разместить событие')} ↗</Link></div>
             : <div className={`editorial-grid premium-event-grid premium-count-${Math.min(visibleEvents.length,3)}`}>{visibleEvents.map(event=><EventCard key={event.id} event={event} featured={false}/>)}</div>}
         </section>}
         {artists.length>0&&<section className="discovery-section plus-artists">
@@ -101,7 +97,7 @@ export default function Home() {
           <div className="plus-list">{artists.map(a=>{
             const concert=events.find(e=>a.ids.includes(e.dbId))
             return <Link key={a.slug} to={'/artists/'+a.slug}>
-              {concert?.coverImageUrl?<img alt="" loading="lazy" src={concert.coverImageUrl}/>:<span>{a.display_name.slice(0,1)}</span>}
+              {concert?.coverImageUrl?<img alt="" loading="lazy" onError={e=>recoverCover(e,concert.id)} src={concert.coverImageUrl}/>:<span>{a.display_name.slice(0,1)}</span>}
               <div><h3>{a.display_name}</h3>{concert&&<p>{concert.city} · {eventDate(concert,lang)}</p>}</div><b aria-hidden="true">↗</b>
             </Link>
           })}</div>
