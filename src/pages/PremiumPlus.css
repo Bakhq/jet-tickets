@@ -60,3 +60,15 @@
 .plus-loading{min-height:clamp(355px,35vw,470px);border-radius:24px;background:linear-gradient(115deg,#113e38,#092c29)}
 @media(max-width:360px){.jet-header .jet-header-actions{gap:4px}.jet-header .jet-header-inner{padding-inline:10px}}
 @media(min-width:1280px) and (max-width:1450px){.jet-header .jet-header-inner{padding-inline:22px}.jet-header .jet-header-actions,.jet-header .jet-header-inner>nav{gap:12px}}
+
+.plus-status{text-align:center}
+.plus-status>.secondary-action{margin-top:16px}
+.plus-loading{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:16px;color:#fcfbf9;padding:24px}
+.plus-loading p{color:#c7e9de;font-size:16px}
+.plus-progress{height:3px;width:144px;background:#ffffff24;overflow:hidden;border-radius:4px}
+.plus-progress::after{content:"";display:block;width:50%;height:100%;background:#21d5bd;border-radius:inherit}
+@media(prefers-reduced-motion:no-preference){
+ .plus-progress::after{animation:jet-loading 1.2s ease-in-out infinite alternate}
+ @keyframes jet-loading{to{transform:translateX(100%)}}
+}
+@media(max-width:760px){.plus-loading{min-height:clamp(350px,105vw,420px);border-radius:20px}}
