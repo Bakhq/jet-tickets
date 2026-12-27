@@ -9,6 +9,7 @@ const ROUTES={
  '/calendar':['Культурный календарь — Jetūna','Концерты, культурные вечера и встречи памирского сообщества в России.'],
  '/community':['Сообщество — Jetūna','Организаторы культурных мероприятий памирского сообщества.'],
  '/install':['Установить Jetūna — Jetūna','Добавьте афишу памирского сообщества на главный экран смартфона.'],
+ '/organizers':['Организаторам — Jetūna','Как разместить афишу, настроить билеты и отслеживать интерес к событию.'],
  '/about':['О нас — Jetūna',aboutCopy.ru.lead],'/contacts':['Контакты — Jetūna',DEFAULT_DESC],'/privacy':['Политика конфиденциальности — Jetūna',DEFAULT_DESC],'/terms':['Условия использования — Jetūna',DEFAULT_DESC],'/careers':['Вакансии — Jetūna',DEFAULT_DESC],'/pricing':['Тарифы — Jetūna',DEFAULT_DESC],'/refund':['Возврат билета — Jetūna',DEFAULT_DESC]
 }
 export function setSeo(path,title,description,image,index=true){
@@ -22,3 +23,4 @@ export function setSeo(path,title,description,image,index=true){
  for(const [name,value] of Object.entries({'og:title':title,'og:description':description,'og:url':canonical,'og:image':img,'og:image:alt':title}))set('meta[property="'+name+'"]','content',value)
 }
 export function routeSeo(path){const clean=path.replace(/\/$/,'')||'/',data=ROUTES[clean];setSeo(clean,...(data||['Jetūna',DEFAULT_DESC]),null,!!data)}
+

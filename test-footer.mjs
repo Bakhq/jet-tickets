@@ -9,6 +9,7 @@ const destinations = {
   '/calendar':'Культурный календарь', '/archive':'Архив событий',
   '/artists':'Артисты нашего сообщества', '/favorites':'Избранное',
   '/refund':'Возврат билета', '/terms':'Условия использования',
+  '/organizers':'Организаторам', '/pricing':'Тарифы для организаторов',
   '/privacy':'Политика конфиденциальности', '/organizer':'Вход в Jetūna'
 }
 async function run(width) {

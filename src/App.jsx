@@ -28,6 +28,7 @@ const ResetPassword=lazy(()=>import('./pages/ResetPassword.jsx'))
 import About from './pages/About.jsx'
 import Careers from './pages/Careers.jsx'
 import Contacts from './pages/Contacts.jsx'
+const Organizers=lazy(()=>import('./pages/Organizers.jsx'))
 const Pricing=lazy(()=>import('./pages/Pricing.jsx'))
 import Refund from './pages/Refund.jsx'
 import Terms from './pages/Terms.jsx'
@@ -124,6 +125,7 @@ export default function App() {
         <Route path="/admin/moderation" element={<RequireAdmin><CultureAdmin/></RequireAdmin>}/>
         <Route path="/community" element={<Community/>}/>
         <Route path="/favorites" element={<Favorites/>}/>
+        <Route path="/organizers" element={<Organizers/>}/>
         <Route path="/organizers/:id" element={<PublicOrganizer/>}/>
         <Route path="/organizer/profile" element={<RequireOrganizer><OrganizerProfile/></RequireOrganizer>}/>
         <Route path="/events/:id" element={<EventDetail />} />
@@ -191,3 +193,4 @@ export default function App() {
     </>
   )
 }
+

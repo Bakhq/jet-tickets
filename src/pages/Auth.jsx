@@ -10,8 +10,10 @@ const SOCIALS = ['Google']
 export default function Auth() {
   const {t} = useLanguage()
 
-  const [tab, setTab] = useState('login')
-  const [role, setRole] = useState('buyer')
+  const location = useLocation()
+  const organizerSignup = location.state?.organizerSignup === true
+  const [tab, setTab] = useState(organizerSignup ? 'register' : 'login')
+  const [role, setRole] = useState(organizerSignup ? 'organizer' : 'buyer')
   const [error, setError] = useState('')
   const [info, setInfo] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -21,7 +23,7 @@ export default function Auth() {
   const [forgotSent, setForgotSent] = useState(false)
   const [forgotSubmitting, setForgotSubmitting] = useState(false)
   const navigate = useNavigate()
-  const location = useLocation()
+
   const { signIn, signUp, signInWithGoogle, sendPasswordReset,resendConfirmation,session,loading } = useAuth()
 
   const redirectTo = location.state?.from?.pathname ? location.state.from.pathname + (location.state.from.search || '') : '/account'
@@ -408,3 +410,4 @@ export default function Auth() {
     </div>
   )
 }
+
