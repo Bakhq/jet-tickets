@@ -1,3 +1,5 @@
+import "./Account.css"
+import { useLanguage } from '../lib/language.js'
 import { ticketQrDataUrl } from '../lib/ticketQr.js'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
@@ -61,6 +63,8 @@ const STATUS_BADGE_STYLE = {
 }
 
 function RefundModal({ ticket, onClose, onSubmitted }) {
+  const {t} = useLanguage()
+
   const [reason, setReason] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
@@ -88,21 +92,21 @@ function RefundModal({ ticket, onClose, onSubmitted }) {
         className="bg-white rounded-2xl p-6 max-w-[420px] w-full"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="text-base font-semibold text-ink-2 mb-1.5">Запросить возврат</div>
+        <div className="text-base font-semibold text-ink-2 mb-1.5">{t('Запросить возврат')}</div>
         <div className="text-[13px] text-muted mb-4 leading-relaxed">
-          {ticket.eventTitle} · Заказ №{ticket.orderNumber}. По вопросам возврата обратитесь к организатору.
+          {ticket.eventTitle} {t('· Заказ №')}{ticket.orderNumber}{t('. По вопросам возврата обратитесь к организатору.')}
         </div>
         <label className="block mb-4">
-          <span className="block text-[12.5px] font-semibold text-[#4A473F] mb-2">Причина (необязательно)</span>
+          <span className="block text-[12.5px] font-semibold text-[#4A473F] mb-2">{t('Причина (необязательно)')}</span>
           <textarea
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             rows={3}
-            placeholder="Например: не смогу пойти на мероприятие"
+            placeholder={t('Например: не смогу пойти на мероприятие')}
             className="w-full border border-border-2 rounded-[10px] px-4 py-3 text-sm text-ink-2 outline-none focus:border-teal resize-none"
           />
         </label>
-        {error && <div className="text-[13px] font-semibold text-danger mb-3.5">{error}</div>}
+        {error && <div className="text-[13px] font-semibold text-danger mb-3.5">{t(error)}</div>}
         <div className="flex gap-2.5">
           <button
             type="button"
@@ -110,7 +114,7 @@ function RefundModal({ ticket, onClose, onSubmitted }) {
             disabled={submitting}
             className="flex-1 border border-border-2 rounded-[10px] py-2.5 text-sm font-semibold text-ink-2 hover:bg-[#F0EEE6] transition-colors disabled:opacity-60"
           >
-            Отмена
+            {t('Отмена')}
           </button>
           <button
             type="button"
@@ -118,7 +122,7 @@ function RefundModal({ ticket, onClose, onSubmitted }) {
             disabled={submitting}
             className="flex-1 bg-ink text-cream rounded-[10px] py-2.5 text-sm font-semibold hover:opacity-85 transition-opacity disabled:opacity-60"
           >
-            {submitting ? 'Отправляем…' : 'Отправить запрос'}
+            {submitting ? t('Отправляем…') : t('Отправить запрос')}
           </button>
         </div>
       </div>
@@ -127,6 +131,8 @@ function RefundModal({ ticket, onClose, onSubmitted }) {
 }
 
 function TicketCard({ ticket, onRefundRequested }) {
+  const {t} = useLanguage()
+
   const [showQR, setShowQR] = useState(false)
   const [showRefund, setShowRefund] = useState(false)
   const [downloading, setDownloading] = useState(false)
@@ -150,7 +156,7 @@ function TicketCard({ ticket, onRefundRequested }) {
         gradient: ticket.gradient,
       })
     } catch {
-      alert('Не удалось сформировать PDF-билет. Попробуйте ещё раз.')
+      alert(t('Не удалось сформировать PDF-билет. Попробуйте ещё раз.'))
     } finally {
       setDownloading(false)
     }
@@ -175,7 +181,7 @@ function TicketCard({ ticket, onRefundRequested }) {
               {ticket.date} · {ticket.venue}
             </div>
             <div className="text-[13px] text-muted-2">
-              {ticket.tier} × {ticket.qty} · Заказ №{ticket.orderNumber}
+              {ticket.tier} × {ticket.qty} {t('· Заказ №')}{ticket.orderNumber}
             </div>
           </div>
         </div>
@@ -185,12 +191,12 @@ function TicketCard({ ticket, onRefundRequested }) {
             {ticket.date} · {ticket.venue}
           </div>
           <div className="text-[13px] text-muted-2">
-            {ticket.tier} × {ticket.qty} · Заказ №{ticket.orderNumber}
+            {ticket.tier} × {ticket.qty} {t('· Заказ №')}{ticket.orderNumber}
           </div>
         </div>
         <div className="jet-ticket-actions flex items-center justify-between sm:contents">
           <span className={`inline-block text-[11px] font-semibold tracking-wide uppercase px-[11px] py-[5px] rounded-md shrink-0 ${badgeClass}`}>
-            {ticket.status}
+            {t(ticket.status)}
           </span>
           <div className="jet-ticket-action-group flex gap-2.5 shrink-0">
             {/* A pending manual-payment order has no ticket yet — the QR and PDF
@@ -198,17 +204,17 @@ function TicketCard({ ticket, onRefundRequested }) {
                 order has a trusted server-side paid status. */}
             {!canShowTicket ? (
               <span className="text-[12.5px] sm:text-[13px] text-muted-light italic">
-                {ticket.rawStatus === 'pending' ? 'Билет откроется после подтверждения оплаты' : 'QR-код и PDF недоступны для этого статуса'}
+                {ticket.rawStatus === 'pending' ? t('Билет откроется после подтверждения оплаты') : t('QR-код и PDF недоступны для этого статуса')}
               </span>
             ) : (
               <>
-                {ticket.canRequestRefund && <Link to="/contacts" className="border border-border-2 rounded-[9px] px-3 py-2.5 text-[12px] font-semibold">Вопрос по заказу</Link>}
+                {ticket.canRequestRefund && <Link to="/contacts" className="border border-border-2 rounded-[9px] px-3 py-2.5 text-[12px] font-semibold">{t('Вопрос по заказу')}</Link>}
                 <button
                   type="button"
                   onClick={() => setShowQR(true)}
                   className="border border-border-2 rounded-[9px] px-3.5 sm:px-4 py-2.5 text-[12.5px] sm:text-[13px] font-semibold text-ink-2 hover:bg-[#F0EEE6] transition-colors"
                 >
-                  QR-код
+                  {t('QR-код')}
                 </button>
                 <button
                   type="button"
@@ -216,7 +222,7 @@ function TicketCard({ ticket, onRefundRequested }) {
                   disabled={downloading}
                   className="bg-ink text-cream rounded-[9px] px-3.5 sm:px-4 py-2.5 text-[12.5px] sm:text-[13px] font-semibold hover:opacity-85 transition-opacity disabled:opacity-60"
                 >
-                  {downloading ? 'Формируем…' : 'Скачать PDF'}
+                  {downloading ? t('Формируем…') : t('Скачать PDF')}
                 </button>
               </>
             )}
@@ -234,20 +240,20 @@ function TicketCard({ ticket, onRefundRequested }) {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="text-base font-semibold text-ink-2 mb-1">{ticket.eventTitle}</div>
-            <div className="text-[13px] text-muted mb-4">Заказ №{ticket.orderNumber}</div>
+            <div className="text-[13px] text-muted mb-4">{t('Заказ №')}{ticket.orderNumber}</div>
             {qrUrl ? (<img
               src={qrUrl}
-              alt="QR-код билета"
+              alt={t('QR-код билета')}
               width={240}
               height={240}
               className="mx-auto rounded-xl border border-border"
-            />) : <p role="status">QR-код билета недоступен</p>}
+            />) : <p role="status">{t('QR-код билета недоступен')}</p>}
             <button
               type="button"
               onClick={() => setShowQR(false)}
               className="mt-5 w-full border border-border-2 rounded-[10px] py-2.5 text-sm font-semibold text-ink-2 hover:bg-[#F0EEE6] transition-colors"
             >
-              Закрыть
+              {t('Закрыть')}
             </button>
           </div>
         </div>
@@ -268,6 +274,8 @@ function TicketCard({ ticket, onRefundRequested }) {
 }
 
 function ProfileSection() {
+  const {t} = useLanguage()
+
   const { user, profile } = useAuth()
   const [fullName, setFullName] = useState(profile?.full_name || '')
   const [phone, setPhone] = useState(profile?.phone || '')
@@ -299,7 +307,7 @@ function ProfileSection() {
 
   return (
     <div className="bg-white border border-border rounded-2xl p-5 sm:p-7 max-w-[520px]">
-      <div className="text-base sm:text-lg font-bold text-ink-2 mb-5">Личные данные</div>
+      <div className="text-base sm:text-lg font-bold text-ink-2 mb-5">{t('Личные данные')}</div>
 
       {message && (
         <div
@@ -309,13 +317,13 @@ function ProfileSection() {
               : 'bg-danger/10 border border-danger/25 text-danger'
           }`}
         >
-          {message.text}
+          {t(message.text)}
         </div>
       )}
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <label className="block">
-          <span className="block text-[12.5px] sm:text-[13px] font-semibold text-[#4A473F] mb-2">Имя</span>
+          <span className="block text-[12.5px] sm:text-[13px] font-semibold text-[#4A473F] mb-2">{t('Имя')}</span>
           <input
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
@@ -323,7 +331,7 @@ function ProfileSection() {
           />
         </label>
         <label className="block">
-          <span className="block text-[12.5px] sm:text-[13px] font-semibold text-[#4A473F] mb-2">Телефон</span>
+          <span className="block text-[12.5px] sm:text-[13px] font-semibold text-[#4A473F] mb-2">{t('Телефон')}</span>
           <input
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
@@ -339,7 +347,7 @@ function ProfileSection() {
             className="w-full border border-border-2 rounded-[10px] px-4 py-[13px] text-sm text-muted bg-[#F5F3EF] outline-none"
           />
           <span className="block text-[11.5px] text-muted-light mt-1.5">
-            Email нельзя изменить здесь — он привязан к входу в аккаунт.
+            {t('Email нельзя изменить здесь — он привязан к входу в аккаунт.')}
           </span>
         </label>
 
@@ -348,7 +356,7 @@ function ProfileSection() {
           disabled={saving}
           className="self-start bg-teal text-ink font-semibold text-sm px-5 py-3 rounded-[10px] hover:opacity-85 transition-opacity disabled:opacity-60"
         >
-          {saving ? 'Сохраняем…' : 'Сохранить изменения'}
+          {saving ? t('Сохраняем…') : t('Сохранить изменения')}
         </button>
       </form>
     </div>
@@ -356,6 +364,8 @@ function ProfileSection() {
 }
 
 function PaymentsSection() {
+  const {t} = useLanguage()
+
   return (
     <div className="bg-white border border-border rounded-2xl p-5 sm:p-7 max-w-[520px] text-center">
       <div className="w-11 h-11 rounded-full bg-[#F0EEE6] flex items-center justify-center mx-auto mb-4">
@@ -364,15 +374,17 @@ function PaymentsSection() {
           <line x1="3" y1="10" x2="21" y2="10" stroke="#726E63" strokeWidth="1.6" />
         </svg>
       </div>
-      <div className="text-[15px] font-semibold text-ink-2 mb-1.5">Оплата временно недоступна</div>
+      <div className="text-[15px] font-semibold text-ink-2 mb-1.5">{t('Оплата временно недоступна')}</div>
       <div className="text-[13px] leading-relaxed text-muted">
-        Бесплатная регистрация не требует оплаты или банковских реквизитов. Историю прежних заказов можно посмотреть в разделе «Мои билеты».
+        {t('Бесплатная регистрация не требует оплаты или банковских реквизитов. Историю прежних заказов можно посмотреть в разделе «Мои билеты».')}
       </div>
     </div>
   )
 }
 
 export default function Account() {
+  const {t} = useLanguage()
+
   const [params, setParams] = useSearchParams()
   const section = ['tickets','registrations','profile','payments','favorites','follows','notifications','recommendations','security'].includes(params.get('section')) ? params.get('section') : 'registrations'
   const setSection = (value) => setParams({section:value})
@@ -404,9 +416,9 @@ export default function Account() {
 
   const list = tab === 'upcoming' ? tickets.upcoming : tickets.past
   const initials = (profile?.full_name || user?.email || '?')[0].toUpperCase()
-  const fullName = profile?.full_name || user?.email || 'Аккаунт'
+  const fullName = profile?.full_name || user?.email || t('Аккаунт')
 
-  const sectionTitle = { security:'Безопасность',notifications:'Уведомления',recommendations:'Рекомендации',favorites:'Избранное',follows:'Подписки', registrations: 'Мои регистрации', tickets: 'Мои билеты', profile: 'Профиль', payments: 'Способы оплаты' }[section]
+  const sectionTitle = { security:t('Безопасность'),notifications:t('Уведомления'),recommendations:t('Рекомендации'),favorites:t('Избранное'),follows:t('Подписки'), registrations: t('Мои регистрации'), tickets: t('Мои билеты'), profile: t('Профиль'), payments: t('Способы оплаты') }[section]
 
   const handleSignOut = async () => {
     await signOut()
@@ -419,7 +431,7 @@ export default function Account() {
 
       <div className="max-w-[1200px] mx-auto w-full px-5 sm:px-12 py-6 sm:py-10 flex flex-col lg:flex-row items-start gap-6 lg:gap-10">
         {/* SIDEBAR */}
-        <nav aria-label="Разделы личного кабинета" className="jet-account-nav w-full lg:w-[220px] shrink-0 flex flex-row lg:flex-col gap-2 lg:gap-0.5 overflow-x-auto no-scrollbar">
+        <nav aria-label={t('Разделы личного кабинета')} className="jet-account-nav w-full lg:w-[220px] shrink-0 flex flex-row lg:flex-col gap-2 lg:gap-0.5 overflow-x-auto no-scrollbar">
           <div className="hidden lg:flex items-center gap-2.5 py-5 px-1">
             <div className="w-11 h-11 rounded-full bg-teal-band text-teal text-base font-bold flex items-center justify-center">
               {initials}
@@ -442,7 +454,7 @@ export default function Account() {
               }`}
             >
               {item.icon(item.key === section)}
-              {item.label}
+              {t(item.label)}
             </button>
           ))}
           <button
@@ -453,15 +465,15 @@ export default function Account() {
               <path d="M9 5 L4 12 L9 19" stroke="#8A8578" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
               <line x1="4" y1="12" x2="20" y2="12" stroke="#8A8578" strokeWidth="1.6" />
             </svg>
-            Выйти
+            {t('Выйти')}
           </button>
         </nav>
 
         {/* CONTENT */}
         <div className="flex-1 w-full min-w-0">
-          <div className="text-2xl sm:text-[30px] font-bold tracking-tight text-ink-2 mb-5 sm:mb-6">
+          <h1 className="text-2xl sm:text-[30px] font-bold tracking-tight text-ink-2 mb-5 sm:mb-6">
             {sectionTitle}
-          </div>
+          </h1>
 
           {section === 'tickets' && (
             <>
@@ -472,7 +484,7 @@ export default function Account() {
                     tab === 'upcoming' ? 'text-ink-2 border-teal' : 'text-muted border-transparent'
                   }`}
                 >
-                  Предстоящие ({tickets.upcoming.length})
+                  {t('Предстоящие (')}{tickets.upcoming.length})
                 </button>
                 <button
                   onClick={() => setTab('past')}
@@ -480,15 +492,15 @@ export default function Account() {
                     tab === 'past' ? 'text-ink-2 border-teal' : 'text-muted border-transparent'
                   }`}
                 >
-                  Прошедшие ({tickets.past.length})
+                  {t('Прошедшие (')}{tickets.past.length})
                 </button>
               </div>
 
               {loading ? (
-                <div className="text-sm text-muted py-8 text-center">Загружаем билеты…</div>
+                <div className="text-sm text-muted py-8 text-center">{t('Загружаем билеты…')}</div>
               ) : list.length === 0 ? (
                 <div className="text-sm text-muted py-8 text-center">
-                  {tab === 'upcoming' ? 'Предстоящих билетов для входа пока нет.' : 'Пока нет прошедших билетов.'}
+                  {tab === 'upcoming' ? t('Предстоящих билетов для входа пока нет.') : t('Пока нет прошедших билетов.')}
                 </div>
               ) : (
                 <div className="flex flex-col gap-3.5 sm:gap-4">
@@ -502,7 +514,7 @@ export default function Account() {
 
           {section === 'registrations' && user && <MyRegistrations key={user.id} userId={user.id}/>}
           {section === 'favorites' && user && <SavedCommunity key={user.id+section} uid={user.id} kind={section}/>}
-          {section === 'follows' && user && <><h3 className="text-lg font-semibold mb-3">Артисты</h3><SavedCommunity key={user.id+'artists'} uid={user.id} kind="artists"/><h3 className="text-lg font-semibold mt-8 mb-3">Организаторы</h3><SavedCommunity key={user.id+'follows'} uid={user.id} kind="follows"/></>}
+          {section === 'follows' && user && <><h3 className="text-lg font-semibold mb-3">{t('Артисты')}</h3><SavedCommunity key={user.id+'artists'} uid={user.id} kind="artists"/><h3 className="text-lg font-semibold mt-8 mb-3">{t('Организаторы')}</h3><SavedCommunity key={user.id+'follows'} uid={user.id} kind="follows"/></>}
           {['notifications','recommendations'].includes(section) && user && <Audience key={user.id+section} uid={user.id} mode={section}/>}
           {section === 'security' && user && <AccountSecurity key={user.id}/>}
           {section === 'profile' && <ProfileSection />}

@@ -1,3 +1,4 @@
+import { useLanguage } from '../lib/language.js'
 import { useEffect,useState } from 'react'
 import { Link,useLocation, useNavigate } from 'react-router-dom'
 import SimpleHeader from '../components/SimpleHeader.jsx'
@@ -7,6 +8,8 @@ import { useAuth } from '../context/AuthContext.jsx'
 const SOCIALS = ['Google']
 
 export default function Auth() {
+  const {t} = useLanguage()
+
   const [tab, setTab] = useState('login')
   const [role, setRole] = useState('buyer')
   const [error, setError] = useState('')
@@ -136,7 +139,7 @@ export default function Auth() {
 
   return (
     <div className="jet-auth min-h-screen flex flex-col">
-      <h1 className="sr-only">{forgotMode?'Восстановление доступа':tab==='register'?'Регистрация':'Вход в Jetūna'}</h1>
+      <h1 className="sr-only">{forgotMode?t('Восстановление доступа'):tab==='register'?t('Регистрация'):t('Вход в Jetūna')}</h1>
       <SimpleHeader center action={{ label: '✕', to: '/' }} />
 
       <div className="flex items-center justify-center px-5 sm:px-6 py-8 sm:py-16 pb-12 sm:pb-24">
@@ -148,23 +151,23 @@ export default function Auth() {
                 onClick={closeForgot}
                 className="text-xs sm:text-[13px] font-semibold text-muted-2 mb-5 sm:mb-6 hover:text-ink-2 transition-colors"
               >
-                ← Назад ко входу
+                {t('← Назад ко входу')}
               </button>
 
-              <div className="text-lg sm:text-xl font-bold text-ink-2 mb-1.5">{resendMode?'Подтверждение почты':'Восстановление пароля'}</div>
+              <div className="text-lg sm:text-xl font-bold text-ink-2 mb-1.5">{resendMode?t('Подтверждение почты'):t('Восстановление пароля')}</div>
               <div className="text-xs sm:text-[13px] text-muted mb-5 sm:mb-6">
-                {resendMode?'Укажите email для повторного запроса подтверждения.':'Укажите email аккаунта — запросим ссылку для смены пароля.'}
+                {resendMode?t('Укажите email для повторного запроса подтверждения.'):t('Укажите email аккаунта — запросим ссылку для смены пароля.')}
               </div>
 
               {error && (
                 <div role="alert" className="bg-danger/10 border border-danger/25 text-danger text-[13px] font-semibold rounded-xl px-3.5 py-3 mb-4">
-                  {error}
+                  {t(error)}
                 </div>
               )}
 
               {forgotSent ? (
                 <div role="status" className="bg-teal/[0.12] border border-teal/30 text-teal-deep text-[13px] font-semibold rounded-xl px-3.5 py-3">
-                  {neutralEmailNotice}
+                  {t(neutralEmailNotice)}
                 </div>
               ) : (
                 <form onSubmit={handleForgotSubmit}>
@@ -185,7 +188,7 @@ export default function Auth() {
                     disabled={forgotSubmitting}
                     className="block w-full text-center bg-teal text-ink font-bold text-sm sm:text-[15px] py-3.5 rounded-[10px] hover:opacity-85 transition-opacity disabled:opacity-60"
                   >
-                    {forgotSubmitting ? 'Отправляем…' : resendMode?'Запросить письмо':'Отправить ссылку'}
+                    {forgotSubmitting ? t('Отправляем…') : resendMode?t('Запросить письмо'):t('Отправить ссылку')}
                   </button>
                 </form>
               )}
@@ -202,7 +205,7 @@ export default function Auth() {
                     tab === 'login' ? 'text-ink-2 border-teal' : 'text-muted border-transparent'
                   }`}
                 >
-                  Вход
+                  {t('Вход')}
                 </button>
                 <button
                   onClick={() => {
@@ -213,26 +216,26 @@ export default function Auth() {
                     tab === 'register' ? 'text-ink-2 border-teal' : 'text-muted border-transparent'
                   }`}
                 >
-                  Регистрация
+                  {t('Регистрация')}
                 </button>
               </div>
 
               {error && (
                 <div role="alert" className="bg-danger/10 border border-danger/25 text-danger text-[13px] font-semibold rounded-xl px-3.5 py-3 mb-4">
-                  {error}
+                  {t(error)}
                 </div>
               )}
               {info && !error && (
                 <div role="status" className="bg-teal/[0.12] border border-teal/30 text-teal-deep text-[13px] font-semibold rounded-xl px-3.5 py-3 mb-4">
-                  {info}
+                  {t(info)}
                 </div>
               )}
 
               {tab === 'login' ? (
                 <>
-                  <div className="text-lg sm:text-xl font-bold text-ink-2 mb-1.5">С возвращением</div>
+                  <div className="text-lg sm:text-xl font-bold text-ink-2 mb-1.5">{t('С возвращением')}</div>
                   <div className="text-xs sm:text-[13px] text-muted mb-5 sm:mb-6">
-                    Войдите, чтобы сохранять афиши, подписываться на артистов и управлять регистрациями.
+                    {t('Войдите, чтобы сохранять афиши, подписываться на артистов и управлять регистрациями.')}
                   </div>
 
                   <form onSubmit={handleLogin}>
@@ -248,7 +251,7 @@ export default function Auth() {
                       />
                     </label>
                     <label className="block mb-2.5">
-                      <span className="block text-xs sm:text-[13px] font-semibold text-[#4A473F] mb-2">Пароль</span>
+                      <span className="block text-xs sm:text-[13px] font-semibold text-[#4A473F] mb-2">{t('Пароль')}</span>
                       <input
                         type="password"
                         name="password"
@@ -263,9 +266,9 @@ export default function Auth() {
                         onClick={()=>openForgot(false)}
                         className="text-xs sm:text-[13px] text-teal-deep font-semibold hover:underline"
                       >
-                        Забыли пароль?
+                        {t('Забыли пароль?')}
                       </button>
-                      <div><button type="button" className="text-xs text-teal-deep font-semibold mt-2" onClick={()=>openForgot(true)}>Не пришло письмо подтверждения?</button></div>
+                      <div><button type="button" className="text-xs text-teal-deep font-semibold mt-2" onClick={()=>openForgot(true)}>{t('Не пришло письмо подтверждения?')}</button></div>
                     </div>
 
                     <button
@@ -273,14 +276,14 @@ export default function Auth() {
                       disabled={submitting}
                       className="block w-full text-center bg-teal text-ink font-bold text-sm sm:text-[15px] py-3.5 rounded-[10px] mb-5 hover:opacity-85 transition-opacity disabled:opacity-60"
                     >
-                      {submitting ? 'Входим…' : 'Войти'}
+                      {submitting ? t('Входим…') : t('Войти')}
                     </button>
                   </form>
 
                   <div className="flex items-center gap-2.5 sm:gap-3 mb-4 sm:mb-5">
                     <div className="flex-1 h-px bg-border" />
                     <span className="text-[11px] sm:text-xs text-muted-light whitespace-nowrap">
-                      или войдите через
+                      {t('или войдите через')}
                     </span>
                     <div className="flex-1 h-px bg-border" />
                   </div>
@@ -290,7 +293,7 @@ export default function Auth() {
                       <button
                         key={s}
                         type="button"
-                        title={s === 'Google' ? 'Войти через Google' : 'Этот способ входа пока недоступен'}
+                        title={s === 'Google' ? t('Войти через Google') : t('Этот способ входа пока недоступен')}
                         onClick={() => handleSocialClick(s)}
                         className="flex-1 text-center border border-border-2 rounded-[10px] py-2.5 sm:py-[11px] text-[13px] font-semibold text-[#4A473F] hover:border-muted-light transition-colors"
                       >
@@ -300,17 +303,17 @@ export default function Auth() {
                   </div>
 
                   <div className="text-center text-xs sm:text-[13px] text-muted">
-                    Нет аккаунта?{' '}
+                    {t('Нет аккаунта?')}{' '}
                     <button onClick={() => setTab('register')} className="font-semibold text-teal-deep">
-                      Зарегистрироваться
+                      {t('Зарегистрироваться')}
                     </button>
                   </div>
                 </>
               ) : (
                 <>
-                  <div className="text-lg sm:text-xl font-bold text-ink-2 mb-1.5">Создать аккаунт</div>
+                  <div className="text-lg sm:text-xl font-bold text-ink-2 mb-1.5">{t('Создать аккаунт')}</div>
                   <div className="text-xs sm:text-[13px] text-muted mb-5 sm:mb-6">
-                    Это займёт меньше минуты.
+                    {t('Это займёт меньше минуты.')}
                   </div>
 
                   <div className="flex gap-2 mb-5">
@@ -321,7 +324,7 @@ export default function Auth() {
                         role === 'buyer' ? 'border-teal bg-teal/[0.08] text-teal-deep' : 'border-border-2 text-muted'
                       }`}
                     >
-                      Ищу события
+                      {t('Ищу события')}
                     </button>
                     <button
                       type="button"
@@ -330,13 +333,13 @@ export default function Auth() {
                         role === 'organizer' ? 'border-teal bg-teal/[0.08] text-teal-deep' : 'border-border-2 text-muted'
                       }`}
                     >
-                      Организую события
+                      {t('Организую события')}
                     </button>
                   </div>
 
                   <form onSubmit={handleRegister}>
                     <label className="block mb-3.5">
-                      <span className="block text-xs sm:text-[13px] font-semibold text-[#4A473F] mb-2">Имя</span>
+                      <span className="block text-xs sm:text-[13px] font-semibold text-[#4A473F] mb-2">{t('Имя')}</span>
                       <input
                         name="fullName"
                         required
@@ -346,11 +349,11 @@ export default function Auth() {
                     {role === 'organizer' && (
                       <label className="block mb-3.5">
                         <span className="block text-xs sm:text-[13px] font-semibold text-[#4A473F] mb-2">
-                          Компания / продюсерский центр
+                          {t('Компания / продюсерский центр')}
                         </span>
                         <input
                           name="companyName"
-                          placeholder="Необязательно"
+                          placeholder={t('Необязательно')}
                           className="w-full border border-border-2 rounded-[10px] px-3.5 sm:px-4 py-3 text-sm text-ink-2 outline-none focus:border-teal"
                         />
                       </label>
@@ -367,7 +370,7 @@ export default function Auth() {
                       />
                     </label>
                     <label className="block mb-5">
-                      <span className="block text-xs sm:text-[13px] font-semibold text-[#4A473F] mb-2">Пароль</span>
+                      <span className="block text-xs sm:text-[13px] font-semibold text-[#4A473F] mb-2">{t('Пароль')}</span>
                       <input
                         type="password"
                         name="password"
@@ -378,22 +381,22 @@ export default function Auth() {
                       />
                     </label>
 
-                    <p className="text-xs text-muted mb-3">Не менее 12 символов. Используйте уникальный пароль.</p>
-                    <label className="block mb-4"><span className="block text-xs font-semibold mb-2">Повторите пароль</span><input type="password" name="confirmPassword" autoComplete="new-password" required minLength={MIN_NEW_PASSWORD} className="w-full border border-border-2 rounded-[10px] px-4 py-3 text-sm"/></label>
-                    <label className="flex items-start gap-2 text-xs text-muted mb-5"><input type="checkbox" name="terms" required className="mt-1"/><span>Принимаю <Link to="/terms" target="_blank" rel="noopener noreferrer" className="text-teal-deep underline">условия использования</Link> и ознакомлен с <Link to="/privacy" target="_blank" rel="noopener noreferrer" className="text-teal-deep underline">политикой конфиденциальности</Link>.</span></label>
+                    <p className="text-xs text-muted mb-3">{t('Не менее 12 символов. Используйте уникальный пароль.')}</p>
+                    <label className="block mb-4"><span className="block text-xs font-semibold mb-2">{t('Повторите пароль')}</span><input type="password" name="confirmPassword" autoComplete="new-password" required minLength={MIN_NEW_PASSWORD} className="w-full border border-border-2 rounded-[10px] px-4 py-3 text-sm"/></label>
+                    <label className="flex items-start gap-2 text-xs text-muted mb-5"><input type="checkbox" name="terms" required className="mt-1"/><span>{t('Принимаю')} <Link to="/terms" target="_blank" rel="noopener noreferrer" className="text-teal-deep underline">{t('условия использования')}</Link> {t('и ознакомлен с')} <Link to="/privacy" target="_blank" rel="noopener noreferrer" className="text-teal-deep underline">{t('политикой конфиденциальности')}</Link>.</span></label>
                     <button
                       type="submit"
                       disabled={submitting}
                       className="block w-full text-center bg-teal text-ink font-bold text-sm sm:text-[15px] py-3.5 rounded-[10px] mb-5 hover:opacity-85 transition-opacity disabled:opacity-60"
                     >
-                      {submitting ? 'Создаём аккаунт…' : 'Зарегистрироваться'}
+                      {submitting ? t('Создаём аккаунт…') : t('Зарегистрироваться')}
                     </button>
                   </form>
 
                   <div className="text-center text-xs sm:text-[13px] text-muted">
-                    Уже есть аккаунт?{' '}
+                    {t('Уже есть аккаунт?')}{' '}
                     <button onClick={() => setTab('login')} className="font-semibold text-teal-deep">
-                      Войти
+                      {t('Войти')}
                     </button>
                   </div>
                 </>

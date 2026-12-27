@@ -1,9 +1,12 @@
+import { useLanguage, switchLanguage } from '../lib/language.js'
 import { Link } from 'react-router-dom'
 import JetLogo from './JetLogo.jsx'
 
 // Used on Checkout, OrderConfirmation, Auth — a minimal header with no site nav.
 // action: { label, to } renders a right-aligned link/button (e.g. "✕ Отмена").
 export default function SimpleHeader({ note, action, center = false }) {
+  const {t,lang} = useLanguage()
+
   return (
     <header className="jet-simple-header bg-white border-b border-border">
       <div
@@ -11,6 +14,9 @@ export default function SimpleHeader({ note, action, center = false }) {
           center ? 'justify-center relative' : 'justify-between'
         }`}
       >
+        {center && <button type="button" className="absolute left-3 sm:left-12 min-h-11 min-w-11 rounded-xl border border-border font-semibold text-sm"
+          aria-label={lang==='ru'?'Переключить на тоҷикӣ':'Переключить на русский'}
+          onClick={switchLanguage}>{lang==='ru'?'TG':'RU'}</button>}
         <Link to="/">
           <JetLogo size={20} textClass="text-lg sm:text-[22px]" />
         </Link>
@@ -26,7 +32,7 @@ export default function SimpleHeader({ note, action, center = false }) {
         {action && (
           <Link
             to={action.to}
-            aria-label={action.label==='✕'?'Закрыть и вернуться на главную':undefined}
+            aria-label={action.label==='✕'?t('Закрыть и вернуться на главную'):undefined}
             className={`text-sm font-semibold text-muted-2 ${center ? 'absolute right-3 sm:right-12 min-w-11 min-h-11 grid place-items-center' : ''}`}
           >
             {action.label}
