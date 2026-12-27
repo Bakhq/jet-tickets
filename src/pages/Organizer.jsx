@@ -59,6 +59,7 @@ export default function Organizer() {
   const totalSold = soldEvents.reduce((sum, e) => sum + (e.sold || 0), 0)
   const totalRevenue = soldEvents.reduce((sum, e) => sum + (e.revenue || 0), 0)
   const activeCount = events.filter(e=>['active','low'].includes(e.status)).length
+  const draftCount=events.filter(e=>e.status==='draft').length
   const pendingCount=events.filter(e=>e.status==='pending_review').length
   const rejectedCount=events.filter(e=>e.status==='rejected').length
   const shown=events.filter(e=>(filter==='all'||(filter==='active'?['active','low'].includes(e.status):e.status===filter))&&e.title.toLowerCase().includes(query.trim().toLowerCase()))
@@ -119,11 +120,14 @@ export default function Organizer() {
 
           {events.length>0&&<div className="bg-white border border-border rounded-2xl p-4 sm:p-5 mb-6">
             <div className="flex flex-wrap gap-2 mb-4 text-sm">
-              <button onClick={()=>setFilter('pending_review')} className="secondary-action">На модерации: {pendingCount}</button>
-              <button onClick={()=>setFilter('rejected')} className="secondary-action">На доработку: {rejectedCount}</button>
+              <button onClick={()=>setFilter('all')} aria-pressed={filter==='all'} className="secondary-action">Все: {events.length}</button>
+              <button onClick={()=>setFilter('draft')} aria-pressed={filter==='draft'} className="secondary-action">Черновики: {draftCount}</button>
+              <button aria-pressed={filter==='pending_review'} onClick={()=>setFilter('pending_review')} className="secondary-action">На модерации: {pendingCount}</button>
+              <button aria-pressed={filter==='rejected'} onClick={()=>setFilter('rejected')} className="secondary-action">На доработку: {rejectedCount}</button>
             </div>
             <div className="grid gap-3 sm:grid-cols-2"><label className="community-search">Поиск по названию<input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Название мероприятия"/></label><label className="community-search">Статус<select className="w-full border border-border-2 rounded-xl p-3 bg-white" value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">Все события</option><option value="active">Опубликованные</option><option value="pending_review">На модерации</option><option value="rejected">На доработку</option><option value="draft">Черновики</option><option value="completed">Завершённые</option><option value="cancelled">Отменённые</option></select></label></div>
           </div>}
+          {(query||filter!=='all')&&<div className="flex flex-wrap gap-3 mb-4 items-center"><span role="status">Найдено: {shown.length}</span>{shown.length>0&&<button className="inline-action" onClick={()=>{setFilter('all');setQuery('')}}>Сбросить фильтры</button>}</div>}
           {events.length === 0 ? (
             <div className="bg-white border border-border rounded-2xl p-8 text-center text-sm text-muted">
               У вас пока нет событий.{' '}
@@ -151,7 +155,7 @@ export default function Organizer() {
                     key={ev.eventId}
                     className="grid grid-cols-[2fr_1fr_1fr_1fr_0.8fr_0.8fr] items-center px-6 py-4 border-b border-[#F0EEE6] last:border-0 hover:bg-[#FAF9F6] transition-colors"
                   >
-                    <Link to={`/events/${ev.eventId}`} className="text-sm font-semibold text-ink-2 hover:underline">{ev.title} ↗</Link>
+                    <Link to={["active","low"].includes(ev.status) ? `/events/${ev.eventId}` : `/organizer/events/${ev.eventId}/edit`} className="text-sm font-semibold text-ink-2 hover:underline">{ev.title} ↗</Link>
                     <div className="text-[13px] text-muted-2">{ev.date ?? '—'}</div>
                     <div className="text-[13px] text-muted-2">
                       {ev.sold != null ? `${ev.sold} / ${ev.capacity}` : '—'}
@@ -180,11 +184,11 @@ export default function Organizer() {
                   {shown.map((ev) => (
                     <div key={ev.eventId} className="bg-white border border-border rounded-[13px] p-4">
                       <div className="flex items-center justify-between mb-2.5">
-                        <Link to={`/events/${ev.eventId}`} className="text-sm font-semibold text-ink-2 hover:underline">{ev.title} ↗</Link>
+                        <Link to={["active","low"].includes(ev.status) ? `/events/${ev.eventId}` : `/organizer/events/${ev.eventId}/edit`} className="text-sm font-semibold text-ink-2 hover:underline">{ev.title} ↗</Link>
                         <StatusBadge status={ev.status} />
                       </div>
                       <div className="text-xs text-muted-2 mb-2">
-                        {ev.date ? `${ev.date} · ${ev.sold} / ${ev.capacity} продано` : 'Дата не назначена'}
+                        {ev.date ? `${ev.date} · ${ev.sold} / ${ev.capacity} продано` : 'Дата в редакторе'}
                       </div>
                       <div className="flex items-center justify-between">
                         <span className="text-sm font-semibold text-ink-2">

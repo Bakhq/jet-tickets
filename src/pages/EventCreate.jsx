@@ -5,7 +5,7 @@ import OrganizerShell from '../components/OrganizerShell.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 import { createEvent, generateEventSlug, getEvent, updateEvent } from '../lib/api.js'
 import { supabase } from '../lib/supabaseClient.js'
-import { CATEGORIES } from '../lib/discovery.js'
+import { CATEGORIES, dateKey } from '../lib/discovery.js'
 
 // Mirrors the event-covers bucket's own restrictions (see Storage settings)
 // so a rejected file gets a clear message here instead of a raw upload error.
@@ -13,11 +13,13 @@ const MAX_COVER_BYTES = 5 * 1024 * 1024
 const COVER_EXTENSIONS = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }
 const ALLOWED_COVER_TYPES = Object.keys(COVER_EXTENSIONS)
 
-function Field({ label, name, placeholder, value, onChange, defaultValue }) {
+function Field({ issue, label, name, placeholder, value, onChange, defaultValue }) {
   return (
-    <label className="block">
+    <div><label className="block">
       <span className="block text-[12.5px] sm:text-[13px] font-semibold text-[#4A473F] mb-2">{label}</span>
       <input
+        aria-invalid={issue ? true : undefined}
+        aria-describedby={issue ? 'event-field-error' : undefined}
         name={name}
         placeholder={placeholder}
         value={value}
@@ -26,6 +28,8 @@ function Field({ label, name, placeholder, value, onChange, defaultValue }) {
         className="w-full border border-border-2 bg-white rounded-[10px] px-4 py-[13px] text-sm text-ink-2 placeholder:text-muted outline-none focus:border-teal"
       />
     </label>
+      {issue && <span id="event-field-error" role="alert" className="block mt-2 text-sm text-danger">{issue}</span>}
+    </div>
   )
 }
 
@@ -86,8 +90,28 @@ export default function EventCreate() {
   const [tiers, setTiers] = useState([])
   const [freeRegistrationEnabled, setFreeRegistrationEnabled] = useState(false)
   const [address, setAddress] = useState('')
+  const [preview,setPreview] = useState(null)
+  const [dirty,setDirty] = useState(false)
+  const saveLock = useRef(false)
+  const [invalidName,setInvalidName] = useState('')
+  const alertRef = useRef(null)
+  useEffect(()=>{
+    if (!dirty) return
+    const warn = e => { e.preventDefault(); e.returnValue = '' }
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  },[dirty])
+  const changed = () => {
+    setDirty(true)
+    setInvalidName('')
+    setPreview(null)
+    setError('')
+  }
   const [saved, setSaved] = useState(null)
   const [error, setError] = useState('')
+  useEffect(()=>{
+    if (saved || (error && !invalidName)) alertRef.current?.focus()
+  },[error,saved,invalidName])
   const [submitting, setSubmitting] = useState(false)
   const [coverFile, setCoverFile] = useState(null)
   const [coverPreview, setCoverPreview] = useState(null)
@@ -162,6 +186,8 @@ export default function EventCreate() {
       setCoverError('Файл больше 5 МБ — выберите изображение меньшего размера.')
       return
     }
+    changed()
+    if (coverInputRef.current) coverInputRef.current.value = ''
     setCoverFile(file)
     setCoverPreview((prev) => {
       if (prev && !coverIsRemote) URL.revokeObjectURL(prev)
@@ -175,6 +201,7 @@ export default function EventCreate() {
       if (prev && !coverIsRemote) URL.revokeObjectURL(prev)
       return null
     })
+    changed()
     setCoverFile(null)
     setCoverIsRemote(false)
     setCoverError('')
@@ -182,6 +209,7 @@ export default function EventCreate() {
   }
 
   const buildAndSave = async (formEl, publish) => {
+    if (saveLock.current || saved) return
     setError('')
 
     const form = new FormData(formEl)
@@ -194,18 +222,22 @@ export default function EventCreate() {
     const formCity = (isEdit ? city : form.get('city')?.toString())?.trim()
     const formVenue = (isEdit ? venue : form.get('venue')?.toString())?.trim()
 
-    if (!formTitle || !formCity || !formVenue) {
-      setError('Заполните хотя бы название, город и площадку.')
-      return
+    const eventDate = parseRuDate(dateRaw)
+    const eventTime = parseTime(timeRaw)
+    const invalid = (name, message) => {
+      setInvalidName(name)
+      setError(message)
+      formEl.elements.namedItem(name)?.focus()
     }
+    if (!formTitle) return invalid('title','Укажите название события.')
+    if (!eventDate) return invalid('date','Укажите существующую дату в формате дд.мм.гггг.')
+    if (publish && eventDate < dateKey()) return invalid('date','Для модерации выберите сегодняшнюю или будущую дату.')
+    if (!eventTime) return invalid('time','Укажите время начала от 00:00 до 23:59.')
+    if (!formCity) return invalid('city','Укажите город.')
+    if (!formVenue) return invalid('venue','Укажите площадку.')
 
-    const eventDate = parseRuDate(dateRaw) || (publish ? null : '2026-12-31')
-    if (publish && !eventDate) {
-      setError('Укажите дату в формате дд.мм.гггг.')
-      return
-    }
-    const eventTime = parseTime(timeRaw) || '19:00'
-
+    setInvalidName('')
+    saveLock.current = true
     setSubmitting(true)
     try {
       // The slug doubles as the storage path for the cover, so it has to
@@ -273,12 +305,14 @@ export default function EventCreate() {
           coverImageUrl: coverImageUrl || null,
         })
       }
+      setDirty(false)
       setSaved(publish ? 'pending' : 'draft')
       setTimeout(() => navigate('/organizer'), 1200)
     } catch (err) {
       setError(err.message || 'Не удалось сохранить событие.')
     } finally {
       setUploadingCover(false)
+      saveLock.current = false
       setSubmitting(false)
     }
   }
@@ -315,18 +349,6 @@ export default function EventCreate() {
 
       <p className="text-sm text-muted mb-4">Новые и изменённые афиши публикуются после проверки редакцией. При редактировании опубликованной афиши она временно скрывается до повторного одобрения.</p>
       {moderationNote&&<p className="review-row">Комментарий редакции: {moderationNote}</p>}
-      {error && (
-        <div className="bg-danger/10 border border-danger/25 text-danger text-sm font-semibold rounded-xl px-4 py-3.5 mb-6">
-          {error}
-        </div>
-      )}
-
-      {saved && (
-        <div className="bg-teal/[0.12] border border-teal/30 text-teal-deep text-sm font-semibold rounded-xl px-4 py-3.5 mb-6">
-          {saved === 'draft' ? 'Черновик сохранён.' : 'Афиша отправлена на модерацию.'} Переходим в дашборд…
-        </div>
-      )}
-
       {isEdit && !freeRegistrationEnabled && tiers.some(t=>t.id&&Number(t.price)>0) && (
         <section className="max-w-[820px] bg-white border border-border rounded-2xl p-5 sm:p-7 mb-6">
           <h2 className="font-bold text-lg">Количество билетов по тарифам</h2>
@@ -335,12 +357,15 @@ export default function EventCreate() {
         </section>
       )}
       <form
+        onChange={changed}
         onSubmit={(e) => {
           e.preventDefault()
           buildAndSave(e.target, true)
         }}
         className="max-w-[820px]"
       >
+        <fieldset disabled={submitting || !!saved} className="min-w-0">
+        <p className="text-sm text-muted mb-4">Для сохранения укажите название, дату, время начала, город и площадку.</p>
         {/* BASICS */}
         <div className="bg-white border border-border rounded-2xl p-5 sm:p-7 mb-5">
           <div className="text-[15px] sm:text-base font-bold text-ink-2 mb-4 sm:mb-5">
@@ -350,6 +375,7 @@ export default function EventCreate() {
             <Field
               label="Название события"
               name="title"
+              issue={invalidName==='title' ? error : ''}
               placeholder="Например: Джаз в парке: зима"
               value={isEdit ? title : undefined}
               onChange={isEdit ? (e) => setTitle(e.target.value) : undefined}
@@ -397,6 +423,7 @@ export default function EventCreate() {
             <Field
               label="Дата"
               name="date"
+              issue={invalidName==='date' ? error : ''}
               placeholder="дд.мм.гггг"
               value={isEdit ? dateText : undefined}
               onChange={isEdit ? (e) => setDateText(e.target.value) : undefined}
@@ -404,6 +431,7 @@ export default function EventCreate() {
             <Field
               label="Время начала"
               name="time"
+              issue={invalidName==='time' ? error : ''}
               placeholder="чч:мм"
               value={isEdit ? timeText : undefined}
               onChange={isEdit ? (e) => setTimeText(e.target.value) : undefined}
@@ -413,6 +441,7 @@ export default function EventCreate() {
             <Field
               label="Город"
               name="city"
+              issue={invalidName==='city' ? error : ''}
               placeholder="Например: Москва"
               value={isEdit ? city : undefined}
               onChange={isEdit ? (e) => setCity(e.target.value) : undefined}
@@ -420,6 +449,7 @@ export default function EventCreate() {
             <Field
               label="Площадка / адрес"
               name="venue"
+              issue={invalidName==='venue' ? error : ''}
               placeholder="Название площадки, улица, дом"
               value={isEdit ? venue : undefined}
               onChange={isEdit ? (e) => setVenue(e.target.value) : undefined}
@@ -433,6 +463,13 @@ export default function EventCreate() {
             Обложка события
           </div>
 
+          <input
+            id="event-cover-file" ref={coverInputRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            className="hidden"
+            onChange={(e) => acceptCoverFile(e.target.files?.[0])}
+          />
           {coverPreview ? (
             <div className="relative rounded-xl overflow-hidden border border-border-2">
               <img src={coverPreview} alt="Превью обложки" className="w-full h-[160px] sm:h-[200px] object-cover" />
@@ -460,7 +497,7 @@ export default function EventCreate() {
               )}
             </div>
           ) : (
-            <label
+            <label htmlFor="event-cover-file"
               onDragOver={(e) => e.preventDefault()}
               onDrop={(e) => {
                 e.preventDefault()
@@ -468,13 +505,7 @@ export default function EventCreate() {
               }}
               className="border-[1.5px] border-dashed border-border-2 rounded-xl px-6 py-7 sm:py-8 flex flex-col items-center gap-2 cursor-pointer hover:border-teal transition-colors"
             >
-              <input
-                ref={coverInputRef}
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                className="hidden"
-                onChange={(e) => acceptCoverFile(e.target.files?.[0])}
-              />
+
               <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
                 <path d="M12 4 V16 M6 10 L12 4 L18 10" stroke="#B7B2A5" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
                 <path d="M4 18 H20" stroke="#B7B2A5" strokeWidth="1.6" strokeLinecap="round" />
@@ -497,6 +528,21 @@ export default function EventCreate() {
         </div>
         {!freeRegistrationEnabled && <p className="text-sm text-muted mb-6">{isEdit && tiers.length > 0 ? "Существующие билетные тарифы сохранены. " : ""}Цену билета назначает администратор при модерации. После создания тарифа вы сможете указать количество билетов в редакторе события. Продажи пока отключены.</p>}
 
+        <button type="button" className="secondary-action mb-4" aria-expanded={!!preview}
+          onClick={e=>setPreview(preview ? null : Object.fromEntries(new FormData(e.currentTarget.form)))}>
+          {preview ? 'Скрыть предпросмотр' : 'Предпросмотр афиши'}
+        </button>
+        {preview && <section aria-label="Предпросмотр афиши" className="rounded-2xl bg-ink text-cream overflow-hidden mb-5 break-words">
+          {coverPreview && <img className="w-full max-h-80 object-contain" src={coverPreview} alt="" />}
+          <div className="p-5 sm:p-7">
+            <p className="text-teal text-sm">{preview.category} · {preview.ageRating}</p>
+            <h2 className="font-bold text-2xl my-3">{preview.title.trim() || 'Без названия'}</h2>
+            <p>{isoToRuDate(parseRuDate(preview.date)) || 'Уточните дату'} · {parseTime(preview.time) || 'Уточните время'}</p>
+            <p>{[preview.city,preview.venue,address].filter(Boolean).join(' · ')}</p>
+            <p className="whitespace-pre-wrap my-4">{preview.description}</p>
+            <p className="text-sm">{freeRegistrationEnabled ? 'Бесплатная регистрация' : 'Продажи отключены'}</p>
+          </div>
+        </section>}
         {/* ACTIONS */}
         <div className="flex flex-col-reverse sm:flex-row gap-3 sm:justify-end">
           <button
@@ -515,6 +561,19 @@ export default function EventCreate() {
             Отправить на модерацию
           </button>
         </div>
+        </fieldset>
+      {error && !invalidName && (
+        <div ref={alertRef} tabIndex={-1} role="alert" className="mt-4 bg-danger/10 border border-danger/25 text-danger text-sm font-semibold rounded-xl px-4 py-3.5 mb-6">
+          {error}
+        </div>
+      )}
+
+      {saved && (
+        <div ref={alertRef} tabIndex={-1} role="status" className="mt-4 bg-teal/[0.12] border border-teal/30 text-teal-deep text-sm font-semibold rounded-xl px-4 py-3.5 mb-6">
+          {saved === 'draft' ? 'Черновик сохранён.' : 'Афиша отправлена на модерацию.'} Открываем список событий…
+        </div>
+      )}
+
       </form>
     </OrganizerShell>
   )
