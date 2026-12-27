@@ -1,3 +1,4 @@
+import { useLanguage } from '../lib/language.js'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
@@ -5,6 +6,7 @@ import { getFreeRegistration, registerFreeEvent, cancelFreeRegistration, countEv
 import { dateKey } from '../lib/discovery.js'
 
 export default function FreeRegistration({ event }) {
+  const {t} = useLanguage()
   const { user, loading } = useAuth()
   const location = useLocation()
   const uid = user?.is_anonymous ? null : user?.id
@@ -48,19 +50,19 @@ export default function FreeRegistration({ event }) {
   }
 
   return <section className="rsvp-panel lg:sticky lg:top-6" aria-labelledby="registration-heading">
-    <p className="rsvp-kicker">{open ? 'БЕСПЛАТНОЕ УЧАСТИЕ' : 'АФИША JETŪNA'}</p>
-    <h2 id="registration-heading">{registered ? 'Вы зарегистрированы' : open ? 'Присоединяйтесь' : past ? 'Событие завершилось' : paid ? 'Билеты' : 'Регистрация закрыта'}</h2>
-    {(registered || open || (!paid && !past)) && <p>{registered ? 'Ваша запись сохранена в личном кабинете. Вы можете отменить её в любое время.' : open ? 'Отметьте своё участие в событии. Никаких платежей или комиссий.' : 'Бесплатная регистрация сейчас недоступна.'}</p>}
-    {loading || (uid && registered === null && !error) ? <p role="status">Проверяем регистрацию…</p>
-      : registered ? <button className="rsvp-secondary" disabled={busy || !!error} onClick={change}>{busy ? 'Сохраняем…' : 'Отменить регистрацию'}</button>
-      : open && !uid ? <Link className="rsvp-action" to="/auth" state={{from: location}}>Войти и зарегистрироваться</Link>
-      : open && <button className="rsvp-action" disabled={busy || registered === null || !!error} onClick={change}>{busy ? 'Сохраняем…' : 'Зарегистрироваться бесплатно'}</button>}
-    {error && <div role="alert" className="rsvp-error">{error}<button className="rsvp-secondary" onClick={()=>setRetry(n=>n+1)}>Проверить статус</button></div>}
-    {registered && <Link className="rsvp-account" to="/account?section=registrations">Мои регистрации ↗</Link>}
-    {isOwner && <div className="rsvp-owner"><p>Записалось: {count ?? '—'}</p><Link to={`/organizer/events/${event.dbId}/edit`}>Настройки события ↗</Link></div>}
-    {(open || registered) && <small>Регистрация не является билетом и не гарантирует место. Условия посещения уточняйте у организатора.</small>}
-    {!open && event.priceFrom > 0 && <div className="rsvp-owner"><p>Стоимость билета: <strong>{event.tiers?.length > 1 ? 'от ' : ''}{event.priceFrom.toLocaleString('ru-RU')} ₽</strong></p></div>}
+    <p className="rsvp-kicker">{open ? t('БЕСПЛАТНОЕ УЧАСТИЕ') : t('АФИША JETŪNA')}</p>
+    <h2 id="registration-heading">{registered ? t('Вы зарегистрированы') : open ? t('Присоединяйтесь') : past ? t('Событие завершилось') : paid ? t('Билеты') : t('Регистрация закрыта')}</h2>
+    {(registered || open || (!paid && !past)) && <p>{registered ? t('Ваша запись сохранена в личном кабинете. Вы можете отменить её в любое время.') : open ? t('Отметьте своё участие в событии. Никаких платежей или комиссий.') : t('Бесплатная регистрация сейчас недоступна.')}</p>}
+    {loading || (uid && registered === null && !error) ? <p role="status">{t('Проверяем регистрацию…')}</p>
+      : registered ? <button className="rsvp-secondary" disabled={busy || !!error} onClick={change}>{busy ? t('Сохраняем…') : t('Отменить регистрацию')}</button>
+      : open && !uid ? <Link className="rsvp-action" to="/auth" state={{from: location}}>{t('Войти и зарегистрироваться')}</Link>
+      : open && <button className="rsvp-action" disabled={busy || registered === null || !!error} onClick={change}>{busy ? t('Сохраняем…') : t('Зарегистрироваться бесплатно')}</button>}
+    {error && <div role="alert" className="rsvp-error">{t(error)}<button className="rsvp-secondary" onClick={()=>setRetry(n=>n+1)}>{t('Проверить статус')}</button></div>}
+    {registered && <Link className="rsvp-account" to="/account?section=registrations">{t('Мои регистрации ↗')}</Link>}
+    {isOwner && <div className="rsvp-owner"><p>{t('Записалось:')} {count ?? '—'}</p><Link to={`/organizer/events/${event.dbId}/edit`}>{t('Настройки события ↗')}</Link></div>}
+    {(open || registered) && <small>{t('Регистрация не является билетом и не гарантирует место. Условия посещения уточняйте у организатора.')}</small>}
+    {!open && event.priceFrom > 0 && <div className="rsvp-owner"><p>{t('Стоимость билета:')} <strong>{event.tiers?.length > 1 ? t('от ') : ''}{event.priceFrom.toLocaleString('ru-RU')} ₽</strong></p></div>}
     {!event.freeRegistrationEnabled&&event.tiers?.length>1&&<ul className="my-3">{event.tiers.map(t=><li className="flex justify-between gap-3 py-2" key={t.id}><span className="min-w-0 break-words">{t.name}</span><strong className="whitespace-nowrap">{t.price.toLocaleString('ru-RU')} ₽</strong></li>)}</ul>}
-    <small>Продажа билетов временно недоступна.</small>
+    <small>{t('Продажа билетов временно недоступна.')}</small>
   </section>
 }
