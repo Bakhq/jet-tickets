@@ -1,3 +1,8 @@
+import {eventIcs} from './src/lib/calendar.js'
+const reminderEvent={rawDate:'2027-05-02',time:'18:00',city:'Москва',notes:['Начало в 18:00, окончание в 21:00.'],title:'Концерт',id:'concert'}
+assert.match(eventIcs(reminderEvent,60),/DTEND:20270502T180000Z/)
+assert.match(eventIcs(reminderEvent,60),/TRIGGER:-PT60M/)
+assert.doesNotMatch(eventIcs(reminderEvent),/VALARM/)
 import jsQR from 'jsqr'
 import {posterPrice} from "./src/lib/socialPoster.js"
 assert.equal(posterPrice({priceFrom:2000,tiers:[{},{}]}).replace(/\s/g,""),"от2000₽")
@@ -40,6 +45,32 @@ async function makePage(width,auth=false){
 }
 const fits=async(page,label)=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),label+' overflows')
 try{
+ {
+  const {page,errors}=await makePage(390)
+  page.setDefaultTimeout(7500)
+  await page.goto(host)
+  await page.locator('.plus-lead').waitFor()
+  await page.getByRole('button',{name:'Переключить на тоҷикӣ'}).click()
+  await page.getByText('Ҳунармандони мо').waitFor()
+  await page.reload()
+  await page.getByText('Ҳунармандони мо').waitFor()
+  await fits(page,'tg')
+  await page.getByRole('button',{name:'Переключить на русский'}).click()
+  await page.getByRole('button',{name:/Фильтры/}).click()
+  await page.getByLabel('Категория').waitFor()
+  await page.route('**/rest/v1/events?*',r=>r.fulfill({headers:{'access-control-allow-origin':'*'},json:[
+   event,{...event,slug:'old',title:'Прошедший концерт',moderation_revision:2,event_date:'2020-05-01'},
+   {...event,slug:'hidden',title:'Не проверено',moderation_revision:0,event_date:'2020-05-03'}
+  ]}))
+  await page.goto(host+'/archive')
+  await page.getByText('Прошедший концерт',{exact:false}).waitFor()
+  assert.equal(await page.getByText(/Не проверено/).count(),0)
+  assert.equal(await page.getByText(event.title).count(),0)
+  await fits(page,'archive')
+  assert.deepEqual(errors,[])
+  await page.close()
+  console.log('PASS RU/TG, mobile search, moderated archive')
+ }
  {
   const {page,errors}=await makePage(390,true)
   page.setDefaultTimeout(7500)
@@ -141,8 +172,8 @@ try{
   assert.equal(await dock.getByRole('link').count(),5)
   assert.equal(await dock.getByRole('link',{name:'Главная'}).getAttribute('aria-current'),'page')
   assert.ok(await dock.getByRole('link').evaluateAll(els=>els.every(e=>e.getBoundingClientRect().height>=44&&e.getBoundingClientRect().width>=44)))
-  const hero=await page.locator('.premium-hero-image').evaluate(e=>e.currentSrc)
-  assert.match(hero,/hero-mobile-/);assert.ok(!resources.some(url=>/\/hero-[^-]+\.webp$/.test(url)))
+  const hero=await page.locator('.plus-poster').evaluate(e=>e.currentSrc)
+  assert.ok(hero.endsWith(event.cover_image_url));assert.ok(!resources.some(url=>/\/hero-[^-]+\.webp$/.test(url)))
   await fits(page,'home '+w)
   const menu=page.getByRole('button',{name:'Меню'}),drawer=page.getByRole('navigation',{name:'Мобильная навигация'})
   await menu.click();await drawer.waitFor();await page.keyboard.press('Escape')
@@ -177,6 +208,11 @@ try{
   await timer.waitFor({timeout:5000})
   assert.equal(await timer.locator('strong').count(),4)
   assert.ok(await timer.evaluate(t=>[t,...t.children].every(n=>n.scrollWidth<=n.clientWidth)))
+  if(w===390){
+    await page.getByLabel("Напомнить о мероприятии").selectOption("180")
+    const [download]=await Promise.all([page.waitForEvent("download"),page.getByRole("button",{name:"Добавить в мой календарь"}).click()])
+    assert.match(await readFile(await download.path(),"utf8"),/TRIGGER:-PT180M/)
+  }
   const visible=(await page.locator('.premium-detail-content').innerText()).replace(/\s/g,'')
   assert.ok(visible.includes('2000₽')&&!visible.includes('1500₽'))
   assert.ok(await page.getByText('Продажа билетов временно недоступна.',{exact:true}).isVisible())
@@ -236,7 +272,7 @@ try{
  await desktop.page.goto(host);await desktop.page.locator('.premium-featured-event').waitFor()
  assert.equal(await desktop.page.getByRole('navigation',{name:'Быстрые разделы'}).count(),0)
  assert.ok(await desktop.page.getByRole('navigation',{name:'Основная навигация'}).isVisible())
- assert.doesNotMatch(await desktop.page.locator('.premium-hero-image').evaluate(e=>e.currentSrc),/hero-mobile-/)
+ assert.doesNotMatch(await desktop.page.locator('.plus-poster').evaluate(e=>e.currentSrc),/hero-mobile-/)
  await desktop.page.close()
  console.log('PASS organizer creation, account, desktop layout and mobile media selection')
 }finally{await browser.close()}

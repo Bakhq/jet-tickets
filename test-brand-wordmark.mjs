@@ -7,7 +7,7 @@ try {
  for(const [w,h] of [[1440,1000],[390,844],[320,760]]){
   const page=await browser.newPage({viewport:{width:w,height:h},serviceWorkers:'block'});const errors=[],writes=[];page.on('pageerror',e=>errors.push(String(e)))
   await page.route('**/*',async r=>{const u=new URL(r.request().url());if(u.origin===host||u.protocol==='data:')return r.continue();if(u.hostname!=='jetuna-test.invalid')return r.abort();const headers={'access-control-allow-origin':'*','access-control-allow-methods':'GET,POST,OPTIONS','access-control-allow-headers':'*','content-type':'application/json'};if(r.request().method()==='OPTIONS')return r.fulfill({status:204,headers});if(r.request().method()!=='GET')writes.push(r.request().method());return r.fulfill({status:200,headers,body:JSON.stringify(u.pathname.endsWith('/events')?[event]:[])})})
-  await page.goto(host);await page.locator('.editorial-event').first().waitFor();await page.locator('header .jet-wordmark').waitFor();
+  await page.goto(host);await page.locator('.plus-lead').first().waitFor();await page.locator('header .jet-wordmark').waitFor();
   assert.equal(await page.locator('header .jet-wordmark').getAttribute('aria-label'),'Jetūna')
   const outline=await page.locator('header .jet-wordmark').evaluate(svg=>({paths:svg.querySelectorAll('path').length,macron:svg.querySelectorAll('path')[3].getAttribute('d').includes('M202 29H230V23H202Z'),width:svg.getBoundingClientRect().width,height:svg.getBoundingClientRect().height}))
   assert.equal(outline.paths,6);assert.ok(outline.macron&&outline.width>30&&outline.height>14)

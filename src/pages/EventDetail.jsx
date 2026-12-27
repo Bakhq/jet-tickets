@@ -16,7 +16,7 @@ import { dateKey } from '../lib/discovery.js'
 import FavoriteButton from '../components/FavoriteButton.jsx'
 import {setSeo} from '../lib/seo.js'
 import {recordEventView} from '../lib/platform.js'
-import {downloadEventIcs} from '../lib/calendar.js'
+import CalendarReminder from '../components/CalendarReminder.jsx'
 import {listArtists,listArtistLinks} from '../lib/culture.js'
 import { getOrganizerProfile } from '../lib/community.js'
 
@@ -223,15 +223,7 @@ export default function EventDetail() {
 
           </>}
           {artists.map(a=><div key={a.slug} className="community-organizer-inline mb-4"><div><span className="text-xs text-muted">Артист</span><h2 className="text-lg font-bold">{a.display_name}</h2></div><Link className="inline-action" to={'/artists/'+a.slug}>Страница ↗</Link></div>)}
-          <button className="secondary-action mb-6" onClick={()=>{
-            try {
-              downloadEventIcs(event)
-              setToast('Откройте скачанный файл .ics в календаре')
-            } catch {
-              setToast('Не удалось скачать файл календаря')
-            }
-          }}>Добавить в мой календарь</button>
-          <p className="text-sm text-muted mb-5">Скачайте файл .ics и откройте его в календаре.</p>
+          {event.status==='active'&&event.rawDate>=dateKey()?<CalendarReminder key={event.id} event={event}/>:<Link to="/archive" className="inline-action">К архиву событий ↗</Link>}
           {publicOrganizer && <div className="community-organizer-inline mb-8"><div><span className="text-xs text-muted">Организатор</span><h2 className="text-lg font-bold">{publicOrganizer.display_name}</h2></div><Link className="inline-action" to={`/organizers/${publicOrganizer.organizer_id}`}>Страница ↗</Link></div>}
           <div className="text-lg sm:text-[22px] font-bold text-ink-2 mb-3 sm:mb-4">Место проведения</div>
           <div className="text-[13px] sm:text-sm text-muted-2 mb-3.5">

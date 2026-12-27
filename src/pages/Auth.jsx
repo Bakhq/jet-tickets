@@ -136,6 +136,7 @@ export default function Auth() {
 
   return (
     <div className="jet-auth min-h-screen flex flex-col">
+      <h1 className="sr-only">{forgotMode?'Восстановление доступа':tab==='register'?'Регистрация':'Вход в Jetūna'}</h1>
       <SimpleHeader center action={{ label: '✕', to: '/' }} />
 
       <div className="flex items-center justify-center px-5 sm:px-6 py-8 sm:py-16 pb-12 sm:pb-24">

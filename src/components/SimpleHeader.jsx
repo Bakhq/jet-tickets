@@ -26,7 +26,8 @@ export default function SimpleHeader({ note, action, center = false }) {
         {action && (
           <Link
             to={action.to}
-            className={`text-sm font-semibold text-muted-2 ${center ? 'absolute right-5 sm:right-12' : ''}`}
+            aria-label={action.label==='✕'?'Закрыть и вернуться на главную':undefined}
+            className={`text-sm font-semibold text-muted-2 ${center ? 'absolute right-3 sm:right-12 min-w-11 min-h-11 grid place-items-center' : ''}`}
           >
             {action.label}
           </Link>
