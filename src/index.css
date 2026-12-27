@@ -506,6 +506,11 @@ body {
 }
 @media(max-width:760px){
  :root{--discover-gutter:clamp(14px,4.2vw,24px);--jet-dock-height:calc(67px + env(safe-area-inset-bottom,0px))}
+ /* Keep the last links reachable on browsers without :has(). */
+ @supports not selector(:has(*)){
+   .premium-footer{padding-bottom:calc(32px + var(--jet-dock-height))}
+ }
+ .premium-footer a{min-height:44px;display:inline-flex;align-items:center;overflow-wrap:anywhere}
  html:has(.jet-mobile-dock){scroll-padding-bottom:calc(var(--jet-dock-height) + 12px)}
  #root:has(.jet-mobile-dock)>div{padding-bottom:var(--jet-dock-height)}
  .jet-header{margin:0 auto;z-index:20;padding-top:env(safe-area-inset-top,0px)}

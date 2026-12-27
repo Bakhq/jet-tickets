@@ -1,5 +1,5 @@
 import {CITY_PAGES} from './lib/discovery.js'
-import { Fragment, useEffect, useLayoutEffect, lazy, Suspense } from 'react'
+import { Fragment, useLayoutEffect, lazy, Suspense } from 'react'
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import {routeSeo} from './lib/seo.js'
 import Home from './pages/Home.jsx'
@@ -25,22 +25,34 @@ const Organizer=lazy(()=>import('./pages/Organizer.jsx'))
 const EventCreate=lazy(()=>import('./pages/EventCreate.jsx'))
 const Auth=lazy(()=>import('./pages/Auth.jsx'))
 const ResetPassword=lazy(()=>import('./pages/ResetPassword.jsx'))
-const About=lazy(()=>import('./pages/About.jsx'))
-const Careers=lazy(()=>import('./pages/Careers.jsx'))
-const Contacts=lazy(()=>import('./pages/Contacts.jsx'))
+import About from './pages/About.jsx'
+import Careers from './pages/Careers.jsx'
+import Contacts from './pages/Contacts.jsx'
 const Pricing=lazy(()=>import('./pages/Pricing.jsx'))
-const Refund=lazy(()=>import('./pages/Refund.jsx'))
-const Terms=lazy(()=>import('./pages/Terms.jsx'))
-const Privacy=lazy(()=>import('./pages/Privacy.jsx'))
+import Refund from './pages/Refund.jsx'
+import Terms from './pages/Terms.jsx'
+import Privacy from './pages/Privacy.jsx'
 const NotFound=lazy(()=>import('./pages/NotFound.jsx'))
 import { useAuth } from './context/AuthContext.jsx'
 
 function ScrollToTop() {
-  const { pathname } = useLocation()
-  useLayoutEffect(()=>{routeSeo(pathname)},[pathname])
-  useEffect(() => {
+  const { pathname, state, key } = useLocation()
+  // Footer links can change only the query or point to the current page.
+  const footerVisit = state?.fromFooter ? key : null
+  useLayoutEffect(() => {
+    routeSeo(pathname)
     window.scrollTo(0, 0)
   }, [pathname])
+  useLayoutEffect(() => {
+    if (footerVisit) {
+      const heading = document.querySelector('h1')
+      if (heading) {
+        if (!heading.hasAttribute('tabindex')) heading.tabIndex = -1
+        heading.focus({preventScroll:true})
+      }
+      window.scrollTo(0, 0)
+    }
+  }, [footerVisit])
   return null
 }
 
@@ -96,8 +108,9 @@ function RequireAdmin({ children }) {
 export default function App() {
   return (
     <>
+      <Suspense fallback={<FullPageLoading/>}>
       <ScrollToTop />
-      <Suspense fallback={<FullPageLoading/>}><Routes>
+      <Routes>
         <Route path="/" element={<Home />} />
         {CITY_PAGES.map(region=><Route key={region.path} path={region.path} element={<Catalog region={region}/>}/>)}
         <Route path="/catalog" element={<Catalog />} />

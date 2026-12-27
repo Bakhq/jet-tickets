@@ -16,7 +16,7 @@ export default function SimpleHeader({ note, action, center = false }) {
       >
         {center && <button type="button" className="absolute left-3 sm:left-12 min-h-11 min-w-11 rounded-xl border border-border font-semibold text-sm"
           aria-label={lang==='ru'?'Переключить на тоҷикӣ':'Переключить на русский'}
-          onClick={switchLanguage}>{lang==='ru'?'TG':'RU'}</button>}
+          onClick={switchLanguage}>{lang==='ru'?'TJ':'RU'}</button>}
         <Link to="/">
           <JetLogo size={20} textClass="text-lg sm:text-[22px]" />
         </Link>
