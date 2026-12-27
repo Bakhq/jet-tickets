@@ -35,7 +35,7 @@ const COLUMNS = [
 ]
 
 // full footer used on Home, Catalog, EventDetail, Account
-export function Footer() {
+export function Footer({tagline}) {
   const {t} = useLanguage()
   return (
     <footer className="premium-footer bg-ink px-5 sm:px-12 pt-10 sm:pt-16 pb-8">
@@ -46,7 +46,7 @@ export function Footer() {
               <JetLogo dark size={31} textClass="text-2xl"/>
             </Link>
             <div className="text-sm text-muted-dark max-w-[260px] leading-relaxed">
-              {t('События памирского сообщества в России.')}
+              {tagline ?? t('События памирского сообщества в России.')}
             </div>
           </div>
           {COLUMNS.map((col) => (

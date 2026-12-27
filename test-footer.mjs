@@ -24,6 +24,17 @@ async function run(width) {
   })
   await page.goto(host+'/')
   assert.equal(await page.getByLabel('Переключить на тоҷикӣ').innerText(),'TJ')
+  await page.locator('footer a[href="/about"]').click()
+  for (const [title,lang] of [['О нас','ru'],['Дар бораи мо','tg']]) {
+    await page.getByRole('heading',{name:title,exact:true}).waitFor()
+    assert.doesNotMatch(await page.locator('body').innerText(),/памирского|помириён/i)
+    assert.equal(await page.locator('main a').getAttribute('href'),'/contacts')
+    const lead=await page.locator('main > p').innerText()
+    assert.equal(await page.locator('meta[name=description]').getAttribute('content'),lead)
+    await page.getByLabel(lang==='ru'?'Переключить на тоҷикӣ':'Переключить на русский').click()
+  }
+  await page.locator('main a').click()
+  await page.getByRole('heading',{name:'Контакты',exact:true}).waitFor()
   const links=page.locator('footer a')
   await links.first().waitFor()
   assert.deepEqual((await links.evaluateAll(nodes=>nodes.map(a=>a.getAttribute('href')))).sort(),Object.keys(destinations).sort())

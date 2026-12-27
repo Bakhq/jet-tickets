@@ -1,3 +1,4 @@
+import { aboutCopy } from './aboutCopy.js'
 const SITE='https://jetona.ru'
 const DEFAULT_DESC='Jetūna — концерты, культурные вечера, встречи и спорт для памирского сообщества в России.'
 const ROUTES={
@@ -8,7 +9,7 @@ const ROUTES={
  '/calendar':['Культурный календарь — Jetūna','Концерты, культурные вечера и встречи памирского сообщества в России.'],
  '/community':['Сообщество — Jetūna','Организаторы культурных мероприятий памирского сообщества.'],
  '/install':['Установить Jetūna — Jetūna','Добавьте афишу памирского сообщества на главный экран смартфона.'],
- '/about':['О нас — Jetūna',DEFAULT_DESC],'/contacts':['Контакты — Jetūna',DEFAULT_DESC],'/privacy':['Политика конфиденциальности — Jetūna',DEFAULT_DESC],'/terms':['Условия использования — Jetūna',DEFAULT_DESC],'/careers':['Вакансии — Jetūna',DEFAULT_DESC],'/pricing':['Тарифы — Jetūna',DEFAULT_DESC],'/refund':['Возврат билета — Jetūna',DEFAULT_DESC]
+ '/about':['О нас — Jetūna',aboutCopy.ru.lead],'/contacts':['Контакты — Jetūna',DEFAULT_DESC],'/privacy':['Политика конфиденциальности — Jetūna',DEFAULT_DESC],'/terms':['Условия использования — Jetūna',DEFAULT_DESC],'/careers':['Вакансии — Jetūna',DEFAULT_DESC],'/pricing':['Тарифы — Jetūna',DEFAULT_DESC],'/refund':['Возврат билета — Jetūna',DEFAULT_DESC]
 }
 export function setSeo(path,title,description,image,index=true){
  const canonical=SITE+(path==='/'?'/':path.replace(/\/$/,'')+'/')

@@ -1,3 +1,4 @@
+import { aboutCopy } from '../src/lib/aboutCopy.js'
 import {CITY_PAGES} from '../src/lib/discovery.js'
 import { publicTitle } from '../src/lib/eventCopy.js'
 // Build public crawler-readable metadata and sitemap; no private data or order/payment APIs.
@@ -36,7 +37,7 @@ await render('artists','Артисты памирского сообщества
 await render('community','Сообщество','Организаторы культурных мероприятий памирского сообщества.')
 // All sitemap-listed public information routes must resolve to real static HTML.
 for(const [route,title] of [['about','О нас'],['careers','Вакансии'],['contacts','Контакты'],['pricing','Тарифы'],['refund','Возврат билета'],['terms','Условия использования'],['privacy','Политика конфиденциальности']]){
- await render(route,title,'Jetūna — концерты, культурные вечера, встречи и спорт для памирского сообщества в России.')
+ await render(route,title,route==='about'?aboutCopy.ru.lead:'Jetūna — концерты, культурные вечера, встречи и спорт для памирского сообщества в России.')
 }
 let cityEvents=[]
 if(url&&key){
