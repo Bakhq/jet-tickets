@@ -10,7 +10,7 @@ const notices={
   invalid:'Укажите целое число от 1 до 1 000 000.'
 }
 
-export default function OrganizerCapacity({tier}){
+export default function OrganizerCapacity({tier,onSaved}){
   const [saved,setSaved]=useState(Number(tier.qty))
   const [value,setValue]=useState(tier.qty==="0"?"":tier.qty)
   const [notice,setNotice]=useState('')
@@ -24,7 +24,7 @@ export default function OrganizerCapacity({tier}){
         tier_id_arg:tier.id,previous_limit:saved,new_limit:Number(value)
       })
       if(error||!Object.prototype.hasOwnProperty.call(notices,data))throw Error()
-      if(data==='saved')setSaved(Number(value))
+      if(data==='saved'){setSaved(Number(value));onSaved?.(value)}
       setNotice(notices[data])
     }catch{setNotice('Не удалось подтвердить изменение. Обновите страницу и проверьте лимит.')}
     finally{setBusy(false)}
@@ -46,3 +46,4 @@ export default function OrganizerCapacity({tier}){
     </>}
   </div>
 }
+

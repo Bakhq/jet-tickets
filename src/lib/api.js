@@ -97,6 +97,7 @@ function shapeEvent(row) {
     gradient: [row.gradient_from, row.gradient_to],
     coverImageUrl: row.cover_image_url || null,
     status: row.status,
+    layout: {columns:row.seat_columns||0,aisle:!!row.seat_aisle},
     tierPlan: row.tier_plan || [],
     moderationNote: row.moderation_note || '',
     moderationRevision: row.moderation_revision ?? 0,
@@ -333,7 +334,7 @@ export async function createEvent({
   publish,
   slug,
   coverImageUrl,
-  tierPlan = [],
+  layout, tierPlan = [],
   freeRegistrationEnabled = false,
 }) {
   // Callers that already uploaded a cover image need the slug up front (it's
@@ -362,6 +363,7 @@ export async function createEvent({
       status: 'draft',
       free_registration_enabled: freeRegistrationEnabled,
       tier_plan: tierPlan,
+      seat_columns: layout?.columns||0, seat_aisle: !!layout?.aisle,
     })
     .select()
     .single()
@@ -407,7 +409,7 @@ export async function updateEventStatus(eventId, status) {
 // permissions error on a project created before event editing existed.
 export async function updateEvent(
   eventId,
-  { title, category, ageRating, description, eventDate, eventTime, city, venue, address, publish, coverImageUrl, tiers, removedTierIds, freeRegistrationEnabled, tierPlan }
+  { title, category, ageRating, description, eventDate, eventTime, city, venue, address, publish, coverImageUrl, tiers, removedTierIds, freeRegistrationEnabled, layout, tierPlan }
 ) {
   const patch = {
     title,
@@ -421,6 +423,7 @@ export async function updateEvent(
     address: address || null,
     status: 'draft',
   }
+  if (layout) Object.assign(patch,{seat_columns:layout.columns,seat_aisle:layout.aisle})
   if (tierPlan !== undefined) patch.tier_plan = tierPlan
   if (freeRegistrationEnabled !== undefined) patch.free_registration_enabled = freeRegistrationEnabled
   if (coverImageUrl !== undefined) patch.cover_image_url = coverImageUrl
