@@ -2,22 +2,7 @@ import {useState} from 'react'
 import {useLanguage} from '../lib/language.js'
 import {supabase} from '../lib/supabaseClient.js'
 
-function csvCell(value){
- const str=String(value??'')
- const safe=/^[=+@-]/.test(str)?"'"+str:str
- return '"'+safe.replaceAll('"','""')+'"'
-}
-
-function download(id,rows){
- const text=rows.map(row=>row.map(csvCell).join(';')).join('\r\n')
- const link=document.createElement('a')
- link.href=URL.createObjectURL(new Blob(['\uFEFF',text],{type:'text/csv;charset=utf-8'}))
- link.download='promos-'+id+'.csv'
- document.body.appendChild(link)
- link.click()
- link.remove()
- setTimeout(()=>URL.revokeObjectURL(link.href),30000)
-}
+import {download} from '../lib/downloadCsv.js'
 
 const date=value=>value?new Date(value).toLocaleString('ru-RU',{timeZone:'Europe/Moscow',dateStyle:'short',timeStyle:'short'}):''
 

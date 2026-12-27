@@ -32,6 +32,12 @@ async function setup(uid,width=390){
    guest.admitted_at=new Date().toISOString()
    return send({state:'accepted',label:guest.label})
   }
+  if(url.pathname.endsWith('/rpc/participant_list')){
+   const base={event_id:org,title:'Встреча',event_date:'2035-10-10',recorded:'2035-01-01T10:00:00Z',quantity:1,person:'account01',source:'order',label:'Анна',state:'paid'}
+   return send([{...base,reference:'R123',entered:base.recorded},{...base,event_id:admin,title:'Концерт',state:'refunded',reference:'R222'},
+    {...base,source:'free',person:'anon123',label:null,state:'registered'},
+    ...Array.from({length:26},(_,i)=>({...base,source:'guest',state:'invited',label:i?'Гость '+i:'  =TEST',person:'guest'+i}))])
+  }
   if(url.pathname.endsWith('/rpc/promo_report'))return send({at:'2027-01-10T12:00:00Z',rows:[
    {code:'JET10',state:'on',kind:'percent',amount:10,held:1,used:2,saved:400,cap:7},
    {code:'-TEST',state:'off',kind:'rub',amount:20,held:0,used:1,saved:20,buyer:'private'}
@@ -63,6 +69,28 @@ try{
  await page.getByText('Промокоды и приглашённые гости').click()
  await page.getByLabel('Выберите событие').selectOption(org)
  const click=name=>page.getByRole('button',{name,exact:true}).click()
+ const panel=page.locator('section').filter({has:page.getByRole('button',{name:/Покупатели и гости/})}).last()
+ await page.getByRole('button',{name:/Покупатели и гости/}).click()
+ await panel.getByText('Записей — 29 · Отметок входа — 1').waitFor()
+ await panel.getByRole('button',{name:'Далее',exact:true}).click()
+ await panel.getByText('Гость 25',{exact:true}).waitFor()
+ await panel.getByLabel('Поиск участников').fill('R123')
+ await click('История заказов и входов')
+ await panel.getByText('История — 2 · Отметок входа — 1').waitFor()
+ await click('← К результатам')
+ await panel.getByText('Записей — 1 · Отметок входа — 1').waitFor()
+ await click('Сбросить фильтры')
+ await panel.getByLabel('Все отметки входа').selectOption('unknown')
+ await panel.getByText('#anon123').waitFor()
+ await panel.getByLabel('Все отметки входа').selectOption('')
+ await panel.getByLabel('Все категории участников').selectOption('guest')
+ const downloadList=page.waitForEvent('download')
+ await click('Список CSV')
+ const listCsv=await readFile(await (await downloadList).path(),'utf8')
+ assert.equal(listCsv.split('\r\n').length,27)
+ assert.ok(listCsv.includes(" '=TEST".trim())&&listCsv.includes('Гость 25')&&!listCsv.includes('Анна'))
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false)
+ await page.getByRole('button',{name:/Покупатели и гости/}).click()
  await page.getByLabel('Промокод',{exact:true}).fill('jet10')
  await page.getByLabel('Размер скидки').fill('101')
  await click('Сохранить промокод')
