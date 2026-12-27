@@ -19,7 +19,7 @@ const makeOrder=(status,i)=>({id:'20000000-0000-4000-8000-00000000000'+i,order_n
 async function mockPage(admin,existing=false,failUser=false){
  const page=await browser.newPage({viewport:process.env.MOBILE_TEST==='1'?{width:320,height:760}:{width:1280,height:720},serviceWorkers:'block',acceptDownloads:true})
  let current=session(admin,'aal1',existing?[factor]:[]),enrollCount=0,adminCalls=0,priceCalls=0
- const priceTiers=[{id:'50000000-0000-4000-8000-000000000001',name:'Входной билет',price:1500,sold:0,sort_order:0}]
+ const priceTiers=[{id:'50000000-0000-4000-8000-000000000001',name:'Входной билет',price:1500,sold:0,capacity:40,archived:false,sort_order:0}]
  const pricingEvents=[
   {id:'20000000-0000-4000-8000-000000000010',title:'Тестовая опубликованная афиша',event_date:'2099-05-02',status:'active',free_registration_enabled:false,moderation_revision:0,ticket_tiers:priceTiers},
   {id:'20000000-0000-4000-8000-000000000011',title:'Тестовая заявка',event_date:'2099-05-02',status:'pending_review',free_registration_enabled:false,moderation_revision:0,ticket_tiers:[]},
@@ -50,7 +50,7 @@ async function mockPage(admin,existing=false,failUser=false){
    return send(r.request().headers().accept?.includes('vnd.pgrst.object')?profile:[profile])
   }
   if(u.pathname==='/rest/v1/orders')return send(admin?[]:[makeOrder('paid',1),makeOrder('refunded',2),makeOrder('pending',3)])
-  if(u.pathname==='/rest/v1/events'&&u.searchParams.get('select')?.includes('ticket_tiers(id,name,price,sold,capacity,sort_order)')) return send(pricingEvents)
+  if(u.pathname==='/rest/v1/events'&&u.searchParams.get('select')?.includes('ticket_tiers(id,name,price,sold,capacity,sort_order,archived)')) return send(pricingEvents)
   if(u.pathname==='/rest/v1/rpc/ticket_inventory'){
    const {op,args}=r.request().postDataJSON()
    if(op==='list')return send(pricingEvents.find(e=>e.id===args.event).ticket_tiers.map(t=>({capacity:0,archived:false,...t})))
