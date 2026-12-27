@@ -37,6 +37,7 @@ try{
     ('${id(61)}','${event}','${id(20)}','FIX','rub',5000)`)
   await sql(fs.readFileSync(process.argv[5],'utf8'))
  }
+ if(process.argv[6])await sql(fs.readFileSync(process.argv[6],'utf8'))
  async function call(uid,op,args={}){
   const c=await pool.connect()
   try{
@@ -153,6 +154,22 @@ try{
   assert.equal((await call(second,'promo',{id:neighbor.id,code:'JET10'})).discount,300)
   for(let i=0;i<12;i++)await call(second,'promo',{id:neighbor.id,code:'BAD'})
   assert.equal((await call(second,'promo',{id:neighbor.id,code:'BAD'})).state,'slow_down')
+  if(process.argv[6]){
+   const report=async uid=>{
+    const c=await pool.connect()
+    try{
+     await c.query(`begin;set local role authenticated;set local app.uid='${id(uid)}'`)
+     return (await c.query('select public.promo_report($1) data',[event])).rows[0].data
+    }finally{await c.query('rollback');c.release()}
+   }
+   await assert.rejects(report(second),{code:'42501'})
+   await sql(`insert into event_outreach_drafts(id,event_id,owner_id,label,kind) values('${id(62)}','${event}','${id(20)}','Guest','guest')`)
+   const {rows}=await report(20)
+   assert.equal(rows.length,2)
+   assert.deepEqual(rows.map(r=>[r.code,r.used,r.saved,r.held]),[['JET10',1,200,1],['FIX',0,0,0]])
+   assert.ok(!JSON.stringify(rows).includes(id(second)))
+   console.log('PASS owner report, totals, privacy, access denial')
+  }
   console.log('PASS promo race, release, dates, usage, buyer cap, rate limit')
  }
  console.log('PASS order matching, duplicate callback, seat resale, protected layout')
