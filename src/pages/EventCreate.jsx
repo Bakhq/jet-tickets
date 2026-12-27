@@ -1,3 +1,4 @@
+import {SeatEditor} from '../components/SeatMap.jsx'
 import TierPlan,{checkPlan} from '../components/TierPlan.jsx'
 import OrganizerCapacity from '../components/OrganizerCapacity.jsx'
 import { useEffect, useRef, useState } from 'react'
@@ -89,6 +90,7 @@ export default function EventCreate() {
   const isEdit = Boolean(eventId)
 
   const [plan,setPlan] = useState([])
+  const [layout,setLayout]=useState({columns:0,aisle:false})
   const [tiers, setTiers] = useState([])
   const [freeRegistrationEnabled, setFreeRegistrationEnabled] = useState(false)
   const [address, setAddress] = useState('')
@@ -164,10 +166,11 @@ export default function EventCreate() {
           setCoverPreview(ev.coverImageUrl)
           setCoverIsRemote(true)
         }
+        setLayout(ev.layout)
         setPlan(ev.tierPlan)
         setTiers(
           ev.tiers.length
-            ? ev.tiers.map((t) => ({ id: t.id, name: t.name, price: String(t.price), qty: String(t.capacity), sold: t.sold || 0 }))
+            ? ev.tiers.map((t) => ({ id: t.id, archived:t.archived, name: t.name, price: String(t.price), qty: String(t.capacity), sold: t.sold || 0 }))
             : []
         )
       })
@@ -287,6 +290,7 @@ export default function EventCreate() {
           venue: formVenue,
           address: address.trim() || null,
           freeRegistrationEnabled, tierPlan,
+          layout: freeRegistrationEnabled||(!tiers.length&&!tierPlan.length)?{columns:0,aisle:false}:layout,
           publish,
           coverImageUrl,
           tiers: [],
@@ -305,6 +309,7 @@ export default function EventCreate() {
           venue: formVenue,
           address: address.trim() || null,
           freeRegistrationEnabled, tierPlan,
+          layout: freeRegistrationEnabled||(!tiers.length&&!tierPlan.length)?{columns:0,aisle:false}:layout,
           tiers: [],
           publish,
           slug: eventSlug,
@@ -359,7 +364,7 @@ export default function EventCreate() {
         <section className="max-w-[820px] bg-white border border-border rounded-2xl p-5 sm:p-7 mb-6">
           <h2 className="font-bold text-lg">Количество билетов по тарифам</h2>
           <p className="text-sm text-muted">Сохраняется отдельно от афиши до первого заказа. Цена и статус публикации не меняются.</p>
-          {tiers.filter(t=>t.id&&Number(t.price)>0).map(t=><OrganizerCapacity key={t.id} tier={t}/>)}
+          {tiers.filter(t=>t.id&&Number(t.price)>0).map(t=><OrganizerCapacity key={t.id} tier={t} onSaved={qty=>setTiers(items=>items.map(r=>r.id===t.id?{...r,qty}:r))}/>)}
         </section>
       )}
       <form
@@ -536,6 +541,8 @@ export default function EventCreate() {
           ? <p className="text-sm text-muted mb-6">Действующие тарифы сохранены. Для изменения цены обратитесь к администратору.</p>
           : <TierPlan rows={plan} onChange={rows=>{changed();setPlan(rows)}}/>)}
 
+        {!freeRegistrationEnabled&&(tiers.length>0||plan.length>0)&&<SeatEditor layout={layout} setLayout={setLayout}
+          tiers={tiers.length?tiers.map(r=>({...r,capacity:r.qty})):plan}/>}
         <button type="button" className="secondary-action mb-4" aria-expanded={!!preview}
           onClick={e=>setPreview(preview ? null : Object.fromEntries(new FormData(e.currentTarget.form)))}>
           {preview ? 'Скрыть предпросмотр' : 'Предпросмотр афиши'}

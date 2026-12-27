@@ -1,3 +1,4 @@
+import SeatMap from '../components/SeatMap.jsx'
 import AdminPro from '../components/AdminPro.jsx'
 import {useEffect,useState} from 'react'
 import {Link} from 'react-router-dom'
@@ -13,6 +14,8 @@ function ReviewCard({event,busy,onDecision,onPricing,pricingEvent}){
  return <article className="platform-review">
  {event.cover_image_url&&<img src={event.cover_image_url} alt="Обложка афиши" loading="lazy"/>}
  <div className="min-w-0"><span className="platform-tag">На рассмотрении</span><h3>{event.title}</h3><p>{event.category} · {event.event_date} · {event.event_time?.slice(0,5)}</p><p>{[event.city,event.venue,event.address,event.age_rating].filter(Boolean).join(' · ')}</p><p className="whitespace-pre-wrap">{event.description||'Описание не добавлено'}</p><p>Бесплатная регистрация: {event.free_registration_enabled?'включена':'нет'}. Продажи отключены.</p>
+ <SeatMap layout={{columns:event.seat_columns,aisle:event.seat_aisle}} preview
+   tiers={event.tier_plan?.length?event.tier_plan:[...(pricingEvent?.ticket_tiers||[])].sort((a,b)=>a.sort_order-b.sort_order)}/>
  {!!event.tier_plan?.length&&<div className="my-3 break-words"><strong>К утверждению вместе с афишей · МСК</strong>
  {event.tier_plan.map((r,i)=><p key={i}>{r.name} · {r.price} ₽ · {r.capacity} мест · {r.start.replace('T',' ')||'без даты начала'} — {r.end.replace('T',' ')||'без даты окончания'}</p>)}</div>}
  {pricingEvent&&!event.tier_plan?.length&&!event.free_registration_enabled&&<p>Стоимость билета: <strong>{pricingEvent.ticket_tiers?.length?pricingEvent.ticket_tiers.map(t=>t.name+' — '+Number(t.price).toLocaleString('ru-RU')+' ₽').join(' · '):'Не назначена'}</strong> <a className="inline-action" href="#ticket-prices" onClick={()=>onPricing(event.id)}>Назначить цену</a></p>}
