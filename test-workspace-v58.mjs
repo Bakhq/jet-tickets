@@ -20,6 +20,11 @@ async function setup(uid,width=390){
   if(method==='OPTIONS')return r.fulfill({status:204,headers})
   if(url.pathname.endsWith('/profiles'))return send([{id:uid,role:uid===buyer?'customer':'organizer',is_admin:uid===admin}])
   if(url.pathname.endsWith('/auth/v1/user'))return send(user)
+  // AdminPro loads its read-only overview via POST. Keep mutations in writes.
+  if(uid===admin && method==='POST' && url.pathname==='/rest/v1/rpc/admin_pro' && req.postDataJSON().op==='overview'){
+    assert.deepEqual(req.postDataJSON(),{op:'overview',args:{}})
+    return send({home:{},log:[],people:[]})
+  }
   if(url.pathname.endsWith('/rpc/admin_platform_stats'))return send({top_events:[]})
   if(url.pathname.endsWith('/rpc/workspace_analytics')){
     const args=req.postDataJSON();calls.push({uid,...args});if(fail)return send({message:'Unavailable'},503)
