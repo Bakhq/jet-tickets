@@ -1,0 +1,92 @@
+import {chromium} from 'playwright'
+import assert from 'node:assert/strict'
+const host=process.env.TEST_SITE_URL||'http://127.0.0.1:4188'
+const org='10000000-0000-4000-8000-000000000001',admin='10000000-0000-4000-8000-000000000002',buyer='10000000-0000-4000-8000-000000000003'
+const calls=[],writes=[],errors=[]
+const browser=await chromium.launch({...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{}),headless:true,args:['--no-sandbox']})
+async function setup(uid,width=390){
+ const page=await browser.newPage({viewport:{width,height:844},serviceWorkers:'block'})
+ const user=uid?{id:uid,email:'test@example.invalid',aud:'authenticated',role:'authenticated',app_metadata:{},user_metadata:{},created_at:new Date().toISOString(),is_anonymous:false,factors:uid===admin?[{id:'10000000-0000-4000-8000-000000000099',factor_type:'totp',status:'verified'}]:[]}:null
+ if(uid){const token=[{alg:'HS256',typ:'JWT'},{sub:uid,aal:uid===admin?'aal2':'aal1',exp:Math.floor(Date.now()/1000)+3600,role:'authenticated'}].map(s=>Buffer.from(JSON.stringify(s)).toString('base64url')).join('.')+'.synthetic_signature';await page.addInitScript(s=>localStorage.setItem('sb-jetuna-test-auth-token',JSON.stringify(s)),{access_token:token,refresh_token:'mock-refresh',expires_at:Math.floor(Date.now()/1000)+3600,expires_in:3600,token_type:'bearer',user})}
+ page.on('pageerror',e=>errors.push(String(e)))
+ await page.route('**/*',async r=>{
+  const req=r.request(),url=new URL(req.url()),method=req.method()
+  if(url.origin===host||url.protocol==='data:')return r.continue()
+  if(url.hostname!=='jetuna-test.invalid')return r.abort()
+  const headers={'access-control-allow-origin':'*','access-control-allow-methods':'GET,POST,PUT,PATCH,DELETE,HEAD,OPTIONS','access-control-allow-headers':'*','content-type':'application/json'}
+  const send=(data,status=200)=>r.fulfill({status,headers,body:JSON.stringify(data)})
+  if(method==='OPTIONS')return r.fulfill({status:204,headers})
+  if(url.pathname.endsWith('/profiles'))return send([{id:uid,role:uid===buyer?'customer':'organizer',is_admin:uid===admin}])
+  if(url.pathname.endsWith('/auth/v1/user'))return send(user)
+  if(url.pathname.endsWith('/organizer_event_summary'))return send([{event_id:org,title:'Встреча',status:'active',event_date:'2035-10-10',capacity:0,sold:0,revenue:0}])
+  if(url.pathname.endsWith('/rpc/guest_pass')){
+   const {event_arg,action_arg,key_arg}=req.postDataJSON()
+   assert.equal(event_arg,org)
+   const guest=calls[2]
+   if(action_arg==='issue')return send({state:'issued',token:buyer,label:guest.label})
+   assert.equal(key_arg,buyer)
+   if(guest.admitted_at)return send({state:'used',label:guest.label})
+   if(action_arg==='inspect')return send({state:'valid',label:guest.label})
+   assert.equal(action_arg,'admit')
+   guest.admitted_at=new Date().toISOString()
+   return send({state:'accepted',label:guest.label})
+  }
+  if(url.pathname.endsWith('/event_outreach_drafts')){
+   if(method==='GET')return send(calls.filter(r=>r.id!=='2'))
+   if(method==='POST'){
+    const row={...req.postDataJSON(),id:String(calls.length+1)}
+    calls.push(row)
+    return send(row)
+   }
+   if(method==='DELETE')return send({id:'2'})
+  }
+  else if(method!=='GET')writes.push(url.pathname)
+  return send([])
+ })
+ return page
+}
+try{
+ const page=await setup(org)
+ page.setDefaultTimeout(25000)
+ await page.goto(host+'/organizer')
+ await page.getByText('Промокоды и приглашённые гости').click()
+ await page.getByLabel('Выберите событие').selectOption(org)
+ const click=name=>page.getByRole('button',{name,exact:true}).click()
+ await page.getByLabel('Промокод',{exact:true}).fill('jet10')
+ await page.getByLabel('Размер скидки').fill('101')
+ await click('Сохранить промокод')
+ assert.equal(calls.length,0)
+ await page.getByLabel('Размер скидки').fill('10')
+ await click('Сохранить промокод')
+ await page.getByText('JET10 · 10 %').waitFor()
+ await click('Список гостей')
+ await page.getByLabel('Имя гостя').fill('Тестовый гость')
+ await click('Добавить гостя')
+ const row=page.getByText('Тестовый гость',{exact:true})
+ await row.waitFor()
+ await page.getByLabel('Поиск (1)').fill('zzz')
+ await row.waitFor({state:'hidden'})
+ await page.getByLabel('Поиск (1)').fill('')
+ page.once('dialog',d=>d.accept())
+ await click('Удалить')
+ await row.waitFor({state:'hidden'})
+ assert.deepEqual(calls.map(r=>r.kind),['percent','guest'])
+ await page.getByLabel('Имя гостя').fill('Гость QR')
+ await click('Добавить гостя')
+ await click('Получить QR')
+ const href=await page.getByText('Скачать приглашение').getAttribute('href')
+ const png={name:'pass.png',mimeType:'image/png',buffer:Buffer.from(href.split(',')[1],'base64')}
+ const scan=page.getByLabel('Проверить QR по фото')
+ await scan.setInputFiles(png)
+ await page.getByText('Код действителен.',{exact:false}).waitFor()
+ assert.ok(!calls[2].admitted_at)
+ await click('Подтвердить вход')
+ await page.getByText('Вход отмечен').waitFor()
+ await scan.setInputFiles(png)
+ await page.getByText('Повторный вход запрещён.',{exact:false}).waitFor()
+ await page.getByRole('button',{name:'Переключить на тоҷикӣ'}).click()
+ await page.getByText('Рӯйхати меҳмонон',{exact:true}).waitFor()
+ assert.deepEqual(errors,[])
+ assert.deepEqual(writes,[])
+ console.log('PASS promo validation, add, guest search and removal, QR roundtrip, duplicate, TJ')
+}finally{await browser.close()}
