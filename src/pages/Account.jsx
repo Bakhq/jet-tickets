@@ -1,3 +1,4 @@
+import EventTeam from '../components/EventTeam.jsx'
 import SaleAlerts from '../components/SaleAlerts.jsx'
 import "./Account.css"
 import { useLanguage } from '../lib/language.js'
@@ -16,6 +17,7 @@ import MyRegistrations from '../components/MyRegistrations.jsx'
 import { downloadTicketPdf } from '../lib/ticketPdf.js'
 
 const SIDE_ITEMS = [
+  {key:'team',label:'Команда',icon:()=> <span aria-hidden="true">◎</span>},
   {key:'security',label:'Безопасность',icon:()=> <span aria-hidden="true">▣</span>},
   {key:'notifications',label:'Уведомления',icon:()=> <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>},
   {key:'recommendations',label:'Рекомендации',icon:()=> <span aria-hidden="true">✦</span>},
@@ -387,7 +389,7 @@ export default function Account() {
   const {t} = useLanguage()
 
   const [params, setParams] = useSearchParams()
-  const section = ['tickets','registrations','profile','payments','favorites','follows','notifications','recommendations','security'].includes(params.get('section')) ? params.get('section') : 'registrations'
+  const section = ['team','tickets','registrations','profile','payments','favorites','follows','notifications','recommendations','security'].includes(params.get('section')) ? params.get('section') : 'registrations'
   const setSection = (value) => setParams({section:value})
   const [tab, setTab] = useState('upcoming')
   const [tickets, setTickets] = useState({ upcoming: [], past: [] })
@@ -419,7 +421,7 @@ export default function Account() {
   const initials = (profile?.full_name || user?.email || '?')[0].toUpperCase()
   const fullName = profile?.full_name || user?.email || t('Аккаунт')
 
-  const sectionTitle = { security:t('Безопасность'),notifications:t('Уведомления'),recommendations:t('Рекомендации'),favorites:t('Избранное'),follows:t('Подписки'), registrations: t('Мои регистрации'), tickets: t('Мои билеты'), profile: t('Профиль'), payments: t('Способы оплаты') }[section]
+  const sectionTitle = { team:t('Команда'),security:t('Безопасность'),notifications:t('Уведомления'),recommendations:t('Рекомендации'),favorites:t('Избранное'),follows:t('Подписки'), registrations: t('Мои регистрации'), tickets: t('Мои билеты'), profile: t('Профиль'), payments: t('Способы оплаты') }[section]
 
   const handleSignOut = async () => {
     await signOut()
@@ -519,6 +521,7 @@ export default function Account() {
           {section==='notifications' && user && !user.is_anonymous && <SaleAlerts key={user.id} uid={user.id}/>}
           {['notifications','recommendations'].includes(section) && user && <Audience key={user.id+section} uid={user.id} mode={section}/>}
           {section === 'security' && user && <AccountSecurity key={user.id}/>}
+          {section==='team' && user && <EventTeam key={user.id} uid={user.id}/>}
           {section === 'profile' && <ProfileSection />}
           {section === 'payments' && <PaymentsSection />}
         </div>
