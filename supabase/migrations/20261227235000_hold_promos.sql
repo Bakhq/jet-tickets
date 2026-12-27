@@ -2,6 +2,53 @@ begin;
 alter table public.event_outreach_drafts add column promo_active boolean not null default false;
 alter table jetuna_private.ticket_holds add column promo text, add column discount bigint not null default 0 check(discount>=0);
 alter table public.orders add column hold_discount bigint not null default 0;
+alter table public.event_outreach_drafts
+ add column promo_from timestamptz, add column promo_until timestamptz,
+ add column promo_limit int check(promo_limit between 1 and 1000000),
+ add column buyer_limit int check(buyer_limit between 1 and 1000000),
+ add constraint promo_window check(promo_from<promo_until);
+alter table jetuna_private.ticket_holds add column promo_id uuid;
+create index live_promo on jetuna_private.ticket_holds(promo_id,buyer) where promo_id is not null;
+create table jetuna_private.promo_uses(
+ order_id uuid primary key references public.orders(id) on delete cascade,
+ promo_id uuid not null,buyer uuid not null,saving bigint not null
+);
+create index used_promo on jetuna_private.promo_uses(promo_id,buyer);
+create table jetuna_private.promo_attempts(
+ buyer uuid primary key references auth.users(id) on delete cascade,
+ since_time timestamptz not null, attempts int not null
+);
+alter table jetuna_private.promo_attempts enable row level security;
+alter table jetuna_private.promo_uses enable row level security;
+revoke all on jetuna_private.promo_attempts,jetuna_private.promo_uses from public,anon,authenticated;
+
+create function jetuna_private.promo_settings(code_id uuid,settings jsonb) returns jsonb
+language plpgsql security definer set search_path='' as $$
+declare d public.event_outreach_drafts%rowtype;
+begin
+ if auth.uid() is null or auth.jwt()->>'is_anonymous' is distinct from 'false' then raise insufficient_privilege; end if;
+ select p.* into d from public.event_outreach_drafts p join public.events e on e.id=p.event_id
+ where p.id=code_id and p.kind in ('percent','rub') and p.owner_id=auth.uid() and e.organizer_id=auth.uid() for update of p;
+ if not found then raise insufficient_privilege; end if;
+ if settings is not null then
+  if (settings->>'kind') is null or settings->>'kind' not in ('percent','rub')
+    or (settings->>'amount') is null or (settings->>'amount')::int not between 1 and
+      (case when settings->>'kind'='percent' then 100 else 1000000 end) then raise invalid_parameter_value; end if;
+  update public.event_outreach_drafts set kind=settings->>'kind',amount=(settings->>'amount')::int,
+   promo_from=(settings->>'promo_from')::timestamptz,promo_until=(settings->>'promo_until')::timestamptz,
+   promo_limit=(settings->>'promo_limit')::int,buyer_limit=(settings->>'buyer_limit')::int
+   where id=code_id returning * into d;
+ end if;
+ return jsonb_build_object('amount',d.amount,'kind',d.kind,'promo_from',d.promo_from,'promo_until',d.promo_until,
+  'promo_limit',d.promo_limit,'buyer_limit',d.buyer_limit,
+  'held',(select count(*) from jetuna_private.ticket_holds where promo_id=d.id and expires>clock_timestamp()),
+  'used',(select count(*) from jetuna_private.promo_uses where promo_id=d.id),
+  'saved',(select coalesce(sum(saving),0) from jetuna_private.promo_uses where promo_id=d.id));
+end $$;
+create function public.promo_settings(code_id uuid,settings jsonb) returns jsonb
+language sql security invoker set search_path='' as $$select jetuna_private.promo_settings(code_id,settings)$$;
+revoke all on function public.promo_settings(uuid,jsonb),jetuna_private.promo_settings(uuid,jsonb) from public,anon;
+grant execute on function public.promo_settings(uuid,jsonb),jetuna_private.promo_settings(uuid,jsonb) to authenticated;
 create function jetuna_private.set_promo(code_id uuid,enabled boolean) returns boolean
 language plpgsql security definer set search_path='' as $$
 begin
@@ -28,6 +75,7 @@ declare
  units jsonb:='[]';
  result jsonb;
  offset_rows int;
+ tries int; uses_total bigint; uses_buyer bigint;
  deal public.event_outreach_drafts%rowtype; gross bigint; savings bigint;
  n int;
  reserved int;
@@ -63,13 +111,26 @@ begin
   select sum(unit_price) into gross from jetuna_private.held_units where hold_id=mine.id;
   savings:=0;
   if args->>'code' is distinct from '' then
+   insert into jetuna_private.promo_attempts as a values(actor,now_at,1)
+    on conflict(buyer) do update set
+    attempts=case when a.since_time<=now_at-interval '1 minute' then 1 else a.attempts+1 end,
+    since_time=case when a.since_time<=now_at-interval '1 minute' then now_at else a.since_time end
+    returning attempts into tries;
+   if tries>12 then return '{"state":"slow_down"}'; end if;
    select * into deal from public.event_outreach_drafts where event_id=ev.id and owner_id=ev.organizer_id
     and promo_active and kind in ('percent','rub') and label=upper(trim(args->>'code')) for share;
    if not found then return '{"state":"invalid_code"}'; end if;
+   if deal.promo_from>clock_timestamp() or deal.promo_until<=clock_timestamp() then return '{"state":"invalid_code"}'; end if;
+   -- The event row is already locked by every reservation and confirmation writer.
+   select count(*),count(*) filter(where buyer=actor) into uses_total,uses_buyer from (
+    select buyer from jetuna_private.ticket_holds where promo_id=deal.id and id<>mine.id and expires>clock_timestamp()
+    union all select buyer from jetuna_private.promo_uses where promo_id=deal.id
+   ) usage_rows;
+   if uses_total>=deal.promo_limit or uses_buyer>=deal.buyer_limit then return '{"state":"invalid_code"}'; end if;
    savings:=least(gross,case when deal.kind='percent' then gross*deal.amount/100 else deal.amount end);
    if savings<1 then return '{"state":"invalid_code"}'; end if;
   end if;
-  update jetuna_private.ticket_holds set promo=deal.label,discount=savings
+  update jetuna_private.ticket_holds set promo_id=deal.id,promo=deal.label,discount=savings
    where id=mine.id and expires>clock_timestamp() returning * into mine;
   if not found then return '{"state":"unavailable"}'; end if;
  end if;
@@ -147,6 +208,9 @@ begin
   where id=new.ticket_hold_id and event_id=ev.id and buyer=new.user_id for update;
  if not found or reservation.expires<=clock_timestamp() then raise invalid_parameter_value; end if;
  perform 1 from public.order_items where order_id=new.id for update;
+ if reservation.promo_id is not null then
+  insert into jetuna_private.promo_uses values(new.id,reservation.promo_id,reservation.buyer,reservation.discount);
+ end if;
  new.hold_discount:=reservation.discount;
  if new.subtotal is distinct from (select sum(unit_price)-reservation.discount from jetuna_private.held_units where hold_id=reservation.id)
   or exists(select from public.order_items where order_id=new.id and (qty is null or qty<1))

@@ -33,6 +33,7 @@ function Booking({event,tj}){
   }
   try{
    let result=await request(op,args)
+   if(result.state==='slow_down'){report('slow');return}
    if(result.state==='invalid_code'){report('invalid');return}
    if(result.state==='unavailable'){
     report('conflict')
@@ -59,6 +60,7 @@ function Booking({event,tj}){
   return ()=>clearInterval(timer)
  },[data,run])
  const messages={
+  slow:t('Слишком много попыток. Повторите через минуту.','Кӯшишҳо зиёданд. Пас аз як дақиқа такрор кунед.'),
   invalid:t('Промокод недействителен.','Рамзи тахфиф эътибор надорад.'),
   conflict:t('Места недоступны или превышен лимит. Выберите заново.','Ҷой дастрас нест ё маҳдудият гузашт. Дубора интихоб кунед.'),
   cancelled:t('Бронь отменена.','Банд бекор шуд.'),

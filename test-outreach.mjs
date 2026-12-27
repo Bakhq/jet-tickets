@@ -31,6 +31,11 @@ async function setup(uid,width=390){
    guest.admitted_at=new Date().toISOString()
    return send({state:'accepted',label:guest.label})
   }
+  if(url.pathname.endsWith('/rpc/promo_settings')){
+   const {settings}=req.postDataJSON()
+   if(settings)assert.equal(settings.promo_limit,7)
+   return send({amount:10,kind:'percent',held:1,used:2,saved:400,...settings})
+  }
   if(url.pathname.endsWith('/rpc/set_promo'))return send(true)
   if(url.pathname.endsWith('/event_outreach_drafts')){
    if(method==='GET')return send(calls.filter(r=>r.id!=='2'))
@@ -60,6 +65,12 @@ try{
  await page.getByLabel('Размер скидки').fill('10')
  await click('Сохранить промокод')
  await page.getByText('JET10 · 10 %').waitFor()
+ await click('Условия и статистика')
+ await page.getByText(/Сумма скидок — 400/).waitFor()
+ await page.getByLabel('Общий лимит').fill('7')
+ await click('Сохранить условия')
+ await page.getByText('Условия сохранены.').waitFor()
+ await click('Свернуть')
  await click('Включить код')
  await click('Отключить код')
  await click('Список гостей')

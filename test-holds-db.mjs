@@ -108,6 +108,23 @@ try{
  await sql('update ticket_tiers set sold=0')
  const final=await hold(seated,[seat],4)
  const neighbor=await hold(second,[{...seat,pos:1}],4)
+ if(process.argv[5]){
+  const settings=async data=>(await sql(`begin;set local role authenticated;set local app.uid='${id(20)}';select public.promo_settings('${id(60)}',${data?"'"+JSON.stringify(data)+"'":"null"}) stats;commit`))[3].rows[0].stats
+  const config={amount:10,kind:'percent',promo_limit:1,buyer_limit:1}
+  await settings({...config,promo_until:'2020-01-01T00:00:00Z'})
+  const apply=(user,booking,code='JET10')=>call(user,'promo',{id:booking.id,code})
+  assert.equal((await apply(second,neighbor)).state,'invalid_code')
+  await settings({...config,promo_from:'2099-01-01T00:00:00Z'})
+  assert.equal((await apply(second,neighbor)).state,'invalid_code')
+  await settings(config)
+  const results=await Promise.all([apply(seated,final),apply(second,neighbor)])
+  assert.equal(results.filter(x=>x.discount===200).length,1)
+  assert.equal(results.filter(x=>x.state==='invalid_code').length,1)
+  assert.equal((await settings()).held,1)
+  await apply(second,neighbor,'')
+  await apply(seated,final,'')
+  assert.equal((await settings()).held,0)
+ }
  await sql(`insert into orders values('${id(50)}','${id(seated)}','${event}','pending',1500,'${final.id}');
  insert into order_items values('${id(50)}','${tier}',1,2000)`)
  const paid="update orders set status='paid'"
@@ -127,6 +144,17 @@ try{
  assert.equal((await call(seated,'status')).inventory[0].taken.includes('2-2'),true)
  await assert.rejects(sql('update events set seat_columns=3'))
  await assert.rejects(sql('update ticket_tiers set capacity=20'))
+ if(process.argv[5]){
+  const stats=(await sql(`begin;set local role authenticated;set local app.uid='${id(20)}';select public.promo_settings('${id(60)}','{"kind":"percent","amount":15,"buyer_limit":1}') stats;commit`))[3].rows[0].stats
+  assert.deepEqual([stats.used,stats.saved,stats.held],[1,200,0])
+  const another=await hold(seated,[{...seat,row:1,pos:1}],4)
+  assert.equal(another.state,'held')
+  assert.equal((await call(seated,'promo',{id:another.id,code:'JET10'})).state,'invalid_code')
+  assert.equal((await call(second,'promo',{id:neighbor.id,code:'JET10'})).discount,300)
+  for(let i=0;i<12;i++)await call(second,'promo',{id:neighbor.id,code:'BAD'})
+  assert.equal((await call(second,'promo',{id:neighbor.id,code:'BAD'})).state,'slow_down')
+  console.log('PASS promo race, release, dates, usage, buyer cap, rate limit')
+ }
  console.log('PASS order matching, duplicate callback, seat resale, protected layout')
  console.log('PASS 16 concurrent seat requests, rollback, stale cancellation, validation, schedule, sold seats')
 }finally{await pool.end()}

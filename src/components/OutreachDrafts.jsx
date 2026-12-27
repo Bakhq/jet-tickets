@@ -12,7 +12,7 @@ export default function OutreachDrafts({events}){
  return <details className="bg-white border border-border rounded-2xl p-5 mb-6">
   <summary className="font-bold cursor-pointer">{t('Промокоды и приглашённые гости')}</summary>
   <button type="button" className="secondary-action mt-3" aria-label={lang==='ru'?'Переключить на тоҷикӣ':'Переключить на русский'} onClick={switchLanguage}>{lang==='ru'?'TJ':'RU'}</button>
-  <p className="text-sm text-muted my-3">{lang==='tg'?'Рамзро пас аз сабт фаъол кунед. Тахфиф ба тамоми банд татбиқ мешавад. Даъват ҷойро банд намекунад. QR-ро шахсан диҳед.':'После сохранения включите код. Скидка действует на всю бронь без ограничения числа применений. Отключение не меняет уже оформленные брони. Приглашения не резервируют места. Передайте QR гостю лично.'}</p>
+  <p className="text-sm text-muted my-3">{lang==='tg'?'Рамзро пас аз сабт фаъол кунед. Тахфиф ба тамоми банд татбиқ мешавад. Даъват ҷойро банд намекунад. QR-ро шахсан диҳед.':'После сохранения включите код. Скидка действует на всю бронь по заданным условиям. Отключение не меняет уже оформленные брони. Приглашения не резервируют места. Передайте QR гостю лично.'}</p>
   <label className="block">{t('Выберите событие')}
    <select className="w-full border rounded-xl p-3" value={selected?id:''} onChange={e=>select(e.target.value)}>
     <option value="">{t('Выбрать…')}</option>
@@ -100,8 +100,55 @@ function DraftList({id,event}){
     {!guest&&<button disabled={busy} className="secondary-action" onClick={()=>activate(r)}>
      {r.promo_active?(lang==='tg'?'Ғайрифаъол кардан':'Отключить код'):(lang==='tg'?'Фаъол кардан':'Включить код')}
     </button>}
+    {!guest&&<PromoSettings row={r} update={values=>setRows(old=>old.map(item=>item.id===r.id?{...item,...values}:item))}/>}
     {guest&&active&&!r.admitted_at&&<GuestPass event={event} row={r} onUsed={refresh}/>}
     {r.admitted_at?<strong>{t('Вход отмечен')}</strong>:<button disabled={busy} className="text-danger"  onClick={()=>remove(r)}>{t('Удалить')}</button>}
    </div>)}
+ </div>
+}
+
+function PromoSettings({row,update}){
+ const {lang}=useLanguage()
+ const t=(ru,tj)=>lang==='tg'?tj:ru
+ const [open,show]=useState(false),[busy,lock]=useState(false),[notice,report]=useState('')
+ const moscow=value=>value?new Date(Date.parse(value)+10800000).toISOString().slice(0,16):''
+ async function request(settings=null){
+  if(busy)return
+  lock(true);report('')
+  try{
+   const {data,error}=await supabase.rpc('promo_settings',{code_id:row.id,settings})
+   if(error||!data)throw Error()
+   update(data);show(true)
+   if(settings)report(t('Условия сохранены.','Шартҳо сабт шуданд.'))
+  }catch{report(t('Проверьте условия и повторите попытку.','Шартҳоро санҷед ва дубора кӯшиш кунед.'))}
+  finally{lock(false)}
+ }
+ function save(e){
+  e.preventDefault()
+  const values=Object.fromEntries(new FormData(e.currentTarget))
+  for(const key of ['promo_from','promo_until'])values[key]=values[key]?values[key]+':00+03:00':null
+  for(const key of ['amount','buyer_limit','promo_limit'])values[key]=Number(values[key])||null
+  if(values.promo_from&&values.promo_until&&values.promo_from>=values.promo_until)
+   return report(t('Окончание должно быть позже начала.','Анҷом бояд баъд аз оғоз бошад.'))
+  return request(values)
+ }
+ return <div className="w-full min-w-0">
+  <button className="underline" disabled={busy} onClick={()=>open?show(false):request()}>
+   {open?t('Свернуть','Пӯшидан'):t('Условия и статистика','Шартҳо ва омор')}
+  </button>
+  {open&&<form className="culture-form my-3" onSubmit={save}>
+   <fieldset disabled={busy} className="grid gap-3 min-w-0 sm:grid-cols-2">
+    <p className="sm:col-span-2">{t('Активные брони','Бандҳои фаъол')} — {row.held} · {t('Подтверждённые заказы','Фармоишҳои тасдиқшуда')} — {row.used} · {t('Сумма скидок','Маблағи тахфифҳо')} — {row.saved} ₽</p>
+    <label>{t('Скидка','Тахфиф')}<input name="amount" required type="number" min="1" max="1000000" defaultValue={row.amount}/></label>
+    <label>{t('Единица','Воҳид')}<select name="kind" defaultValue={row.kind}><option value="percent">%</option><option value="rub">₽</option></select></label>
+    <label>{t('Начало (МСК)','Оғоз (Москва)')}<input type="datetime-local" name="promo_from" defaultValue={moscow(row.promo_from)}/></label>
+    <label>{t('Окончание (МСК)','Анҷом (Москва)')}<input type="datetime-local" name="promo_until" defaultValue={moscow(row.promo_until)}/></label>
+    <label>{t('Общий лимит','Ҳадди умумӣ')}<input name="promo_limit" type="number" min="1" max="1000000" defaultValue={row.promo_limit??''}/></label>
+    <label>{t('На покупателя','Барои як харидор')}<input name="buyer_limit" type="number" min="1" max="1000000" defaultValue={row.buyer_limit??''}/></label>
+    <p className="sm:col-span-2 text-sm">{t('Пустое поле означает отсутствие ограничения. Каждая активная бронь временно занимает одно применение. Изменения действуют для новых применений.','Майдони холӣ маънои набудани маҳдудиятро дорад. Ҳар банд як истифодаро муваққатан мегирад. Тағйирот барои истифодаи наванд.')}</p>
+    <button className="primary-action">{t('Сохранить условия','Сабти шартҳо')}</button>
+   </fieldset>
+  </form>}
+  <p role="status">{notice}</p>
  </div>
 }
