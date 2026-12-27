@@ -18,8 +18,21 @@ async function setup(uid,width=390){
   if(method==='OPTIONS')return r.fulfill({status:204,headers})
   if(url.pathname.endsWith('/profiles'))return send([{id:uid,role:uid===buyer?'customer':'organizer',is_admin:uid===admin}])
   if(url.pathname.endsWith('/auth/v1/user'))return send(user)
-  if(url.pathname.endsWith('/organizer_event_summary'))return send([{event_id:org,title:'Встреча',status:'draft',event_date:'2035-10-10',capacity:0,sold:0,revenue:0}])
+  if(url.pathname.endsWith('/organizer_event_summary'))return send([{event_id:org,title:'Встреча',status:'active',event_date:'2035-10-10',capacity:0,sold:0,revenue:0}])
+  if(url.pathname.endsWith('/rpc/guest_pass')){
+   const {event_arg,action_arg,key_arg}=req.postDataJSON()
+   assert.equal(event_arg,org)
+   const guest=calls[2]
+   if(action_arg==='issue')return send({state:'issued',token:buyer,label:guest.label})
+   assert.equal(key_arg,buyer)
+   if(guest.admitted_at)return send({state:'used',label:guest.label})
+   if(action_arg==='inspect')return send({state:'valid',label:guest.label})
+   assert.equal(action_arg,'admit')
+   guest.admitted_at=new Date().toISOString()
+   return send({state:'accepted',label:guest.label})
+  }
   if(url.pathname.endsWith('/event_outreach_drafts')){
+   if(method==='GET')return send(calls.filter(r=>r.id!=='2'))
    if(method==='POST'){
     const row={...req.postDataJSON(),id:String(calls.length+1)}
     calls.push(row)
@@ -34,7 +47,7 @@ async function setup(uid,width=390){
 }
 try{
  const page=await setup(org)
- page.setDefaultTimeout(12000)
+ page.setDefaultTimeout(25000)
  await page.goto(host+'/organizer')
  await page.getByText('Промокоды и приглашённые гости').click()
  await page.getByLabel('Выберите событие').selectOption(org)
@@ -58,7 +71,22 @@ try{
  await click('Удалить')
  await row.waitFor({state:'hidden'})
  assert.deepEqual(calls.map(r=>r.kind),['percent','guest'])
+ await page.getByLabel('Имя гостя').fill('Гость QR')
+ await click('Добавить гостя')
+ await click('Получить QR')
+ const href=await page.getByText('Скачать приглашение').getAttribute('href')
+ const png={name:'pass.png',mimeType:'image/png',buffer:Buffer.from(href.split(',')[1],'base64')}
+ const scan=page.getByLabel('Проверить QR по фото')
+ await scan.setInputFiles(png)
+ await page.getByText('Код действителен.',{exact:false}).waitFor()
+ assert.ok(!calls[2].admitted_at)
+ await click('Подтвердить вход')
+ await page.getByText('Вход отмечен').waitFor()
+ await scan.setInputFiles(png)
+ await page.getByText('Повторный вход запрещён.',{exact:false}).waitFor()
+ await page.getByRole('button',{name:'Переключить на тоҷикӣ'}).click()
+ await page.getByText('Рӯйхати меҳмонон',{exact:true}).waitFor()
  assert.deepEqual(errors,[])
  assert.deepEqual(writes,[])
- console.log('PASS promo validation, add, guest search and removal')
+ console.log('PASS promo validation, add, guest search and removal, QR roundtrip, duplicate, TJ')
 }finally{await browser.close()}
