@@ -1,3 +1,4 @@
+import ChannelAnalytics from './ChannelAnalytics.jsx'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
@@ -24,6 +25,7 @@ export default function WorkspaceAnalytics({admin=false, revision=0}) {
     {!data ? failed===key?<div className="workspace-empty" role="alert">Не удалось загрузить аналитику. <button className="inline-action" onClick={()=>setAttempt(a=>a+1)}>Повторить</button></div>:<p className="workspace-empty" role="status">Загружаем аналитику…</p>:<>
       <label className="workspace-field">Мероприятие<select aria-label="Мероприятие" value={eventId} onChange={e=>setSelected(e.target.value)}><option value="">Все мероприятия</option>{data.events.map(e=><option key={e.id} value={e.id}>{e.title} · {date(e.event_date)}</option>)}</select></label>
       <div className="workspace-metrics">{[['views','Просмотры за период'],['favorites','Сохранения сейчас'],['registrations','Бесплатные записи сейчас']].map(([field,label])=><div key={field}><span>{label}</span><strong>{n(summary.totals[field])}</strong></div>)}</div>
+      <ChannelAnalytics records={data.channels} events={summary.events} selected={eventId}/>
       <div className="workspace-chart"><div className="workspace-heading"><div><h3>Динамика просмотров</h3><p>{date(data.start)} — {date(data.end)} · московское время</p></div><strong>{n(summary.totals.views)}</strong></div>
       <div className="workspace-bars" role="img" aria-label={`Просмотры за ${period} дней: ${n(summary.totals.views)}. Максимум за день: ${n(Math.max(0,...summary.trend.map(d=>d.views)))}.`}>{summary.trend.map(d=><div key={d.day} title={`${date(d.day)}: ${n(d.views)}`} style={{height:`${Math.max(1,d.views/max*100)}%`}}/>)}</div><div className="workspace-axis"><span>{date(data.start)}</span><span>{date(data.end)}</span></div><p>Приблизительные открытия страниц, не уникальные посетители. Сохранения и записи — текущие суммы, не за выбранный период.</p></div>
       <div className="workspace-heading"><div><h3>{admin?'Все афиши платформы':'Эффективность моих афиш'}</h3><p>Поиск и сравнение событий</p></div><span>{rows.length} из {summary.events.length}</span></div>
@@ -32,3 +34,4 @@ export default function WorkspaceAnalytics({admin=false, revision=0}) {
     </>}
   </section>
 }
+

@@ -1,3 +1,4 @@
+import {channelFrom} from './channels.js'
 import {supabase} from './supabaseClient.js'
 import {dateKey} from './discovery.js'
 export async function platformStats(){const {data,error}=await supabase.rpc('admin_platform_stats');if(error)throw error;return data}
@@ -28,6 +29,13 @@ export async function recordEventView(event){
  if(!event?.dbId||event.status!=='active'||navigator.doNotTrack==='1'||navigator.globalPrivacyControl===true)return
  const k='jetuna:view:'+dateKey()+':'+event.dbId
  try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1')}catch{return}
- try{const {error}=await supabase.rpc('record_event_view',{p_event_id:event.dbId});if(error)throw error}catch{try{sessionStorage.removeItem(k)}catch{}}
+ const source=channelFrom(window.location.search)
+ try{
+   const args={p_event_id:event.dbId}
+   const {error}=source
+     ?await supabase.rpc('record_channel_view',{...args,p_source:source})
+     :await supabase.rpc('record_event_view',args)
+   if(error)throw error
+ }catch{try{sessionStorage.removeItem(k)}catch{}}
 }
 
