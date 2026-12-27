@@ -80,7 +80,7 @@ export default function Header({ variant = 'public', active }) {
       {variant==='public'&&<NavLinks active={current}/>}
       <div className="jet-header-actions flex items-center gap-3 sm:gap-5">
         <button className="jet-locale min-h-11 min-w-11 rounded-xl border border-border font-semibold text-sm" onClick={switchLanguage}
-          title="Русский / Тоҷикӣ" aria-label={lang==='ru'?'Переключить на тоҷикӣ':'Переключить на русский'}>{lang==='ru'?'TG':'RU'}</button>
+          title="Русский / Тоҷикӣ" aria-label={lang==='ru'?'Переключить на тоҷикӣ':'Переключить на русский'}>{lang==='ru'?'TJ':'RU'}</button>
         {!signedIn&&<Link to="/auth" className="hidden xl:inline text-[15px] font-medium text-[#4A473F] hover:text-ink-2">{t('Войти')}</Link>}
         <Link to="/catalog" className="jet-header-cta bg-teal text-ink font-semibold text-sm sm:text-[15px] px-4 py-[9px] sm:px-[18px] sm:py-[10px] rounded-[10px] hover:opacity-85">{t('Найти события')}</Link>
         {signedIn&&<>
