@@ -29,6 +29,7 @@ try{
  if(process.argv[3]){
   await sql("alter table events add column title text default 'Concert'")
   await sql(fs.readFileSync(process.argv[3],'utf8'))
+  if(process.argv[4])await sql(fs.readFileSync(process.argv[4],'utf8'))
  }
  async function call(uid,op,args={}){
   const c=await pool.connect()
@@ -57,6 +58,7 @@ try{
   assert.deepEqual(await mine(other),[])
   const list=await mine(winner)
   assert.equal(list.length,1)
+  if(process.argv[4])assert.equal(list[0].hold_id,original.id)
   assert.equal(list[0].subtotal,2000)
   assert.equal(list[0].event_id,event)
  }
