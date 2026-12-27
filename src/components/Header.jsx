@@ -14,7 +14,7 @@ const NAV_ITEMS = [
   { label: 'Артисты', to: '/artists', key: 'artists' },
   { label: 'Сообщество', to: '/community', key: 'community' },
   { label: 'Избранное', to: '/favorites', key: 'favorites' },
-  { label: 'Организаторам', to: '/organizer', key: 'organizers' },
+  { label: 'Организаторам', to: '/organizers', key: 'organizers' },
 ]
 const paths={
   home:'M3 10.5 12 3l9 7.5V21h-6v-7H9v7H3Z',
@@ -103,3 +103,4 @@ export default function Header({ variant = 'public', active }) {
     {!inAdmin&&<MobileDock active={current} signedIn={signedIn} close={close}/>}
   </header>
 }
+

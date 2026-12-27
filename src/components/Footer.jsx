@@ -28,7 +28,9 @@ const COLUMNS = [
   {
     title: 'Организаторам',
     links: [
-      ['Разместить событие', '/organizer'],
+      ['Возможности платформы', '/organizers'],
+      ['Тарифы и калькулятор', '/pricing'],
+      ['Кабинет организатора', '/organizer'],
 
     ],
   },
@@ -107,3 +109,4 @@ export function MinimalFooter() {
     </footer>
   )
 }
+
