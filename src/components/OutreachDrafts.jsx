@@ -12,7 +12,7 @@ export default function OutreachDrafts({events}){
  return <details className="bg-white border border-border rounded-2xl p-5 mb-6">
   <summary className="font-bold cursor-pointer">{t('Промокоды и приглашённые гости')}</summary>
   <button type="button" className="secondary-action mt-3" aria-label={lang==='ru'?'Переключить на тоҷикӣ':'Переключить на русский'} onClick={switchLanguage}>{lang==='ru'?'TJ':'RU'}</button>
-  <p className="text-sm text-muted my-3">{t('Промокоды пока не действуют. Приглашения не резервируют места. Передайте QR гостю лично.')}</p>
+  <p className="text-sm text-muted my-3">{lang==='tg'?'Рамзро пас аз сабт фаъол кунед. Тахфиф ба тамоми банд татбиқ мешавад. Даъват ҷойро банд намекунад. QR-ро шахсан диҳед.':'После сохранения включите код. Скидка действует на всю бронь без ограничения числа применений. Отключение не меняет уже оформленные брони. Приглашения не резервируют места. Передайте QR гостю лично.'}</p>
   <label className="block">{t('Выберите событие')}
    <select className="w-full border rounded-xl p-3" value={selected?id:''} onChange={e=>select(e.target.value)}>
     <option value="">{t('Выбрать…')}</option>
@@ -24,14 +24,14 @@ export default function OutreachDrafts({events}){
 }
 
 function DraftList({id,event}){
- const {t}=useLanguage()
+ const {t,lang}=useLanguage()
  const active=['active','low'].includes(event.status)
  const refresh=()=>reload(n=>n+1)
  const [rows,setRows]=useState(null),[notice,report]=useState(''),[busy,lock]=useState(false)
  const [guest,toggle]=useState(false),[search,filter]=useState(''),[retry,reload]=useState(0)
  useEffect(()=>{
    let active=true
-   supabase.from(table).select('id,label,kind,amount,admitted_at').eq('event_id',id).order('created_at',{ascending:false}).limit(501)
+   supabase.from(table).select('id,label,kind,amount,admitted_at,promo_active').eq('event_id',id).order('created_at',{ascending:false}).limit(501)
     .then(({data,error})=>{if(active)setRows(error?false:data)})
    return ()=>{active=false}
  },[id,retry])
@@ -50,10 +50,22 @@ function DraftList({id,event}){
    if(!guest&&(!Number.isInteger(amount)||amount<1||amount>(kind==='percent'?100:1000000)))return report('Укажите целую скидку от 1 до 100 % или до 1 000 000 ₽.')
    lock(true)
    try{
-    const {data,error}=await supabase.from(table).insert({event_id:id,label,kind,amount}).select('id,label,kind,amount,admitted_at').single()
+    const {data,error}=await supabase.from(table).insert({event_id:id,label,kind,amount}).select('id,label,kind,amount,admitted_at,promo_active').single()
     if(error)throw error
     setRows([data,...rows]);form.reset();report('Запись сохранена.')
    }catch(err){report(err.code==='23505'?'Такой промокод уже есть.':'Не удалось сохранить. Обновите список перед повтором.')}
+   finally{lock(false)}
+ }
+ async function activate(row){
+   if(busy)return
+   lock(true)
+   try{
+    const enabled=!row.promo_active
+    const {data,error}=await supabase.rpc('set_promo',{code_id:row.id,enabled})
+    if(error||data!==true)throw Error()
+    setRows(old=>old.map(r=>r.id===row.id?{...r,promo_active:enabled}:r))
+    report('')
+   }catch{report(lang==='tg'?'Тағйир додани ҳолат муяссар нашуд.':'Не удалось изменить статус кода.')}
    finally{lock(false)}
  }
  async function remove(row){
@@ -85,6 +97,9 @@ function DraftList({id,event}){
   {list.filter(r=>r.label.toLowerCase().includes(search.trim().toLowerCase())).map(r=>
    <div key={r.id} className="flex flex-wrap justify-between items-center gap-2 border-b py-3">
     <span className="break-all">{r.label}{!guest&&' · '+r.amount+(r.kind==='percent'?' %':' ₽')}</span>
+    {!guest&&<button disabled={busy} className="secondary-action" onClick={()=>activate(r)}>
+     {r.promo_active?(lang==='tg'?'Ғайрифаъол кардан':'Отключить код'):(lang==='tg'?'Фаъол кардан':'Включить код')}
+    </button>}
     {guest&&active&&!r.admitted_at&&<GuestPass event={event} row={r} onUsed={refresh}/>}
     {r.admitted_at?<strong>{t('Вход отмечен')}</strong>:<button disabled={busy} className="text-danger"  onClick={()=>remove(r)}>{t('Удалить')}</button>}
    </div>)}

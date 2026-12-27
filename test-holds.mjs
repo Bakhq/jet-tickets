@@ -25,6 +25,10 @@ async function setup(uid,width=390){
    const {event_arg,op,args}=req.postDataJSON()
    assert.equal(event_arg,event.id);assert.equal(uid,buyer)
    calls.push(op)
+   if(op==='promo'){
+    if(args.code&&args.code!=='JET10')return send({state:'invalid_code'})
+    return send({state:'held',id:'test-id',units,promo:args.code,discount:args.code?400:0,expires:new Date(Date.now()+duration).toISOString(),server_time:new Date().toISOString()})
+   }
    if(op==='hold'){
     if(conflict){conflict=false;return send({state:'unavailable'})}
     units=args.units
@@ -80,6 +84,15 @@ try{
  await button('Забронировать').click()
  await page.getByRole('timer').filter({hasText:'Осталось'}).waitFor()
  assert.equal(units.length,2)
+ const code=page.getByLabel('Промокод',{exact:true})
+ await code.fill('BAD')
+ await button('Применить').click()
+ await page.getByText('Промокод недействителен.').waitFor()
+ await code.fill('JET10')
+ await button('Применить').click()
+ await page.getByText(/Итого · 3.600/).waitFor()
+ await button('Убрать скидку').click()
+ await page.getByText(/Итого · 4.000/).waitFor()
  await page.reload()
  await button('Отменить бронь').click()
  await qty.waitFor()
