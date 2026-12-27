@@ -20,7 +20,7 @@ async function setup(uid,width=390){
   if(url.pathname.endsWith('/auth/v1/user'))return send(user)
   if(url.pathname.endsWith('/events'))return send([event])
   if(url.pathname.endsWith('/rpc/my_sale_alerts'))return send([])
-  if(url.pathname.endsWith('/rpc/my_ticket_holds'))return send([{event_id:event.id,title:event.title,qty:2,subtotal:4000,server_time:new Date().toISOString(),expires:new Date(Date.now()+3000).toISOString()}])
+  if(url.pathname.endsWith('/rpc/my_ticket_holds'))return send(cancelled?[]:[{hold_id:"test-id",event_id:event.id,title:event.title,qty:2,subtotal:4000,server_time:new Date().toISOString(),expires:new Date(Date.now()+accountDuration).toISOString()}])
   if(url.pathname.endsWith('/rpc/ticket_hold')){
    const {event_arg,op,args}=req.postDataJSON()
    assert.equal(event_arg,event.id);assert.equal(uid,buyer)
@@ -29,7 +29,7 @@ async function setup(uid,width=390){
     if(conflict){conflict=false;return send({state:'unavailable'})}
     units=args.units
    }
-   if(op==='cancel'){assert.equal(args.id,'test-id');units=[]}
+   if(op==='cancel'){cancelled=true;assert.equal(args.id,'test-id');units=[]}
    return send({state:units.length?'held':'ready',id:'test-id',units,
     expires:new Date(Date.now()+duration).toISOString(),server_time:new Date().toISOString(),
     inventory:[{tier:admin,remaining:2,taken:['1-1']}]})
@@ -42,6 +42,7 @@ async function setup(uid,width=390){
 }
 const event={id:'10000000-0000-4000-8000-000000000011',slug:'test',title:'Тестовый концерт',city:'Москва',venue:'Зал',event_date:'2035-10-10',event_time:'19:30',status:'active',organizer_id:org,free_registration_enabled:false,ticket_tiers:[{id:admin,name:'Вход',price:2000,capacity:40,sold:0}]}
 event.holds_enabled=true
+let cancelled=false,accountDuration=3000
 let conflict=true,units=[],duration=600000
 try{
  const account=await setup(buyer,320)
@@ -51,6 +52,18 @@ try{
  assert.equal(await link.getAttribute('href'),'/events/'+event.id)
  await account.getByText('Билетов — 2',{exact:false}).waitFor()
  await link.waitFor({state:'detached',timeout:6000})
+ accountDuration=600000
+ await account.reload()
+ const action=name=>account.getByRole('button',{name,exact:true}).click()
+ await action('Отменить бронь')
+ await action('Оставить бронь')
+ assert.equal(cancelled,false)
+ await action('Отменить бронь')
+ await action('Да, отменить')
+ await account.getByText('Бронь отменена.').waitFor()
+ await link.waitFor({state:'detached'})
+ assert.equal(cancelled,true)
+ calls.length=0
  await account.close()
  const path=host+'/events/test'
  const guest=await setup(null,320)
