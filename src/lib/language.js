@@ -1,3 +1,4 @@
+import {accountLanguage} from './accountLanguage.js'
 import {useSyncExternalStore} from 'react'
 const key='jetuna:language'
 let language='ru'
@@ -10,6 +11,7 @@ export function switchLanguage(){
   listeners.forEach(fn=>fn())
 }
 const tg={
+  ...accountLanguage,
   'Афиша Москвы':'Афишаи Маскав',
   'Афиша Санкт-Петербурга':'Афишаи Санкт-Петербург',
   'Афиша событий':'Афишаи чорабиниҳо',
@@ -127,11 +129,17 @@ export function tajikLabel(word) {
   return Object.prototype.hasOwnProperty.call(tg, word) ? tg[word] : word
 }
 
+const months = ['январ','феврал','март','апрел','май','июн','июл','август','сентябр','октябр','ноябр','декабр']
+
+export function tajikMonth(month) {
+  const [year, number] = month.split('-')
+  return months[Number(number)-1] + ' ' + year
+}
+
 export function eventDate(event, lang) {
   if (lang !== 'tg' || !event.rawDate) return event.date
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(event.rawDate)
   if (!match) return event.date
-  const months = ['январ','феврал','март','апрел','май','июн','июл','август','сентябр','октябр','ноябр','декабр']
   const month = months[Number(match[2]) - 1]
   return month ? Number(match[3]) + ' ' + month + 'и ' + match[1] : event.date
 }

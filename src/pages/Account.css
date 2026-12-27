@@ -1,0 +1,6 @@
+.jet-account .primary-action,
+.jet-account .secondary-action {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
