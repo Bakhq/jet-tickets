@@ -1,3 +1,4 @@
+import Participants from '../components/Participants.jsx'
 import OutreachDrafts from '../components/OutreachDrafts.jsx'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -79,6 +80,7 @@ export default function Organizer() {
 
       <div className="workspace-intro workspace-overview"><div><h2>Интерес к вашим событиям</h2><p>Просмотры за выбранный период, текущие сохранения и бесплатные регистрации.</p></div><Link to="/organizer/analytics" className="secondary-action">Открыть аналитику</Link></div>
       <p className="text-sm text-muted mb-5">Продажи временно закрыты. Для настройки бесплатной регистрации откройте событие; количество записей видно на его странице.</p>
+      {user?.id&&<Participants key={user.id}/>}
       <OutreachDrafts key={user?.id} events={events}/>
       {refundRequests.length > 0 && (
         <div className="bg-white border border-amber-text/30 rounded-2xl overflow-hidden mb-6 sm:mb-7">
