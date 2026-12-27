@@ -42,7 +42,7 @@ export function Footer() {
       <div className="max-w-[1344px] mx-auto">
         <div className="grid grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr] gap-8 sm:gap-10 mb-10 sm:mb-12">
           <div className="col-span-2 lg:col-span-1">
-            <Link to="/" className="inline-flex items-center mb-3.5">
+            <Link state={{fromFooter:true}} to="/" className="inline-flex items-center mb-3.5">
               <JetLogo dark size={31} textClass="text-2xl"/>
             </Link>
             <div className="text-sm text-muted-dark max-w-[260px] leading-relaxed">
@@ -57,6 +57,7 @@ export function Footer() {
               <div className="flex flex-col gap-[9px] sm:gap-2.5">
                 {col.links.map(([label, to]) => (
                   <Link
+                    state={{fromFooter:true}}
                     key={label}
                     to={to}
                     className="text-sm text-muted-light hover:text-cream transition-colors premium-footer-link"
@@ -76,10 +77,10 @@ export function Footer() {
             <span className="text-[12px] text-muted-dark">{t('Продажа билетов временно недоступна')}</span>
           </div>
           <div className="flex gap-4.5 sm:gap-6 order-2 sm:order-3">
-            <Link to="/terms" className="text-[13px] text-muted-dark hover:text-cream transition-colors">
+            <Link state={{fromFooter:true}} to="/terms" className="text-[13px] text-muted-dark hover:text-cream transition-colors">
               {t('Условия использования')}
             </Link>
-            <Link to="/privacy" className="text-[13px] text-muted-dark hover:text-cream transition-colors">
+            <Link state={{fromFooter:true}} to="/privacy" className="text-[13px] text-muted-dark hover:text-cream transition-colors">
               {t('Политика конфиденциальности')}
             </Link>
           </div>
@@ -96,10 +97,10 @@ export function MinimalFooter() {
     <footer className="border-t border-border px-5 sm:px-12 py-6 flex flex-col sm:flex-row items-start sm:items-center sm:justify-between gap-2.5">
       <div className="text-[13px] text-muted">© 2026 Jetūna. {t('Все права защищены.')}</div>
       <div className="flex gap-4.5 sm:gap-6">
-        <Link to="/terms" className="text-[13px] text-muted">
+        <Link state={{fromFooter:true}} to="/terms" className="text-[13px] text-muted">
           {t('Условия использования')}
         </Link>
-        <Link to="/privacy" className="text-[13px] text-muted">
+        <Link state={{fromFooter:true}} to="/privacy" className="text-[13px] text-muted">
           {t('Политика конфиденциальности')}
         </Link>
       </div>
