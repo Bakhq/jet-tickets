@@ -87,13 +87,13 @@ function parseTime(text) {
 
 import {customSeries} from '../lib/planning.mjs'
 export default function EventCreate(){
-  const [slots,setSlots]=useState([])
   const [params]=useSearchParams()
   const {id}=useParams()
   const copy=id?null:params.get('copy')
   return <Editor key={id||'new:'+(copy||'')} copy={copy}/>
 }
 function Editor({copy}) {
+  const [slots,setSlots]=useState([])
   const { user } = useAuth()
   const navigate = useNavigate()
   const { id: eventId } = useParams()
