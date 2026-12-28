@@ -10,7 +10,7 @@ for(const path of privateRoutes){
  const html=await readFile('dist/'+path+'/index.html','utf8')
  assert.ok(html.includes('noindex,nofollow'),path)
 }
-const paths='/ /catalog /catalog/moscow /catalog/saint-petersburg /install /calendar /archive /artists /community /favorites /organizers /pricing /checkout /checkout/confirmation /auth /about /careers /contacts /refund /terms /privacy /missing-page'.split(' ')
+const paths='/ /catalog /catalog?view=schedule /venues /help /catalog/moscow /catalog/saint-petersburg /install /calendar /archive /artists /community /favorites /organizers /pricing /checkout /checkout/confirmation /auth /about /careers /contacts /refund /terms /privacy /missing-page'.split(' ')
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE||undefined,args:['--no-sandbox']})
 try{
  for(const [width,lang] of [[320,'ru'],[390,'tg'],[1440,'ru']]){
