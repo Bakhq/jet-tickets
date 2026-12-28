@@ -1,3 +1,4 @@
+import {ReportEvent} from '../components/Safety.jsx'
 import TicketHold from '../components/TicketHold.jsx'
 import { useLanguage, eventDate } from '../lib/language.js'
 import EventCountdown from '../components/EventCountdown.jsx'
@@ -267,6 +268,7 @@ export default function EventDetail() {
         </div>
 
         <FreeRegistration key={event.dbId + ':' + (user?.id || 'guest')} event={event}/>
+        {user&&!user.is_anonymous&&user.id!==event.organizerId&&event.status==="active"&&<ReportEvent key={event.dbId+user.id} event={event.dbId}/>}
       </div>
 
       {/* SIMILAR */}

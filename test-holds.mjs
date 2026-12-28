@@ -22,6 +22,10 @@ async function setup(uid,width=390){
   if(url.pathname.endsWith('/events'))return send([event])
   if(url.pathname.endsWith('/rpc/my_sale_alerts'))return send([])
   if(url.pathname.endsWith('/rpc/my_ticket_holds'))return send(cancelled?[]:[{hold_id:"test-id",event_id:event.id,title:event.title,qty:2,subtotal:4000,server_time:new Date().toISOString(),expires:new Date(Date.now()+accountDuration).toISOString()}])
+  if(url.pathname.endsWith('/rpc/admin_safety')){
+   assert.deepEqual(req.postDataJSON(),{op:'report',args:{event:event.id,category:'details',body:'Неверное время'}})
+   return send({saved:true})
+  }
   if(url.pathname.endsWith('/rpc/loyalty')){
    assert.deepEqual(req.postDataJSON(),{op:'apply',args:{event:event.id,hold:'test-id'}})
    loyalty=true
@@ -85,6 +89,10 @@ try{
  await page.goto(path)
  const button=name=>page.getByRole('button',{name,exact:true})
  const qty=page.getByLabel('Вход',{exact:true})
+ await page.getByText('Пожаловаться на афишу').click()
+ await page.getByLabel('Описание проблемы').fill('Неверное время')
+ await button('Отправить жалобу').click()
+ await page.getByText('Жалоба передана модераторам.').waitFor()
  await qty.selectOption('2')
  await button('Забронировать').click()
  await page.getByText(/Места недоступны/).waitFor()

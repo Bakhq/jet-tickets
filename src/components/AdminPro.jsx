@@ -1,9 +1,10 @@
+import {SafetyPanel} from './Safety.jsx'
 import TicketInventory from './TicketInventory.jsx'
 import {useEffect,useState} from 'react'
 import {supabase} from '../lib/supabaseClient.js'
 
-const sections=['Мероприятия','Тарифы и места','Пользователи','Главная','Журнал']
-const labels={create:'Создан тариф',update:'Изменён тариф',archive:'В архив',restore:'Восстановлен тариф',edit:'На модерацию',tier:'Новый тариф',capacity:'Количество мест',role:'Роль',home:'Главная'}
+const sections=['Мероприятия','Тарифы и места','Пользователи','Главная','Журнал','Жалобы','Сервисы']
+const labels={report_review:'Жалоба в работе',report_resolved:'Жалоба решена',report_dismissed:'Жалоба отклонена',approved:'Афиша одобрена',rejected:'Афиша отклонена',scheduled:'Публикация запланирована',create:'Создан тариф',update:'Изменён тариф',archive:'В архив',restore:'Восстановлен тариф',edit:'На модерацию',tier:'Новый тариф',capacity:'Количество мест',role:'Роль',home:'Главная'}
 const roleName=r=>r==='organizer'?'Организатор':'Зритель'
 const personName=p=>p.name||'Профиль '+p.id.slice(-8)
 async function request(op,args={}){
@@ -13,6 +14,7 @@ async function request(op,args={}){
 }
 
 export default function AdminPro({events,busy,setBusy,refresh,revision}){
+ const [role,pick]=useState("all"),[logQuery,findLog]=useState("")
  const [tab,select]=useState(0),[id,choose]=useState(''),[search,filter]=useState('')
  const [data,load]=useState(null),[notice,report]=useState(''),[failed,fail]=useState(false)
  useEffect(()=>{
@@ -55,7 +57,8 @@ export default function AdminPro({events,busy,setBusy,refresh,revision}){
      </form>:event.free_registration_enabled?<p>Участие бесплатное.</p>:<TicketInventory event={event} busy={busy} save={save}/>}
     </div></>:<p>Предстоящих событий нет.</p>)}
    {tab===2&&<><label className="workspace-field">Поиск по имени или ID<input value={search} onChange={e=>filter(e.target.value)}/></label>
-    {data.people.filter(p=>(personName(p)+' '+p.id).toLowerCase().includes(search.trim().toLowerCase())).map(p=><div className="workspace-heading py-3 border-b border-stone-200" key={p.id}>
+    <label className="workspace-field">Роль профиля<select value={role} onChange={e=>pick(e.target.value)}><option value="all">Все профили</option><option value="buyer">Зрители</option><option value="organizer">Организаторы</option><option value="admin">Администраторы</option></select></label>
+    {data.people.filter(p=>role==="all"||(p.admin?"admin":p.role)===role).filter(p=>(personName(p)+' '+p.id).toLowerCase().includes(search.trim().toLowerCase())).map(p=><div className="workspace-heading py-3 border-b border-stone-200" key={p.id}>
      <div><strong>{personName(p)}</strong><p>{p.admin?'Администратор':roleName(p.role)} · {p.id.slice(-8)}</p></div>
      {!p.admin&&<button className="secondary-action" disabled={busy} onClick={()=>save('role',{id:p.id,previous:p.role,role:p.role==='buyer'?'organizer':'buyer'},'Изменить права пользователя «'+personName(p)+'»? '+(p.role==='buyer'?'Откроется кабинет организатора.':'Доступ к кабинету организатора будет закрыт.'))}>{p.role==='buyer'?'Назначить организатором':'Вернуть роль зрителя'}</button>}
     </div>)}</>}
@@ -64,7 +67,9 @@ export default function AdminPro({events,busy,setBusy,refresh,revision}){
     <label>Первое событие в афише<select name="featured" defaultValue={data.home.featured||''}><option value="">По дате</option>{events.filter(e=>e.status==='active').map(e=><option key={e.id} value={e.id}>{e.title}</option>)}</select></label>
     <button className="primary-action" disabled={busy}>Сохранить главную</button>
    </form>}
-   {tab===4&&(data.log.length?data.log.map(x=><div key={x.seq} className="py-3 border-b border-stone-200"><strong>{labels[x.action]} · {x.target}</strong><p>{new Date(x.happened_at).toLocaleString('ru-RU',{timeZone:'Europe/Moscow'})} МСК · {data.people.find(p=>p.id===x.actor)?.name||x.actor.slice(-8)}</p></div>):<p>Изменений в этом разделе пока нет.</p>)}
+   {tab>=5&&<SafetyPanel health={tab===6} refresh={refresh}/>}
+   {tab===4&&<label className="workspace-field">Поиск по последним 50 действиям<input value={logQuery} onChange={e=>findLog(e.target.value)} placeholder="Действие, объект или администратор"/></label>}
+   {tab===4&&(data.log.length?data.log.filter(x=>[labels[x.action],x.target,x.actor,data.people.find(p=>p.id===x.actor)?.name].join(" ").toLowerCase().includes(logQuery.trim().toLowerCase())).map(x=><div key={x.seq} className="py-3 border-b border-stone-200"><strong>{labels[x.action]||x.action} · {x.target}</strong><p>{new Date(x.happened_at).toLocaleString('ru-RU',{timeZone:'Europe/Moscow'})} МСК · {data.people.find(p=>p.id===x.actor)?.name||x.actor.slice(-8)}</p></div>):<p>Изменений в этом разделе пока нет.</p>)}
   </div>}
  </section>
 }
