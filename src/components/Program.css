@@ -1,0 +1,31 @@
+.jp,.jp-list{color:#123d39;margin:18px 0}
+.jp-bar,.jp-month,.jp-tabs{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.jp-tabs{background:#e8f1ee;padding:4px;border-radius:28px}
+.jp button{background:white;border:1px solid #c5d6d3;border-radius:24px;padding:8px 15px;min-height:44px;color:#123d39;cursor:pointer;font:inherit}
+.jp button:disabled{color:#879794;border-color:transparent;cursor:default}
+.jp button:not(:disabled):hover,.jp button[aria-pressed=true]{background:#123d39;color:white}
+.jp button:focus-visible,.jp-row:focus-visible{outline:3px solid #cd7626;outline-offset:2px}
+.jp-calendar{max-width:480px;padding:12px;margin:12px 0;border:1px solid #c5d6d3;border-radius:20px;background:white}
+.jp-month{justify-content:space-between}
+.jp-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center;margin:10px 0}
+.jp-days button{padding:0;border-radius:12px;font-variant-numeric:tabular-nums}
+.jp-days button[aria-current=date]{box-shadow:inset 0 0 0 2px #db9246}
+.jp-days button small{display:block;font-size:11px;line-height:1}
+.jp .jp-next{display:block;margin-top:8px;font-size:14px}
+.jp-list h2{margin:28px 0 8px;font-size:21px;font-weight:600}
+.jp-list h2:first-letter,.jp-month strong:first-letter{text-transform:uppercase}
+.jp-row{display:grid;grid-template-columns:64px 1fr auto 24px;align-items:center;gap:16px;border-top:1px solid #d5e0dc;padding:18px 8px;color:inherit;overflow-wrap:anywhere}
+.jp-row:hover{background:#f2f8f6}
+.jp-row time{font-weight:600;font-variant-numeric:tabular-nums}
+.jp-row strong{font-size:19px}
+.jp-row small{display:block;color:#546461}
+.jp-row div+div{text-align:right}
+.jp-stock{display:block;font-size:14px;font-weight:500;color:#16604d;margin-top:4px}
+.jp-low{color:#a44018}
+@media(max-width:640px){
+ .jp-row{grid-template-columns:52px minmax(0,1fr) 16px;gap:6px;padding:14px 0;align-items:baseline}
+ .jp-row div+div{grid-column:2;text-align:left}
+ .jp-row>span{grid-area:1/3}
+ .jp-bar button{font-size:14px}
+ .jp-calendar{padding:8px}
+}
