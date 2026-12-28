@@ -1,3 +1,4 @@
+import {series} from './planning.mjs'
 import {dateKey} from './discovery.js'
 import { publicTitle } from './eventCopy.js'
 // Data layer — every page talks to Supabase through the functions here
@@ -101,6 +102,7 @@ function shapeEvent(row) {
     holdsEnabled: row.holds_enabled===true,
     layout: {columns:row.seat_columns||0,aisle:!!row.seat_aisle},
     tierPlan: row.tier_plan || [],
+    publishAt: row.publish_at, scheduled: row.scheduled, prices: row.price_requests||[],
     moderationNote: row.moderation_note || '',
     moderationRevision: row.moderation_revision ?? 0,
     freeRegistrationEnabled: row.free_registration_enabled === true,
@@ -310,12 +312,13 @@ export async function listOrganizerEvents(organizerId) {
       return {
         eventId: row.event_id,
         title: row.title,
-        date: row.status === 'draft' ? null : formatShortDate(row.event_date),
+        date: row.status === 'draft' && !row.scheduled ? null : formatShortDate(row.event_date),
         rawDate: row.event_date,
         sold: row.sold,
         capacity: row.capacity,
         revenue: row.revenue,
-        status: isDraft ? row.status : lowStock ? 'low' : 'active',
+        publishAt: row.publish_at,
+        status: row.scheduled ? 'scheduled' : isDraft ? row.status : lowStock ? 'low' : 'active',
       }
     })
     .sort((a, b) => (a.rawDate || '9999').localeCompare(b.rawDate || '9999'))
@@ -336,7 +339,7 @@ export async function createEvent({
   publish,
   slug,
   coverImageUrl,
-  layout, holdsEnabled=false, tierPlan = [],
+  layout, holdsEnabled=false, tierPlan = [], publishAt=null, count=1, step=7,
   freeRegistrationEnabled = false,
 }) {
   // Callers that already uploaded a cover image need the slug up front (it's
@@ -345,9 +348,8 @@ export async function createEvent({
   const eventSlug = slug || generateEventSlug()
   const gradient = CATEGORY_GRADIENTS[category] || DEFAULT_GRADIENT
 
-  const { data: event, error } = await supabase
-    .from('events')
-    .insert({
+  const payload = {
+      publish_at: publishAt,
       slug: eventSlug,
       organizer_id: organizerId,
       title,
@@ -367,9 +369,14 @@ export async function createEvent({
       tier_plan: tierPlan,
       holds_enabled: holdsEnabled,
       seat_columns: layout?.columns||0, seat_aisle: !!layout?.aisle,
-    })
-    .select()
-    .single()
+  }
+  if(count>1){
+    const batch=series({...payload,status:publish?'pending_review':'draft'},count,step)
+    const result=await supabase.from('events').insert(batch).select('id')
+    if(result.error||result.data?.length!==count)throw result.error||Error('Не удалось подтвердить создание серии.')
+    return result.data
+  }
+  const {data:event,error}=await supabase.from('events').insert(payload).select().single()
   if (error) throw error
 
   if (tiers?.length) {
@@ -412,7 +419,7 @@ export async function updateEventStatus(eventId, status) {
 // permissions error on a project created before event editing existed.
 export async function updateEvent(
   eventId,
-  { title, category, ageRating, description, eventDate, eventTime, city, venue, address, publish, coverImageUrl, tiers, removedTierIds, freeRegistrationEnabled, layout, holdsEnabled, tierPlan }
+  { title, category, ageRating, description, eventDate, eventTime, city, venue, address, publish, coverImageUrl, tiers, removedTierIds, freeRegistrationEnabled, layout, holdsEnabled, tierPlan, publishAt, priceRequests }
 ) {
   const patch = {
     title,
@@ -426,6 +433,8 @@ export async function updateEvent(
     address: address || null,
     status: 'draft',
   }
+  if (publishAt!==undefined)patch.publish_at=publishAt
+  if (priceRequests!==undefined)patch.price_requests=priceRequests
   if (holdsEnabled!==undefined) patch.holds_enabled=holdsEnabled
   if (layout) Object.assign(patch,{seat_columns:layout.columns,seat_aisle:layout.aisle})
   if (tierPlan !== undefined) patch.tier_plan = tierPlan

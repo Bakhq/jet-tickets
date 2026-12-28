@@ -13,6 +13,7 @@ const STATUS_STYLE = {
   rejected:{label:'На доработку',text:'text-danger',bg:'bg-danger/10'},
   cancelled:{label:'Отменено',text:'text-muted-2',bg:'bg-[#EDEBE4]'},
   completed:{label:'Завершено',text:'text-muted-2',bg:'bg-[#EDEBE4]'},
+  scheduled:{label:'Запланировано',text:'text-teal-deep',bg:'bg-teal/[0.12]'},
   draft: { label: 'Черновик', text: 'text-muted-2', bg: 'bg-[#EDEBE4]' },
 }
 
@@ -129,6 +130,7 @@ export default function Organizer() {
             <div className="flex flex-wrap gap-2 mb-4 text-sm">
               <button onClick={()=>setFilter('all')} aria-pressed={filter==='all'} className="secondary-action">Все: {events.length}</button>
               <button onClick={()=>setFilter('draft')} aria-pressed={filter==='draft'} className="secondary-action">Черновики: {draftCount}</button>
+              {events.some(e=>e.status==='scheduled')&&<button aria-pressed={filter==='scheduled'} onClick={()=>setFilter('scheduled')} className="secondary-action">Запланировано: {events.filter(e=>e.status==='scheduled').length}</button>}
               <button aria-pressed={filter==='pending_review'} onClick={()=>setFilter('pending_review')} className="secondary-action">На модерации: {pendingCount}</button>
               <button aria-pressed={filter==='rejected'} onClick={()=>setFilter('rejected')} className="secondary-action">На доработку: {rejectedCount}</button>
             </div>
@@ -163,7 +165,7 @@ export default function Organizer() {
                     className="grid grid-cols-[2fr_1fr_1fr_1fr_0.8fr_0.8fr] items-center px-6 py-4 border-b border-[#F0EEE6] last:border-0 hover:bg-[#FAF9F6] transition-colors"
                   >
                     <Link to={["active","low"].includes(ev.status) ? `/events/${ev.eventId}` : `/organizer/events/${ev.eventId}/edit`} className="text-sm font-semibold text-ink-2 hover:underline">{ev.title} ↗</Link>
-                    <div className="text-[13px] text-muted-2">{ev.date ?? '—'}</div>
+                    <div className="text-[13px] text-muted-2">{ev.date ?? '—'}<Publication event={ev}/></div>
                     <div className="text-[13px] text-muted-2">
                       {ev.sold != null ? `${ev.sold} / ${ev.capacity}` : '—'}
                     </div>
@@ -180,6 +182,7 @@ export default function Organizer() {
                       >
                         {ev.status === 'draft' ? 'Продолжить' : 'Управлять'}
                       </Link>
+                      <CopyEvent event={ev}/>
                     </div>
                   </div>
                 ))}
@@ -194,9 +197,11 @@ export default function Organizer() {
                         <Link to={["active","low"].includes(ev.status) ? `/events/${ev.eventId}` : `/organizer/events/${ev.eventId}/edit`} className="text-sm font-semibold text-ink-2 hover:underline">{ev.title} ↗</Link>
                         <StatusBadge status={ev.status} />
                       </div>
+                      <Publication event={ev}/>
                       <div className="text-xs text-muted-2 mb-2">
                         {ev.date ? `${ev.date} · ${ev.sold} / ${ev.capacity} продано` : 'Дата в редакторе'}
                       </div>
+                      <CopyEvent event={ev}/>
                       <div className="flex items-center justify-between">
                         <span className="text-sm font-semibold text-ink-2">
                           {ev.revenue != null ? `${ev.revenue.toLocaleString('ru-RU')} ₽` : '—'}
@@ -220,3 +225,10 @@ export default function Organizer() {
   )
 }
 
+
+function CopyEvent({event}){
+ return <Link className="block text-sm underline py-2" to={'/organizer/events/new?copy='+event.eventId}>Создать копию</Link>
+}
+function Publication({event}){
+ return event.publishAt&&<p className="text-xs text-teal-deep">Публикация · {new Date(event.publishAt).toLocaleString('ru-RU',{timeZone:'Europe/Moscow',dateStyle:'short',timeStyle:'short'})} МСК</p>
+}
