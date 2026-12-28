@@ -179,7 +179,16 @@ export default function EventDetail() {
               <p><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg><span>{[event.city, event.venue, event.address].filter(Boolean).join(' · ')}</span></p>
             </div>
             <EventCountdown event={event}/>
-            <div className="flex gap-2.5 sm:gap-3 shrink-0">
+            <div className="detail-actions flex gap-2.5 sm:gap-3 shrink-0">
+              {event.status==='active'&&event.rawDate>=dateKey()&&(event.freeRegistrationEnabled||event.priceFrom>0)&&
+               <button type="button" className="ticket-jump" onClick={()=>{
+                const target=document.getElementById('event-booking')||document.getElementById('event-access')
+                target?.focus({preventScroll:true})
+                target?.scrollIntoView({block:'start',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
+               }}>
+                <span>{event.freeRegistrationEnabled?(lang==='tg'?'Сабти ройгон':'Бесплатная регистрация'):t('Билеты')+' · '+(event.tiers?.length>1?t('от '):'')+event.priceFrom.toLocaleString('ru-RU')+' ₽'}</span>
+                <span aria-hidden="true">↓</span>
+               </button>}
               <FavoriteButton key={event.dbId+':'+(user?.id||'guest')} event={event} onMessage={setToast}/>
               <button
                 type="button"
@@ -209,7 +218,7 @@ export default function EventDetail() {
       <div className="premium-detail-content max-w-[1440px] mx-auto w-full px-5 sm:px-12 py-8 sm:py-14 grid lg:grid-cols-[1.6fr_1fr] gap-8 sm:gap-12 items-start">
         {/* LEFT */}
         <div className="order-2 lg:order-1 min-w-0">
-          {!event.freeRegistrationEnabled&&<TicketHold key={event.dbId+user?.id} event={event} user={user}/>}
+          {!event.freeRegistrationEnabled&&<div id={event.holdsEnabled&&event.organizerId!==user?.id?'event-booking':undefined} tabIndex={-1}><TicketHold key={event.dbId+user?.id} event={event} user={user}/></div>}
           <div className="text-lg sm:text-[22px] font-bold text-ink-2 mb-3 sm:mb-4">{t('О событии')}</div>
           <p className="text-sm sm:text-[15px] leading-[1.7] text-[#4A473F] mb-7 sm:mb-8">
             {event.description || t('Организатор пока не добавил описание.')}

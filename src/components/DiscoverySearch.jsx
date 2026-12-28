@@ -15,9 +15,9 @@ export default function DiscoverySearch({ cities, categories }) {
     <form className={"discovery-search plus-search"+(expanded?" expanded":"")} role="search" onSubmit={(e) => { e.preventDefault(); navigate(catalogUrl({city,category,date,q:query.trim()})) }}>
       <label className="discovery-field discovery-query">
         <span>{t('Поиск')}</span>
-        <input aria-label={t('Название мероприятия')} placeholder={t('Событие или артист')} value={query} onChange={e=>setQuery(e.target.value)}/>
+        <input type="search" enterKeyHint="search" aria-label={t('Название мероприятия')} placeholder={t('Событие или артист')} value={query} onChange={e=>setQuery(e.target.value)}/>
       </label>
-      <button type="button" className="plus-filter" aria-expanded={expanded} onClick={()=>toggle(!expanded)}>{t('Фильтры')} {expanded?'−':'+'}</button>
+      <button type="button" className="plus-filter" aria-expanded={expanded} onClick={()=>toggle(!expanded)}>{t('Фильтры')} {[city,category,date].filter(Boolean).length||''} {expanded?'−':'+'}</button>
       <label className="discovery-field">
         <span>{t('Город')}</span>
         <select value={city} onChange={e=>setCity(e.target.value)} aria-label={t('Город')}><option value="">{t('Все города')}</option>{cities.map(c=><option key={c}>{c}</option>)}</select>
