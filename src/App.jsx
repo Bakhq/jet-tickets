@@ -28,14 +28,14 @@ const Organizer=lazy(()=>import('./pages/Organizer.jsx'))
 const EventCreate=lazy(()=>import('./pages/EventCreate.jsx'))
 const Auth=lazy(()=>import('./pages/Auth.jsx'))
 const ResetPassword=lazy(()=>import('./pages/ResetPassword.jsx'))
-import About from './pages/About.jsx'
-import Careers from './pages/Careers.jsx'
-import Contacts from './pages/Contacts.jsx'
+const About=lazy(()=>import('./pages/About.jsx'))
+const Careers=lazy(()=>import('./pages/Careers.jsx'))
+const Contacts=lazy(()=>import('./pages/Contacts.jsx'))
 const Organizers=lazy(()=>import('./pages/Organizers.jsx'))
 const Pricing=lazy(()=>import('./pages/Pricing.jsx'))
-import Refund from './pages/Refund.jsx'
-import Terms from './pages/Terms.jsx'
-import Privacy from './pages/Privacy.jsx'
+const Refund=lazy(()=>import('./pages/Refund.jsx'))
+const Terms=lazy(()=>import('./pages/Terms.jsx'))
+const Privacy=lazy(()=>import('./pages/Privacy.jsx'))
 const NotFound=lazy(()=>import('./pages/NotFound.jsx'))
 import { useAuth } from './context/AuthContext.jsx'
 
