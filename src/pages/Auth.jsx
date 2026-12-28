@@ -282,6 +282,7 @@ export default function Auth() {
                     </button>
                   </form>
 
+                  {import.meta.env.VITE_NATIVE!=="1"&&<>
                   <div className="flex items-center gap-2.5 sm:gap-3 mb-4 sm:mb-5">
                     <div className="flex-1 h-px bg-border" />
                     <span className="text-[11px] sm:text-xs text-muted-light whitespace-nowrap">
@@ -303,6 +304,7 @@ export default function Auth() {
                       </button>
                     ))}
                   </div>
+                  </>}
 
                   <div className="text-center text-xs sm:text-[13px] text-muted">
                     {t('Нет аккаунта?')}{' '}

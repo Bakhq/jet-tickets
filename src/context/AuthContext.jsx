@@ -63,7 +63,7 @@ export function AuthProvider({ children }) {
       email,
       password,
       options: {
-        emailRedirectTo: window.location.origin+'/auth',
+        emailRedirectTo: (import.meta.env.VITE_NATIVE==="1"?"https://jetona.ru":window.location.origin)+'/auth',
         data: {
           full_name: fullName,
           role,
@@ -76,7 +76,7 @@ export function AuthProvider({ children }) {
   }
 
   const resendConfirmation=async email=>{
-    const {error}=await supabase.auth.resend({type:'signup',email,options:{emailRedirectTo:window.location.origin+'/auth'}})
+    const {error}=await supabase.auth.resend({type:'signup',email,options:{emailRedirectTo:(import.meta.env.VITE_NATIVE==="1"?"https://jetona.ru":window.location.origin)+'/auth'}})
     if(error)throw error
   }
 
@@ -97,7 +97,7 @@ export function AuthProvider({ children }) {
   const signInWithGoogle = async () => {
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
-      options: { redirectTo: `${window.location.origin}/account` },
+      options: { redirectTo: `${(import.meta.env.VITE_NATIVE==="1"?"https://jetona.ru":window.location.origin)}/account` },
     })
     if (error) throw error
   }
@@ -110,7 +110,7 @@ export function AuthProvider({ children }) {
   // settings or Supabase will reject it.
   const sendPasswordReset = async (email) => {
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/auth/reset`,
+      redirectTo: `${(import.meta.env.VITE_NATIVE==="1"?"https://jetona.ru":window.location.origin)}/auth/reset`,
     })
     if (error) throw error
   }
