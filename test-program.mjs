@@ -14,3 +14,16 @@ assert.equal(remaining(e),4)
 assert.equal(remaining({...e,freeRegistrationEnabled:true}),null)
 assert.equal(remaining({...e,tiers:[{capacity:1,sold:1}]}),0)
 for(const tiers of [[],[{capacity:1,sold:null}],[{capacity:2,sold:3}]])assert.equal(remaining({...e,tiers}),null)
+
+import {dateFilter} from './src/lib/discovery.js'
+const cases=[
+ ['2026-12-31','weekend',['2027-01-02','2027-01-03']],
+ ['2027-01-02','weekend',['2027-01-02','2027-01-03']],
+ ['2027-01-03','weekend',['2027-01-03']],
+ ['2026-12-31','month',['2026-12-31']],
+ ['2027-01-02','today',['2027-01-02']],
+ ['2027-01-02','2027-01-01',[]]
+]
+for(const [today,mode,expected] of cases){
+ assert.deepEqual(['2026-12-30','2026-12-31','2027-01-01','2027-01-02','2027-01-03','2027-01-04'].filter(dateFilter(mode,today)),expected)
+}
