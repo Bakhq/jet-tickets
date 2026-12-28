@@ -62,9 +62,12 @@ export default function Home() {
             <div className="hero-copy">
               <p className="hero-kicker"><span/>{t('Ближайшее событие')} · {lead.city}</p>
               <h1>{lead.title}</h1>
-              <p className="plus-date">{eventDate(lead,lang)}{lead.time?' · '+lead.time:''}</p>
-              <p className="plus-venue">{lead.venue}</p>
-              <div className="plus-action"><span className="hero-link">{t('Подробнее')} ↗</span>
+              <div className="lead-when">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="4"/><path d="M7 3v4m10-4v4M3 10h18M7 15h4"/></svg>
+                <div><p className="plus-date">{eventDate(lead,lang)}{lead.time?' · '+lead.time:''}</p>
+              <p className="plus-venue">{lead.venue}</p></div>
+              </div>
+              <div className="plus-action"><span className="hero-link">{t('Подробнее')} <span aria-hidden="true">→</span></span>
                 <strong>{lead.freeRegistrationEnabled?t('Бесплатная регистрация'):lead.priceFrom>0?(lead.tiers.length>1?(lang==='tg'?'аз ':'от '):'')+lead.priceFrom.toLocaleString('ru-RU')+' ₽':''}</strong>
               </div>
             </div>
@@ -81,7 +84,11 @@ export default function Home() {
           <DiscoverySearch cities={cities} categories={categories}/>
         </section>
 
-        <div className="plus-shortcuts"><Link to="/catalog">{t('Вся афиша')} ↗</Link><Link to="/archive">{t('Архив событий')} ↗</Link></div>
+        <div className="plus-shortcuts">
+          <Link to="/catalog">{t('Вся афиша')} <span aria-hidden="true">↗</span></Link>
+          <Link to="/calendar">{t('Календарь')} <span aria-hidden="true">↗</span></Link>
+          <Link to="/archive">{t('Архив событий')} <span aria-hidden="true">↗</span></Link>
+        </div>
         {!loading&&!error&&(!lead||visibleEvents.length>0)&&<section className="discovery-section premium-events-section" aria-labelledby="events-title">
           <div className="section-heading">
             <div><h2 id="events-title">{t('Ещё события')}</h2></div>

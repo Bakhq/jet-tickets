@@ -50,7 +50,7 @@ export default function FreeRegistration({ event }) {
     } finally { setBusy(false); inFlight.current = false }
   }
 
-  return <section className="rsvp-panel lg:sticky lg:top-6" aria-labelledby="registration-heading">
+  return <section id="event-access" tabIndex={-1} className="rsvp-panel lg:sticky lg:top-6" aria-labelledby="registration-heading">
     <p className="rsvp-kicker">{open ? t('БЕСПЛАТНОЕ УЧАСТИЕ') : t('АФИША JETŪNA')}</p>
     <h2 id="registration-heading">{registered ? t('Вы зарегистрированы') : open ? t('Присоединяйтесь') : past ? t('Событие завершилось') : paid ? t('Билеты') : t('Регистрация закрыта')}</h2>
     {(registered || open || (!paid && !past)) && <p>{registered ? t('Ваша запись сохранена в личном кабинете. Вы можете отменить её в любое время.') : open ? t('Отметьте своё участие в событии. Никаких платежей или комиссий.') : t('Бесплатная регистрация сейчас недоступна.')}</p>}
