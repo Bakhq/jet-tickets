@@ -8,7 +8,24 @@ export default function Audience({uid,mode='notifications'}){
 
  const [state,setState]=useState(null),[error,setError]=useState(false),[retry,setRetry]=useState(0),[busy,setBusy]=useState(false),[notice,setNotice]=useState('')
  const isFeed=mode==='notifications'
- useEffect(()=>{let live=true;setState(null);setError(false);listAudience(uid).then(data=>{if(live)setState(data)}).catch(()=>{if(live)setError(true)});return()=>{live=false}},[uid,retry])
+ useEffect(()=>{
+  let live=true,loading=false
+  async function refresh(){
+   if(loading||!live)return
+   loading=true
+   try{
+    const next=await listAudience(uid)
+    if(live){setState(next);setError(false)}
+   }catch{if(live)setError(true)}
+   finally{loading=false}
+  }
+  function visible(){if(!document.hidden)refresh()}
+  refresh()
+  if(!isFeed)return ()=>{live=false}
+  const timer=setInterval(visible,300000)
+  document.addEventListener('visibilitychange',visible)
+  return ()=>{live=false;clearInterval(timer);document.removeEventListener('visibilitychange',visible)}
+ },[uid,retry,isFeed])
  async function mark(e){if(busy)return;setBusy(true);setNotice('');try{await markNotification(e);setRetry(v=>v+1)}catch{setNotice('Не удалось отметить уведомление. Обновите список.')}finally{setBusy(false)}}
  const rows=state?.[mode]||[]
  return <div><p className="text-muted text-sm mb-5">{isFeed?t('Предстоящие опубликованные события артистов и организаторов, на которых вы подписаны. Обновления видны здесь; email и push-рассылки не включены.'):t('Подборка по вашим подпискам и категориям избранного. История просмотров не используется.')}</p>
