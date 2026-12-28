@@ -68,7 +68,14 @@ export default function EventDetail() {
     setNotFound(false)
     setLoadError(false)
     setEvent(null)
-    getEvent(id)
+    const controller = new AbortController()
+    const timeout = setTimeout(() => {
+      active = false
+      controller.abort()
+      setLoadError(true)
+      setLoading(false)
+    }, 10000)
+    getEvent(id, {signal: controller.signal})
       .then(ev => {
         if (!active) return
         if (!ev || (ev.status !== 'active' && ev.organizerId !== user?.id)) {
@@ -77,12 +84,17 @@ export default function EventDetail() {
         }
         setEvent(ev)
         setSimilar([])
-        listEvents().then(all=>{if(active)setSimilar(all.filter(e=>e.id!==ev.id && e.rawDate>=dateKey()).sort((a,b)=>Number(b.category===ev.category)-Number(a.category===ev.category)).slice(0,4))}).catch(()=>{})
+        listEvents({fromDate:dateKey(),signal:controller.signal}).then(all=>{if(active)setSimilar(all.filter(e=>e.id!==ev.id && e.rawDate>=dateKey()).sort((a,b)=>Number(b.category===ev.category)-Number(a.category===ev.category)).slice(0,4))}).catch(()=>{})
       })
       .catch(() => active && setLoadError(true))
-      .finally(() => active && setLoading(false))
+      .finally(() => {
+        clearTimeout(timeout)
+        if (active) setLoading(false)
+      })
     return () => {
       active = false
+      clearTimeout(timeout)
+      controller.abort()
     }
   }, [id, user?.id, attempt])
 
@@ -132,32 +144,23 @@ export default function EventDetail() {
   },[shareOpen])
   useEffect(()=>{setShareOpen(false)},[id])
 
-  if (loading) {
+  if (loading || loadError || notFound || !event) {
     return (
       <div className="min-h-screen flex flex-col">
         <Header variant="public" active="catalog" />
-        <div className="flex-1 flex items-center justify-center px-5 py-20 text-center text-muted text-sm">
-          <div>{t('Загрузка…')}<BackupSchedule loading slug={id}/></div>
-        </div>
-        <Footer />
-      </div>
-    )
-  }
-
-  if (loadError || notFound || !event) {
-    return (
-      <div className="min-h-screen flex flex-col">
-        <Header variant="public" active="catalog" />
-        <div className="flex-1 flex items-center justify-center px-5 py-20 text-center">
-          <div>
-            <div className="text-2xl font-bold text-ink-2 mb-3">{loadError ? t('Не удалось загрузить событие') : t('Событие не найдено')}</div>
-            {loadError && <BackupSchedule slug={id}/>}
-            {loadError && <button className="rsvp-secondary mb-4" onClick={()=>setAttempt(n=>n+1)}>{t('Повторить попытку')}</button>}
-            <Link to="/catalog" className="text-teal-deep font-semibold">
-              ← {t('Вернуться в каталог')}
-            </Link>
-          </div>
-        </div>
+        <main className="flex-1 px-5 py-10 text-center">
+          {loading || loadError ? (
+            <BackupSchedule key={id} loading={loading} slug={id}>
+              <p role="status" className="text-muted mb-4">
+                {t(loading ? 'Загрузка…' : 'Не удалось загрузить событие')}
+              </p>
+            </BackupSchedule>
+          ) : <h1 className="text-2xl font-bold mb-4">{t('Событие не найдено')}</h1>}
+          {loadError && <button className="rsvp-secondary mb-4" onClick={()=>setAttempt(n=>n+1)}>{t('Повторить попытку')}</button>}
+          <Link to="/catalog" className="block text-teal-deep font-semibold">
+            ← {t('Вернуться в каталог')}
+          </Link>
+        </main>
         <Footer />
       </div>
     )

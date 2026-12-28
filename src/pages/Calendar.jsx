@@ -1,23 +1,32 @@
 import { useLanguage, eventDate, tajikMonth } from '../lib/language.js'
-import {useEffect,useState} from 'react'
+import {useState} from 'react'
 import {Link} from 'react-router-dom'
 import Header from '../components/Header.jsx'
 import {Footer} from '../components/Footer.jsx'
 import EventCard from '../components/EventCard.jsx'
-import {listEvents} from '../lib/api.js'
+import {useUpcomingEvents} from '../lib/useUpcomingEvents.js'
+import BackupSchedule from '../components/BackupSchedule.jsx'
 import {dateKey} from '../lib/discovery.js'
 import {monthLabel,monthDays,shiftMonth,downloadEventIcs} from '../lib/calendar.js'
 export default function Calendar(){
   const {t,lang} = useLanguage()
 
- const today=dateKey(),[events,setEvents]=useState(null),[month,setMonth]=useState(today.slice(0,7)),[day,setDay]=useState(''),[city,setCity]=useState(''),[error,setError]=useState(false),[retry,setRetry]=useState(0)
- useEffect(()=>{let active=true;setError(false);listEvents().then(all=>{if(!active)return;const upcoming=all.filter(e=>e.rawDate>=dateKey()).sort((a,b)=>a.rawDate.localeCompare(b.rawDate));setEvents(upcoming);setMonth(upcoming[0]?.rawDate.slice(0,7)||dateKey().slice(0,7))}).catch(()=>{if(active)setError(true)});return()=>{active=false}},[retry])
+ const {events,loading,error,retry}=useUpcomingEvents()
+ const today=dateKey()
+ const [selectedMonth,setMonth]=useState('')
+ const month=selectedMonth || events[0]?.rawDate.slice(0,7) || today.slice(0,7)
+ const [day,setDay]=useState(''),[city,setCity]=useState('')
  const filtered=(events||[]).filter(e=>!city||e.city===city),current=filtered.filter(e=>e.rawDate.startsWith(month)),shown=day?current.filter(e=>e.rawDate===day):current
  const change=m=>{setMonth(m);setDay('')}
  const next=filtered.find(e=>e.rawDate.slice(0,7)>month)
  return <div className="jet-discovery min-h-screen flex flex-col"><Header active="calendar"/><main className="discovery-section catalog-main flex-1">
  <Link to="/" className="breadcrumb">{t('Главная /')}</Link><section className="community-hero"><div><h1>{t('Культурный календарь')}</h1><p>{t('Планируйте встречи, концерты и культурные вечера памирского сообщества.')}</p></div><Link className="primary-action" to="/catalog">{t('Вся афиша ↗')}</Link></section>
- {error?<div className="events-empty mt-6"><h2>{t('Не удалось загрузить календарь')}</h2><button className="secondary-action" onClick={()=>setRetry(x=>x+1)}>{t('Повторить')}</button></div>:events===null?<p role="status" className="mt-6">{t('Загрузка…')}</p>:<div className="culture-calendar-layout">
+ {loading||error?<section className="mt-6">
+   <BackupSchedule loading={loading}>
+     <p role="status">{t(loading?'Загрузка…':'Не удалось загрузить календарь')}</p>
+   </BackupSchedule>
+   {error&&<button className="secondary-action mt-4" onClick={retry}>{t('Повторить попытку')}</button>}
+ </section>:<div className="culture-calendar-layout">
  <section className="culture-calendar"><label className="community-search">{t('Город')}<select value={city} onChange={e=>{setCity(e.target.value);setDay('')}}><option value="">{t('Все города')}</option>{[...new Set(events.map(e=>e.city).filter(Boolean))].sort().map(c=><option key={c}>{c}</option>)}</select></label>
  <div className="calendar-nav"><button aria-label={t('Предыдущий месяц')} disabled={month<=today.slice(0,7)} className="calendar-arrow" onClick={()=>change(shiftMonth(month,-1))}>‹</button><h2>{(lang==='tg'?tajikMonth(month):monthLabel(month)).replace(/^./,c=>c.toUpperCase())}</h2><button aria-label={t('Следующий месяц')} className="calendar-arrow" onClick={()=>change(shiftMonth(month,1))}>›</button></div>
  <div className="calendar-days">{[t('Пн'),t('Вт'),t('Ср'),t('Чт'),t('Пт'),t('Сб'),t('Вс')].map(d=><span key={d}>{d}</span>)}{monthDays(month).map((d,i)=>d?<button key={d} disabled={d<today} className={'calendar-day '+(current.some(e=>e.rawDate===d)?'has-events ':'')+(day===d?'selected':'')} aria-label={d+(current.some(e=>e.rawDate===d)?t(', есть события'):'')} aria-pressed={day===d} onClick={()=>setDay(day===d?'':d)}>{Number(d.slice(-2))}{current.some(e=>e.rawDate===d)&&<i/>}</button>:<span key={'blank'+i}/>)}</div>
