@@ -1,3 +1,4 @@
+import NotificationCenter from '../components/NotificationCenter.jsx'
 import {LoyaltyCards} from '../components/Loyalty.jsx'
 import VisitorConsent from '../components/VisitorConsent.jsx'
 import ActiveHolds from '../components/ActiveHolds.jsx'
@@ -525,10 +526,11 @@ export default function Account() {
           {section === 'registrations' && user && <MyRegistrations key={user.id} userId={user.id}/>}
           {section === 'favorites' && user && <SavedCommunity key={user.id+section} uid={user.id} kind={section}/>}
           {section === 'follows' && user && <><h3 className="text-lg font-semibold mb-3">{t('Артисты')}</h3><SavedCommunity key={user.id+'artists'} uid={user.id} kind="artists"/><h3 className="text-lg font-semibold mt-8 mb-3">{t('Организаторы')}</h3><SavedCommunity key={user.id+'follows'} uid={user.id} kind="follows"/></>}
+          {section==="notifications" && user && !user.is_anonymous && <NotificationCenter key={user.id} uid={user.id}/>}
           {section==="notifications" && user && !user.is_anonymous && <LoyaltyCards key={"loyalty"+user.id}/>}
           {section==="notifications" && user && !user.is_anonymous && <VisitorConsent key={user.id}/>}
           {section==='notifications' && user && !user.is_anonymous && <SaleAlerts key={user.id} uid={user.id}/>}
-          {['notifications','recommendations'].includes(section) && user && <Audience key={user.id+section} uid={user.id} mode={section}/>}
+          {section==='recommendations' && user && <Audience key={user.id+section} uid={user.id} mode={section}/>}
           {section === 'security' && user && <AccountSecurity key={user.id}/>}
           {section==='team' && user && <EventTeam key={user.id} uid={user.id}/>}
           {section === 'profile' && <ProfileSection />}

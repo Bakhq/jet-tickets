@@ -23,6 +23,7 @@ async function setup(uid,width=390){
   if(url.pathname.endsWith('/profiles'))return send([{id:uid,role:uid===buyer?'customer':'organizer',is_admin:uid===admin}])
   if(url.pathname.endsWith('/auth/v1/user'))return send(user)
   if(url.pathname.endsWith('/organizer_public_profiles'))return send([{organizer_id:org,published:true,display_name:'Studio'}])
+  if(url.pathname.endsWith("/rpc/notification_center"))return send({events:[{id:org,title:"Концерт",revision:2,kind:"change",hours:2,schedule:{venue:"Зал Б"},previous:{venue:"Зал А"}}],cards:[{id:org,title:"Studio",points:150}]})
   if(url.pathname.endsWith('/rpc/loyalty')){
    const {op,args}=req.postDataJSON()
    const rules={silver:200,gold:500,silver_pct:5,gold_pct:10,enabled:true}
@@ -93,6 +94,15 @@ try{
  assert.equal(file.suggestedFilename(),'Jetuna-guests.xlsx')
  if(process.env.REPORT_TEST_PATH)await file.saveAs('/tmp/guests19.xlsx')
  await visitor.goto(host+'/account?section=notifications')
+ const inbox=visitor.getByRole("region",{name:"События и баллы"})
+ await inbox.getByText("Было · Зал А").waitFor()
+ await inbox.getByText("Начислено баллов · +150").waitFor()
+ await inbox.getByText("Настроить уведомления").click()
+ await inbox.getByLabel("За два часа").uncheck()
+ await inbox.getByText("Прочитать все события и баллы").click()
+ await visitor.reload()
+ await inbox.getByText("Прочитано",{exact:true}).waitFor()
+ assert.equal(await inbox.getByText(/Начислено баллов|До начала не больше/).count(),0)
  await visitor.getByText('Открыть приглашения').click()
  await visitor.getByText(/Вас приглашают · Квартирник/).waitFor()
  await visitor.getByText('Отозвать согласие').click()
