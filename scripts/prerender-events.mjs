@@ -40,6 +40,7 @@ await render('organizers','Организаторам','Как размести�
 await render('pricing','Тарифы для организаторов','Рассчитайте выручку и комиссию Jetūna для разных категорий билетов.')
 await render('archive','Архив событий','Прошедшие события.')
 await render('artists','Артисты','Страницы артистов и календарь предстоящих выступлений.')
+await render('help','Помощь зрителям','Билеты, регистрация и вопросы по заказам.')
 await render('venues','Площадки','Расписание событий по площадкам и городам.')
 await render('community','Сообщество','Организаторы культурных мероприятий.')
 // All sitemap-listed public information routes must resolve to real static HTML.
