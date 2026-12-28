@@ -1,4 +1,4 @@
-import {useEffect,useState} from 'react'
+import {useEffect,useMemo,useState} from 'react'
 import {Link} from 'react-router-dom'
 import {supabase} from '../lib/supabaseClient.js'
 import {promotionQr} from '../lib/socialPoster.js'
@@ -104,6 +104,11 @@ export function LoyaltyCard({owner,name,referral,reload,auto=false}){
   finally{lock(false)}
  }
  const url=card?.enabled&&card.code?'https://jetona.ru/organizers/'+owner+'?friend='+card.code:''
+ const [expanded,expand]=useState(false)
+ const qr=useMemo(()=>{
+  if(!expanded||!url)return null
+  try{return promotionQr(url)}catch{return null}
+ },[expanded,url])
  const p=url&&progress(card)
  const labels={start:tr('Старт','Оғоз'),silver:tr('Серебро','Нуқра'),gold:tr('Золото','Тилло')}
  return <section className={box}>
@@ -129,10 +134,10 @@ export function LoyaltyCard({owner,name,referral,reload,auto=false}){
      <p>{tr('Друзья с отметкой входа','Дӯстони иштироккарда')} · {card.friends} × 50 = {card.friends*50}</p>
     </div>
     {card.pct>0&&<p>{tr('При бронировании выберите «Скидка по карте». С промокодом не суммируется.','Ҳангоми брон «Тахфифи корт»-ро интихоб кунед. Бо промокод ҷамъ намешавад.')}</p>}
-    <details>
+    <details onToggle={e=>expand(e.currentTarget.open)}>
      <summary className="cursor-pointer font-semibold py-2">{tr('Пригласить друга','Даъвати дӯст')}</summary>
-     <img alt={tr('QR-код приглашения друга','Рамзи QR барои даъват')} className="my-3 w-40 max-w-full rounded-xl" src={promotionQr(url)}/>
-     <p>{tr('QR-код открывает приглашение. Для входа нужен билет.','Рамзи QR даъватномаро мекушояд. Барои ворид шудан чипта лозим аст.')}</p>
+     {qr&&<img alt={tr('QR-код приглашения друга','Рамзи QR барои даъват')} className="my-3 w-40 max-w-full rounded-xl" src={qr}/>}
+     {qr&&<p>{tr('QR-код открывает приглашение. Для входа нужен билет.','Рамзи QR даъватномаро мекушояд. Барои ворид шудан чипта лозим аст.')}</p>}
      <input className="my-3 p-3 text-black bg-white rounded-xl min-w-0 w-full" aria-label={tr('Ссылка для друга','Пайванд барои дӯст')} readOnly value={url} onFocus={e=>e.target.select()}/>
      <button className="underline" onClick={async()=>{try{await navigator.clipboard.writeText(url);say(tr('Ссылка скопирована.','Пайванд нусхабардорӣ шуд.'))}catch{say(tr('Скопируйте ссылку из поля вручную.','Пайвандро дастӣ нусхабардорӣ кунед.'))}}}>{tr('Скопировать приглашение','Нусхаи даъватнома')}</button>
     </details>
