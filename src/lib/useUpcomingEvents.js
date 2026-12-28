@@ -20,6 +20,10 @@ export function useUpcomingEvents() {
     listEvents({fromDate: dateKey(), signal}).then(rows => {
       if (signal.aborted) return
       const today = dateKey()
+      try{
+        const events=rows.filter(e=>e.status==="active"&&e.rawDate>=today).slice(0,200).map(e=>({title:e.title,day:e.rawDate,time:e.time,city:e.city,venue:e.venue}))
+        localStorage.setItem("jetuna-public-schedule-v1",JSON.stringify({at:Date.now(),events}))
+      }catch{ /* Storage may be disabled. */ }
       setState({events: rows.filter(e => e.rawDate >= today), loading: false, error: false})
     }).catch(() => {
       if (!signal.aborted) fail()

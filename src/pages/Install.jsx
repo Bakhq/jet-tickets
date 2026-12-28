@@ -27,6 +27,6 @@ export default function Install(){
    <article className="review-row"><h2 className="text-xl font-semibold">iPhone и iPad</h2><ol className="mt-3 list-decimal pl-5 space-y-2"><li>Откройте jetona.ru в Safari.</li><li>Нажмите «Поделиться».</li><li>Выберите «На экран Домой» и подтвердите добавление.</li></ol></article>
    <article className="review-row"><h2 className="text-xl font-semibold">Android и компьютер</h2><ol className="mt-3 list-decimal pl-5 space-y-2"><li>Откройте jetona.ru в Chrome или другом поддерживаемом браузере.</li><li>В меню браузера выберите «Установить приложение» или «Добавить на главный экран».</li></ol></article>
   </div>}
-  <p className="text-sm text-muted-2 mt-5">Для актуальной афиши, регистрации и личного кабинета требуется интернет. Офлайн доступна только страница с уведомлением о потере соединения.</p>
+  <p className="text-sm text-muted-2 mt-5">Для актуальной афиши, регистрации и личного кабинета требуется интернет. После загрузки афиши без сети доступны поиск и расписание до 200 событий в течение семи дней. Билеты и данные профиля в эту копию не входят.</p>
  </main><Footer/></div>
 }
