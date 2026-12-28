@@ -21,6 +21,7 @@ import Header from './components/Header.jsx'
 import { Footer } from './components/Footer.jsx'
 const AdminMfaGate=lazy(()=>import('./components/AdminMfaGate.jsx'))
 const Archive=lazy(()=>import('./pages/Archive.jsx'))
+const Help=lazy(()=>import('./pages/Help.jsx'))
 const Account=lazy(()=>import('./pages/Account.jsx'))
 const OrganizerAnalytics=lazy(()=>import('./pages/OrganizerAnalytics.jsx'))
 const Organizer=lazy(()=>import('./pages/Organizer.jsx'))
@@ -196,6 +197,7 @@ export default function App() {
         <Route path="/auth/reset" element={<ResetPassword />} />
         <Route path="/about" element={<About />} />
         <Route path="/careers" element={<Careers />} />
+        <Route path="/help" element={<Help/>}/>
         <Route path="/contacts" element={<Contacts />} />
         <Route path="/pricing" element={<Pricing />} />
         <Route path="/refund" element={<Refund />} />

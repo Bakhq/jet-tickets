@@ -9,7 +9,7 @@ export default function Refund(){
     </section>
     <section>
       <h2 className="text-lg font-semibold mb-2">Если нужна помощь Jetūna</h2>
-      <p>Напишите в <Link className="underline" to="/contacts">поддержку</Link>. Укажите название и дату события, а также номер заказа, если он есть. Не отправляйте QR-код билета, данные карты или коды из СМС.</p>
+      <p>Напишите в <Link className="underline" to="/help?topic=refund">поддержку</Link>. Укажите название и дату события, а также номер заказа, если он есть. Не отправляйте QR-код билета, данные карты или коды из СМС.</p>
     </section>
   </StaticPage>
 }

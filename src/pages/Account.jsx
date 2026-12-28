@@ -215,7 +215,7 @@ function TicketCard({ ticket, onRefundRequested }) {
               </span>
             ) : (
               <>
-                {ticket.canRequestRefund && <Link to="/contacts" className="border border-border-2 rounded-[9px] px-3 py-2.5 text-[12px] font-semibold">{t('Вопрос по заказу')}</Link>}
+                {ticket.canRequestRefund && <Link to="/help?topic=payment" className="border border-border-2 rounded-[9px] px-3 py-2.5 text-[12px] font-semibold">{t('Вопрос по заказу')}</Link>}
                 <button
                   type="button"
                   onClick={() => setShowQR(true)}
@@ -480,6 +480,7 @@ export default function Account() {
             {sectionTitle}
           </h1>
 
+          {['tickets','registrations','payments'].includes(section)&&<Link className="inline-block underline mb-4 text-teal-deep" to={'/help?topic='+({tickets:'ticket',registrations:'registration',payments:'payment'}[section])}>{lang==='tg'?'Кумак ба тамошобинон':'Помощь по разделу'} ↗</Link>}
           {section === 'tickets' && (
             <>
               {user && !user.is_anonymous && <ActiveHolds key={user.id} />}
