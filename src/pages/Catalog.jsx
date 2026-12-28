@@ -1,3 +1,4 @@
+import {Schedule,ProgramTools} from '../components/Program.jsx'
 import {useLanguage,tajikLabel} from '../lib/language.js'
 import BackupSchedule from '../components/BackupSchedule.jsx'
 import { useEffect, useMemo, useState } from 'react'
@@ -36,7 +37,7 @@ export default function Catalog({region}) {
   const limits=[1000,2000,3000,5000]
   const budget=limits.find(v=>String(v)===params.get('max'))
   const activeFilters=[city,category,date,free,budget].filter(Boolean).length
-  const reset=()=>{setPersonal(false);expand(false);navigate('/catalog')}
+  const reset=()=>{setPersonal(false);expand(false);navigate(schedule?'/catalog?view=schedule':'/catalog')}
   const cityTarget=value=>{
     const route=CITY_PAGES.find(c=>c.city===value)
     const next=new URLSearchParams(params)
@@ -49,11 +50,13 @@ export default function Catalog({region}) {
   },[region,events])
   const cities=[...new Set([...INITIAL_CITIES,...events.map(e=>e.city),...(city?[city]:[])])]
   const categories=[...new Set([...CATEGORIES,...events.map(e=>e.category),...(category?[category]:[])])]
-  const filtered=useMemo(()=>{
+  const schedule=params.get('view')==='schedule'
+  const available=useMemo(()=>{
     const matches=searchFor(query)
-    const list=events.filter(e=>(!city||e.city===city)&&(!category||e.category===category)&&(!free||e.freeRegistrationEnabled)&&(!budget||e.freeRegistrationEnabled||(e.priceFrom>0&&e.priceFrom<=budget))&&matchesDate(e.rawDate,date)&&matches(e.title,e.city,e.venue,e.category,CATEGORY_LABELS[e.category],tajikLabel(e.category),tajikLabel(CATEGORY_LABELS[e.category]),e.description,e.id,...(index.get(e.dbId)||[])))
+    const list=events.filter(e=>(!city||e.city===city)&&(!category||e.category===category)&&(!free||e.freeRegistrationEnabled)&&(!budget||e.freeRegistrationEnabled||(e.priceFrom>0&&e.priceFrom<=budget))&&matches(e.title,e.city,e.venue,e.category,CATEGORY_LABELS[e.category],tajikLabel(e.category),tajikLabel(CATEGORY_LABELS[e.category]),e.description,e.id,...(index.get(e.dbId)||[])))
     return list.sort((a,b)=>(a.rawDate||'').localeCompare(b.rawDate||'') || (a.time||'').localeCompare(b.time||''))
-  },[events,city,category,date,query,free,index,budget])
+  },[events,city,category,query,free,index,budget])
+  const filtered=useMemo(()=>available.filter(e=>matchesDate(e.rawDate,date)),[available,date])
   const picks=useDiscoveryPicks(events,artists,links,filtered)
   const rank=new Map(picks.map((id,i)=>[id,i]))
   const ordered=personal?[...filtered].sort((a,b)=>(rank.get(a.dbId)??picks.length)-(rank.get(b.dbId)??picks.length)):filtered
@@ -74,7 +77,7 @@ export default function Catalog({region}) {
        <div id="catalog-options" className={'catalog-filters'+(expanded?' is-open':'')}>
         <label><span>{t('Город')}</span><select value={city} onChange={e=>navigate(cityTarget(e.target.value))}><option value="">{t('Все города')}</option>{cities.map(c=><option key={c}>{c}</option>)}</select></label>
         <label><span>{t('Категория')}</span><select value={category} onChange={e=>change('category',e.target.value)}><option value="">{t('Все категории')}</option>{categories.map(c=><option key={c} value={c}>{t(CATEGORY_LABELS[c]||c)}</option>)}</select></label>
-        <label><span>{t('Дата')}</span><select value={date} onChange={e=>change('date',e.target.value)}>{DATE_OPTIONS.map(([v,l])=><option key={v} value={v}>{t(l)}</option>)}</select></label>
+        <label><span>{t('Дата')}</span><select value={date} onChange={e=>change('date',e.target.value)}>{date.includes('-')&&<option value={date}>{date}</option>}{DATE_OPTIONS.map(([v,l])=><option key={v} value={v}>{t(l)}</option>)}</select></label>
         <label><span>{t('Участие')}</span><select value={free?'1':''} onChange={e=>change('free',e.target.value)}><option value="">{t('Все события')}</option><option value="1">{t('Бесплатная регистрация')}</option></select></label>
         <label><span>{lang==='tg'?'Нарх':'Цена'}</span><select value={budget||''} onChange={e=>change('max',e.target.value)}>
           <option value="">{lang==='tg'?'Ҳар нарх':'Любая цена'}</option>
@@ -84,14 +87,15 @@ export default function Catalog({region}) {
       </div>
       <nav className="city-pills" aria-label={t('Афиша по городам')}>
         {CITY_PAGES.map(c=><Link className="discovery-pill" key={c.path} to={cityTarget(c.city)} aria-current={region===c?'page':undefined}>{c.city}</Link>)}
-        {picks.length>0&&filtered.length>1&&<button className="discovery-pill" aria-pressed={personal} onClick={()=>setPersonal(v=>!v)}>{t('Сначала для меня')} · {picks.length}</button>}
+        {!schedule&&picks.length>0&&filtered.length>1&&<button className="discovery-pill" aria-pressed={personal} onClick={()=>setPersonal(v=>!v)}>{t('Сначала для меня')} · {picks.length}</button>}
       </nav>
+      {!loading&&!error&&<ProgramTools events={available} date={date} schedule={schedule} change={change} lang={lang}/>}
       {budget&&<button className="budget-chip" onClick={()=>change('max','')} aria-label={lang==='tg'?'Ҳадди нархро нест кунед':'Убрать ограничение цены'}>{lang==='tg'?'То':'До'} {budget.toLocaleString('ru-RU')} ₽ ×</button>}
       {(activeFilters>0||query)&&<button className="reset-filters" onClick={reset}>{t('Сбросить фильтры')} ×</button>}
       {!budget&&(loading||error)&&<BackupSchedule loading={loading} city={city} category={category} date={date} query={query} free={free}/>}
       {loading?<div className="event-skeletons" role="status" aria-label={t('Загружаем события')}>{[1,2,3].map(i=><div key={i}/>)}</div>
         :error?<div className="events-empty"><div><h3>{t('Не удалось загрузить события')}</h3><p>{t('Попробуйте ещё раз немного позже.')}</p></div>{isSupabaseConfigured && <button className="secondary-action" onClick={retry}>{t('Повторить попытку')}</button>}</div>
-        :filtered.length?<div className={`editorial-grid catalog-grid premium-event-grid premium-count-${Math.min(filtered.length,3)}`}>{ordered.map(event=><EventCard key={event.id} event={event} featured={filtered.length===1}/>)}</div>
+        :filtered.length&&schedule?<Schedule events={filtered} lang={lang} t={t}/>:filtered.length?<div className={`editorial-grid catalog-grid premium-event-grid premium-count-${Math.min(filtered.length,3)}`}>{ordered.map(event=><EventCard key={event.id} event={event} featured={filtered.length===1}/>)}</div>
         :<div className="events-empty"><div><h3>{t('Нет подходящих событий')}</h3><p>{free && !events.some(e=>e.freeRegistrationEnabled)
           ? (lang==='tg'?'Ҳоло сабти ройгон кушода нест. Ҳамаи чорабиниҳоро бинед.':'Бесплатная регистрация пока нигде не открыта. Посмотрите полную афишу.')
           : t('Измените фильтры или загляните позже.')}</p></div><button className="secondary-action" onClick={reset}>{t('Все события')}</button></div>}

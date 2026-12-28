@@ -20,6 +20,7 @@ export function matchesDate(rawDate, date) {
   if (!date) return true
   const today = dateKey()
   if (!rawDate || rawDate < today) return false
+  if (/^\d{4}-\d{2}-\d{2}$/.test(date)) return rawDate === date
   if (date === 'today') return rawDate === today
   if (date === 'month') return rawDate.slice(0,7) === today.slice(0,7)
   if (date === 'weekend') {
