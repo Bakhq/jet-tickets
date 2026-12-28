@@ -4,7 +4,7 @@ const host=process.env.TEST_SITE_URL||'http://127.0.0.1:4188'
 const org='10000000-0000-4000-8000-000000000001',admin='10000000-0000-4000-8000-000000000002',buyer='10000000-0000-4000-8000-000000000003'
 const events=[{id:'10000000-0000-4000-8000-000000000011',slug:'concert',title:'Квартирник',city:'Москва',event_date:'2027-05-02',status:'active',views:12,favorites:3,registrations:2},{id:'10000000-0000-4000-8000-000000000012',slug:'evening',title:'Творческий вечер',city:'Санкт-Петербург',event_date:'2027-05-03',status:'rejected',moderation_note:'Уточните место',views:4,favorites:1,registrations:0},{id:'10000000-0000-4000-8000-000000000013',slug:'foreign',title:'Другая афиша',city:'Москва',event_date:'2027-06-03',status:'pending_review',views:6,favorites:0,registrations:0}]
 const calls=[],writes=[],errors=[]
-let fail=false
+let fail=false,stage='open'
 const browser=await chromium.launch({...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{}),headless:true,args:['--no-sandbox']})
 async function setup(uid,width=390){
  let profileAttempts=0
@@ -22,6 +22,17 @@ async function setup(uid,width=390){
   if(url.pathname.endsWith('/profiles')&&uid===admin&&!profileAttempts++)return send({message:'Temporary error'},400)
   if(url.pathname.endsWith('/profiles'))return send([{id:uid,role:uid===buyer?'customer':'organizer',is_admin:uid===admin}])
   if(url.pathname.endsWith('/auth/v1/user'))return send(user)
+  if(url.pathname.endsWith('/rpc/admin_safety')){
+    assert.equal(uid,admin)
+    const {op,args}=req.postDataJSON()
+    if(op==='health')return send({time:new Date().toISOString(),rls:true,orders:true,moderation:true,scheduler:true,late:0,reports:1,users:5,organizers:1,scheduled:0})
+    if(op==='decide'){
+      assert.equal(args.previous,stage)
+      stage=args.state
+      return send({saved:true})
+    }
+    return send({counts:{[stage]:1},rows:args.state===stage?[{id:org,title:'Показ',category:'details',body:'Неверное место',state:stage,created_at:new Date().toISOString()}]:[]})
+  }
   // AdminPro loads its read-only overview via POST. Keep mutations in writes.
   if(uid===admin && method==='POST' && url.pathname==='/rest/v1/rpc/admin_pro' && req.postDataJSON().op==='overview'){
     assert.deepEqual(req.postDataJSON(),{op:'overview',args:{}})
@@ -60,6 +71,17 @@ try{
  assert.equal(await owner.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true)
  fail=true;await section.getByRole('button',{name:'90 дней'}).click();await section.getByRole('alert').waitFor();fail=false;await section.getByRole('button',{name:'Повторить'}).click();await section.getByText('Нет афиш по выбранным фильтрам.').waitFor()
  const editor=await setup(admin,1280);await editor.goto(host+'/admin');await editor.getByRole('button',{name:'Повторить попытку'}).click();const a=editor.getByRole('region',{name:'Аналитика мероприятий'});await a.getByText('Другая афиша',{exact:true}).waitFor();assert.deepEqual(await a.locator('.workspace-metrics strong').allTextContents(),['22','4','2']);assert.equal(calls.at(-1).p_admin,true)
+ const panel=editor.getByRole('region',{name:'Администрирование',exact:true})
+ await panel.getByText('Сервисы',{exact:true}).click()
+ await panel.getByText('Модерация включена').waitFor()
+ await panel.getByText('Жалобы',{exact:true}).click()
+ await panel.getByText('Взять в работу').click()
+ await panel.getByText('В этой очереди жалоб нет.').waitFor()
+ await panel.getByLabel('Статус жалобы').selectOption('review')
+ await panel.getByLabel('Обоснование решения').fill('Адрес уточнён')
+ await panel.getByText('Отметить решённой').click()
+ await panel.getByText('В этой очереди жалоб нет.').waitFor()
+ assert.equal(stage,'resolved')
  await editor.getByLabel('Поиск по заявкам').fill('нет совпадений');await editor.getByText('Нет заявок по поиску').waitFor();await editor.getByLabel('Поиск по заявкам').fill('Другая');await editor.getByRole('button',{name:'Одобрить и опубликовать'}).waitFor()
  await editor.screenshot({path:'/tmp/jet58-admin.png',fullPage:true});await owner.screenshot({path:'/tmp/jet58-organizer.png',fullPage:true})
  const decisions=[]
