@@ -8,7 +8,7 @@ import { Footer } from '../components/Footer.jsx'
 import EventCard from '../components/EventCard.jsx'
 import { useUpcomingEvents } from '../lib/useUpcomingEvents.js'
 import { isSupabaseConfigured } from '../lib/supabaseClient.js'
-import { CATEGORIES, CATEGORY_LABELS, DATE_OPTIONS, INITIAL_CITIES, matchesDate } from '../lib/discovery.js'
+import { CATEGORIES, CATEGORY_LABELS, DATE_OPTIONS, INITIAL_CITIES, dateFilter } from '../lib/discovery.js'
 import {CITY_PAGES,searchFor,artistIndex} from '../lib/discovery.js'
 import {listArtists,listArtistLinks} from '../lib/culture.js'
 import {useDiscoveryPicks} from '../lib/useDiscoveryPicks.js'
@@ -56,7 +56,11 @@ export default function Catalog({region}) {
     const list=events.filter(e=>(!city||e.city===city)&&(!category||e.category===category)&&(!free||e.freeRegistrationEnabled)&&(!budget||e.freeRegistrationEnabled||(e.priceFrom>0&&e.priceFrom<=budget))&&matches(e.title,e.city,e.venue,e.category,CATEGORY_LABELS[e.category],tajikLabel(e.category),tajikLabel(CATEGORY_LABELS[e.category]),e.description,e.id,...(index.get(e.dbId)||[])))
     return list.sort((a,b)=>(a.rawDate||'').localeCompare(b.rawDate||'') || (a.time||'').localeCompare(b.time||''))
   },[events,city,category,query,free,index,budget])
-  const filtered=useMemo(()=>available.filter(e=>matchesDate(e.rawDate,date)),[available,date])
+  const filtered=useMemo(()=>{
+    if(!date)return available
+    const matches=dateFilter(date)
+    return available.filter(e=>matches(e.rawDate))
+  },[available,date])
   const picks=useDiscoveryPicks(events,artists,links,filtered)
   const rank=new Map(picks.map((id,i)=>[id,i]))
   const ordered=personal?[...filtered].sort((a,b)=>(rank.get(a.dbId)??picks.length)-(rank.get(b.dbId)??picks.length)):filtered

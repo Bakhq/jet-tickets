@@ -1,5 +1,5 @@
 // Safe, read-only HTTPS header audit. No credentials, no state changes.
-const targets=['http://jetona.ru/','https://jetona.ru/','https://jetona.ru/auth/','https://jetona.ru/admin']
+const targets=['http://jetona.ru/','https://jetona.ru/','https://jetona.ru/auth/','https://jetona.ru/admin', ...['catalog','community','venues','help','account','checkout'].map(path=>'https://jetona.ru/'+path+'/')]
 const names=['strict-transport-security','content-security-policy','content-security-policy-report-only','x-frame-options','x-content-type-options','referrer-policy','permissions-policy','cross-origin-opener-policy']
 let httpsSuccess=false
 for (const url of targets) {

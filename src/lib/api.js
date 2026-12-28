@@ -39,17 +39,19 @@ export function generateEventSlug() {
 
 // ---------------------------------------------------------------- formatting ----------------------------------------------------------------
 
+const longDate = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' })
+const shortDate = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long' })
 export function formatEventDate(isoDate) {
   if (!isoDate) return ''
   const d = new Date(`${isoDate}T00:00:00`)
-  return new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }).format(d)
+  return longDate.format(d)
 }
 
 // Short form used on the organizer dashboard ("14 июня", no year).
 export function formatShortDate(isoDate) {
   if (!isoDate) return null
   const d = new Date(`${isoDate}T00:00:00`)
-  return new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long' }).format(d)
+  return shortDate.format(d)
 }
 
 export function formatEventTime(time) {

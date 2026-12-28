@@ -6,29 +6,33 @@ export const CATEGORY_LABELS = {
   'Семейное событие': 'Семейные события', 'Встреча сообщества': 'Встречи сообщества', Театр: 'Театр', Стендап: 'Стендап', Детям: 'Детям',
 }
 export const DATE_OPTIONS = [['','Любая дата'], ['today','Сегодня'], ['weekend','Эти выходные'], ['month','Этот месяц']]
+const moscowDay = new Intl.DateTimeFormat('sv-SE', { timeZone:'Europe/Moscow', year:'numeric', month:'2-digit', day:'2-digit' })
 export function dateKey(d = new Date()) {
-  const values = new Intl.DateTimeFormat('sv-SE', { timeZone:'Europe/Moscow', year:'numeric', month:'2-digit', day:'2-digit' }).formatToParts(d)
-  const part = (k) => values.find(p => p.type === k).value
+  const values = moscowDay.formatToParts(d)
+  const part = k => values.find(p => p.type === k).value
   return [part('year'), part('month'), part('day')].join('-')
 }
-export function localDateOffset(days) {
-  const d = new Date(dateKey() + 'T12:00:00Z')
+export function localDateOffset(days, today=dateKey()) {
+  const d = new Date(today + 'T12:00:00Z')
   d.setUTCDate(d.getUTCDate() + days)
   return d.toISOString().slice(0,10)
 }
-export function matchesDate(rawDate, date) {
-  if (!date) return true
-  const today = dateKey()
-  if (!rawDate || rawDate < today) return false
-  if (/^\d{4}-\d{2}-\d{2}$/.test(date)) return rawDate === date
-  if (date === 'today') return rawDate === today
-  if (date === 'month') return rawDate.slice(0,7) === today.slice(0,7)
-  if (date === 'weekend') {
-    const day = new Date(today + 'T12:00:00Z').getUTCDay()
-    const offset = (6-day+7)%7
-    return rawDate >= (day === 0 ? today : localDateOffset(offset)) && rawDate <= localDateOffset(day === 0 ? 0 : offset+1)
+// Compute the date boundaries once per filter, including on Sunday in Moscow.
+export function dateFilter(date,today=dateKey()) {
+  if(!date)return ()=>true
+  let start=today,end=null
+  if(/^\d{4}-\d{2}-\d{2}$/.test(date))return value=>value===date&&date>=today
+  if(date==='today')end=today
+  if(date==='month')return value=>!!value&&value>=today&&value.slice(0,7)===today.slice(0,7)
+  if(date==='weekend'){
+    const day=new Date(today+'T12:00:00Z').getUTCDay()
+    start=day===0?today:localDateOffset(6-day,today)
+    end=day===0?today:localDateOffset(1,start)
   }
-  return true
+  return value=>!!value&&value>=start&&(!end||value<=end)
+}
+export function matchesDate(rawDate,date) {
+  return !date||dateFilter(date)(rawDate)
 }
 export function catalogUrl(params = {}) {
   const query = new URLSearchParams(Object.entries(params).filter(([,v]) => v))
