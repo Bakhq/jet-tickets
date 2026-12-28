@@ -92,7 +92,9 @@ export default function Catalog({region}) {
       {loading?<div className="event-skeletons" role="status" aria-label={t('Загружаем события')}>{[1,2,3].map(i=><div key={i}/>)}</div>
         :error?<div className="events-empty"><div><h3>{t('Не удалось загрузить события')}</h3><p>{t('Попробуйте ещё раз немного позже.')}</p></div>{isSupabaseConfigured && <button className="secondary-action" onClick={retry}>{t('Повторить попытку')}</button>}</div>
         :filtered.length?<div className={`editorial-grid catalog-grid premium-event-grid premium-count-${Math.min(filtered.length,3)}`}>{ordered.map(event=><EventCard key={event.id} event={event} featured={filtered.length===1}/>)}</div>
-        :<div className="events-empty"><div><h3>{t('Нет подходящих событий')}</h3><p>{t('Измените фильтры или загляните позже.')}</p></div><button className="secondary-action" onClick={reset}>{t('Все события')}</button></div>}
+        :<div className="events-empty"><div><h3>{t('Нет подходящих событий')}</h3><p>{free && !events.some(e=>e.freeRegistrationEnabled)
+          ? (lang==='tg'?'Ҳоло сабти ройгон кушода нест. Ҳамаи чорабиниҳоро бинед.':'Бесплатная регистрация пока нигде не открыта. Посмотрите полную афишу.')
+          : t('Измените фильтры или загляните позже.')}</p></div><button className="secondary-action" onClick={reset}>{t('Все события')}</button></div>}
     </main>
     <Footer/>
   </div>

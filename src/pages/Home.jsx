@@ -68,7 +68,9 @@ export default function Home() {
               <p className="plus-venue">{lead.venue}</p></div>
               </div>
               <div className="plus-action"><span className="hero-link">{t('Подробнее')} <span aria-hidden="true">→</span></span>
-                <strong>{lead.freeRegistrationEnabled?t('Бесплатная регистрация'):lead.priceFrom>0?(lead.tiers.length>1?(lang==='tg'?'аз ':'от '):'')+lead.priceFrom.toLocaleString('ru-RU')+' ₽':''}</strong>
+                <div className="flex flex-col"><strong>{lead.freeRegistrationEnabled?t('Бесплатная регистрация'):lead.priceFrom>0?(lead.tiers.length>1?(lang==='tg'?'аз ':'от '):'')+lead.priceFrom.toLocaleString('ru-RU')+' ₽':''}</strong>
+                  {!lead.freeRegistrationEnabled && lead.priceFrom>0 && <span className="text-sm text-white">{lang==='tg'?'Фурӯш ҳанӯз оғоз нашудааст':'Продажи ещё не открыты'}</span>}
+                </div>
               </div>
             </div>
             <div className="plus-cover"><img src={lead.coverImageUrl||hero} className="plus-poster" fetchPriority="high" onError={e=>recoverCover(e,lead.id)} alt=""/></div>

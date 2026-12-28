@@ -16,6 +16,7 @@ export default function EventCard({event, featured = false}) {
       <p className="event-meta">{eventDate(event,lang)}{event.time ? ' · '+event.time : ''}</p>
       <h3>{event.title}</h3>
       <p className="event-location">{event.city}{event.venue?' · '+event.venue:''}</p>
+       {!event.freeRegistrationEnabled && event.priceFrom>0 && <p className="mt-2 text-sm font-medium">{lang==='tg'?'Фурӯш ҳанӯз оғоз нашудааст':'Продажи ещё не открыты'}</p>}
       <div className="event-bottom"><span>{event.freeRegistrationEnabled ? t('Бесплатная регистрация') : event.priceFrom > 0 ? `${event.tiers?.length > 1 ? t('от ') : ''}${event.priceFrom.toLocaleString('ru-RU')} ₽` : t('Подробнее о событии')}</span><span className="premium-event-link">{featured && <span className="premium-event-link-label">{t('Подробнее')}</span>}<span className="event-arrow" aria-hidden="true">↗</span></span></div>
     </div>
   </Link>

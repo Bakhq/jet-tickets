@@ -187,7 +187,7 @@ export default function EventDetail() {
                 target?.focus({preventScroll:true})
                 target?.scrollIntoView({block:'start',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
                }}>
-                <span>{event.freeRegistrationEnabled?(lang==='tg'?'Сабти ройгон':'Бесплатная регистрация'):t('Билеты')+' · '+(event.tiers?.length>1?t('от '):'')+event.priceFrom.toLocaleString('ru-RU')+' ₽'}</span>
+                <span>{event.freeRegistrationEnabled?(lang==='tg'?'Сабти ройгон':'Бесплатная регистрация'):(event.organizerId===user?.id ? t('Билеты') : event.holdsEnabled ? (lang==='tg'?'Банд кардани ҷой':'Бронирование') : (lang==='tg'?'Рӯйхати интизорӣ':'Лист ожидания'))+' · '+(event.tiers?.length>1?t('от '):'')+event.priceFrom.toLocaleString('ru-RU')+' ₽'}</span>
                 <span aria-hidden="true">↓</span>
                </button>}
               <FavoriteButton key={event.dbId+':'+(user?.id||'guest')} event={event} onMessage={setToast}/>

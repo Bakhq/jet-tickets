@@ -23,8 +23,9 @@ export default function Archive(){
   <Header/>
   <main className="discovery-section plus-archive" lang={lang}>
    <p>{t('Прошедшие события')}</p><h1>{t('Архив событий')}</h1>
-   {error?<button className="secondary-action" onClick={()=>{fail(false);reload(n=>n+1)}}>Не удалось загрузить архив. Повторить</button>:!rows?<p role="status">…</p>:!rows.length?
-    <div className="events-empty"><h2>{t('В архиве пока нет событий')}</h2><Link to="/catalog" className="primary-action">{t('Смотреть афишу')} ↗</Link></div>:
+   {error?<button className="secondary-action" onClick={()=>{fail(false);reload(n=>n+1)}}>{lang==='tg'?'Бойгонӣ бор нашуд. Дубора санҷед':'Не удалось загрузить архив. Повторить'}</button>:!rows?<p role="status">…</p>:!rows.length?
+    <div className="events-empty"><div><h2>{t('В архиве пока нет событий')}</h2>
+      <p>{lang==='tg'?'Пас аз анҷоми чорабиниҳо эълонҳои тасдиқшуда дар ин ҷо пайдо мешаванд.':'Здесь появятся афиши прошедших мероприятий, одобренных редакцией.'}</p></div><Link to="/catalog" className="primary-action">{t('Смотреть афишу')} ↗</Link></div>:
     <>
      <div className="plus-select">
       <label>{t('Город')}<select value={city} onChange={e=>setCity(e.target.value)}><option value="">{t('Все города')}</option>{[...new Set(rows.map(e=>e.city))].map(x=><option key={x}>{x}</option>)}</select></label>
@@ -32,6 +33,7 @@ export default function Archive(){
       <button onClick={()=>{setCity('');setYear('')}}>{t('Сбросить фильтры')}</button>
      </div>
      <p role="status">{t('Найдено')} · {visible.length}</p>
+      {!visible.length&&<p role="status">{lang==='tg'?'Шаҳр ё соли дигарро интихоб кунед.':'За этот год в выбранном городе событий нет. Измените город или год.'}</p>}
      <div className="plus-past">{visible.map(e=><Link key={e.id} to={'/events/'+e.id}>
       <img alt="" loading="lazy" src={e.coverImageUrl||categoryImage(e.category)}/>
       <div>{e.date} · {e.city}<h2>{e.title} ↗</h2></div>
