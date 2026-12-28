@@ -1,4 +1,4 @@
-import {series} from './planning.mjs'
+import {series,customSeries} from './planning.mjs'
 import {dateKey} from './discovery.js'
 import { publicTitle } from './eventCopy.js'
 // Data layer — every page talks to Supabase through the functions here
@@ -339,7 +339,7 @@ export async function createEvent({
   publish,
   slug,
   coverImageUrl,
-  layout, holdsEnabled=false, tierPlan = [], publishAt=null, count=1, step=7,
+  layout, holdsEnabled=false, tierPlan = [], publishAt=null, count=1, step=7, slots=[],
   freeRegistrationEnabled = false,
 }) {
   // Callers that already uploaded a cover image need the slug up front (it's
@@ -371,7 +371,8 @@ export async function createEvent({
       seat_columns: layout?.columns||0, seat_aisle: !!layout?.aisle,
   }
   if(count>1){
-    const batch=series({...payload,status:publish?'pending_review':'draft'},count,step)
+    const base={...payload,status:publish?'pending_review':'draft'}
+    const batch=step===0?customSeries(base,count,slots):series(base,count,step)
     const result=await supabase.from('events').insert(batch).select('id')
     if(result.error||result.data?.length!==count)throw result.error||Error('Не удалось подтвердить создание серии.')
     return result.data

@@ -86,6 +86,8 @@ export default function Catalog({region}) {
        </div>
       </div>
       <nav className="city-pills" aria-label={t('Афиша по городам')}>
+        <Link className="discovery-pill" to="/community">{lang==='tg'?'Баргузоркунандагон':'Организаторы'} ↗</Link>
+        <Link className="discovery-pill" to="/venues">{lang==='tg'?'Маконҳо':'Площадки'} ↗</Link>
         {CITY_PAGES.map(c=><Link className="discovery-pill" key={c.path} to={cityTarget(c.city)} aria-current={region===c?'page':undefined}>{c.city}</Link>)}
         {!schedule&&picks.length>0&&filtered.length>1&&<button className="discovery-pill" aria-pressed={personal} onClick={()=>setPersonal(v=>!v)}>{t('Сначала для меня')} · {picks.length}</button>}
       </nav>

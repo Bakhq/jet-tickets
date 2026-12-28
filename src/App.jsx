@@ -8,6 +8,7 @@ const Community=lazy(()=>import('./pages/Community.jsx'))
 const Favorites=lazy(()=>import('./pages/Favorites.jsx'))
 const PlatformAdmin=lazy(()=>import('./pages/PlatformAdmin.jsx'))
 const Install=lazy(()=>import('./pages/Install.jsx'))
+const Venues=lazy(()=>import('./pages/Venues.jsx'))
 const Calendar = lazy(()=>import('./pages/Calendar.jsx'))
 const Artists = lazy(()=>import('./pages/Artists.jsx'))
 const CultureAdmin = lazy(()=>import('./pages/CultureAdmin.jsx'))
@@ -129,6 +130,7 @@ export default function App() {
         {CITY_PAGES.map(region=><Route key={region.path} path={region.path} element={<Catalog region={region}/>}/>)}
         <Route path="/catalog" element={<Catalog />} />
         <Route path="/install" element={<Install/>}/>
+        <Route path="/venues" element={<Venues/>}/>
         <Route path="/calendar" element={<Calendar/>}/>
         <Route path="/archive" element={<Archive/>}/>
         <Route path="/artists" element={<Artists/>}/>

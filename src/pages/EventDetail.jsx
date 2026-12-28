@@ -1,3 +1,5 @@
+import EventLineup from '../components/EventLineup.jsx'
+import {sessions} from '../lib/lineup.js'
 import {ReportEvent} from '../components/Safety.jsx'
 import TicketHold from '../components/TicketHold.jsx'
 import { useLanguage, eventDate } from '../lib/language.js'
@@ -52,6 +54,7 @@ export default function EventDetail() {
   const { user } = useAuth()
 
   const [event, setEvent] = useState(null)
+  const [dates,setDates]=useState([])
   const [similar, setSimilar] = useState([])
   const [loading, setLoading] = useState(true)
   const [notFound, setNotFound] = useState(false)
@@ -77,7 +80,11 @@ export default function EventDetail() {
         }
         setEvent(ev)
         setSimilar([])
-        listEvents().then(all=>{if(active)setSimilar(all.filter(e=>e.id!==ev.id && e.rawDate>=dateKey()).sort((a,b)=>Number(b.category===ev.category)-Number(a.category===ev.category)).slice(0,4))}).catch(()=>{})
+        setDates([])
+        listEvents().then(all=>{if(!active)return
+          const group=sessions(ev,all,dateKey())
+          setDates(group)
+          setSimilar(all.filter(e=>!group.some(s=>s.id===e.id)&&e.id!==ev.id && e.rawDate>=dateKey()).sort((a,b)=>Number(b.category===ev.category)-Number(a.category===ev.category)).slice(0,4))}).catch(()=>{})
       })
       .catch(() => active && setLoadError(true))
       .finally(() => active && setLoading(false))
@@ -219,6 +226,7 @@ export default function EventDetail() {
       <div className="premium-detail-content max-w-[1440px] mx-auto w-full px-5 sm:px-12 py-8 sm:py-14 grid lg:grid-cols-[1.6fr_1fr] gap-8 sm:gap-12 items-start">
         {/* LEFT */}
         <div className="order-2 lg:order-1 min-w-0">
+          <EventLineup event={event} dates={dates}/>
           {!event.freeRegistrationEnabled&&<div id={event.holdsEnabled&&event.organizerId!==user?.id?'event-booking':undefined} tabIndex={-1}><TicketHold key={event.dbId+user?.id} event={event} user={user}/></div>}
           <div className="text-lg sm:text-[22px] font-bold text-ink-2 mb-3 sm:mb-4">{t('О событии')}</div>
           <p className="text-sm sm:text-[15px] leading-[1.7] text-[#4A473F] mb-7 sm:mb-8">

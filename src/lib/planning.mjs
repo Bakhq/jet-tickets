@@ -24,3 +24,21 @@ export function forecast(tiers,percent,count){
  }
  return {capacity:capacity*count,gross:gross*count,expected:expected*count}
 }
+
+// Custom sessions share the original sale windows shifted by calendar days.
+// Later same-day sessions keep the first session's sales cutoff.
+export function customSeries(row,count,slots) {
+ if(!Number.isInteger(count)||count<2||count>12)throw Error('Invalid series')
+ let prev=row.event_date+'T'+row.event_time
+ return Array.from({length:count},(_,i)=>{
+  const stamp=i?slots?.[i-1]:prev
+  if(!/^\d{4}-\d\d-\d\dT(?:[01]\d|2[0-3]):[0-5]\d$/.test(stamp)||
+     !Number.isFinite(Date.parse(stamp+'Z'))||new Date(stamp+'Z').toISOString().slice(0,16)!==stamp||
+     (i>0&&stamp<=prev))throw Error('Сеансы должны идти в порядке возрастания даты и времени.')
+  prev=stamp
+  const days=(Date.parse(stamp.slice(0,10))-Date.parse(row.event_date))/86400000
+  return {...row,slug:i?row.slug+'-'+(i+1):row.slug,event_date:stamp.slice(0,10),event_time:stamp.slice(11),
+   publish_at:shift(row.publish_at,days)||null,
+   tier_plan:row.tier_plan.map(t=>({...t,start:shift(t.start,days),end:shift(t.end,days)}))}
+ })
+}
