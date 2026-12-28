@@ -32,6 +32,12 @@ function Booking({event,tj}){
    return response.data
   }
   try{
+   if(op==="loyalty"){
+    const r=await supabase.rpc("loyalty",{op:"apply",args:{event:id,hold:args.id}})
+    if(r.error)throw r.error
+    if(!r.data?.applied){report("noCard");return}
+    op="status";args={}
+   }
    let result=await request(op,args)
    if(result.state==='slow_down'){report('slow');return}
    if(result.state==='invalid_code'){report('invalid');return}
@@ -60,6 +66,7 @@ function Booking({event,tj}){
   return ()=>clearInterval(timer)
  },[data,run])
  const messages={
+  noCard:t("На карте пока нет скидки или программа выключена.","Ҳоло корт тахфиф надорад ё барнома ғайрифаъол аст."),
   slow:t('Слишком много попыток. Повторите через минуту.','Кӯшишҳо зиёданд. Пас аз як дақиқа такрор кунед.'),
   invalid:t('Промокод недействителен.','Рамзи тахфиф эътибор надорад.'),
   conflict:t('Места недоступны или превышен лимит. Выберите заново.','Ҷой дастрас нест ё маҳдудият гузашт. Дубора интихоб кунед.'),
@@ -83,6 +90,7 @@ function Booking({event,tj}){
     {event.tiers.find(r=>r.id===unit.tier)?.name}
     {unit.row&&' · '+t('Ряд','Қатор')+' '+unit.row+' · '+t('место','ҷой')+' '+unit.pos} · {money(unit.price)}
    </li>)}</ul>
+   {!data.promo&&<button type="button" className="underline my-2" disabled={busy} onClick={()=>run("loyalty",{id:data.id})}>{t("Скидка по карте","Тахфифи корт")}</button>}
    {data.promo?<p className="break-all">{data.promo} · −{money(data.discount)}
     <button className="underline ml-2" disabled={busy} onClick={()=>run('promo',{id:data.id,code:''})}>{t('Убрать скидку','Хориҷ кардани тахфиф')}</button>
    </p>:<form className="flex flex-wrap gap-2 my-3" onSubmit={e=>{
