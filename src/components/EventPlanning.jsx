@@ -4,7 +4,7 @@ import {shift,forecast} from '../lib/planning.mjs'
 
 const field='w-full min-w-0 block mt-1 border rounded-xl p-3 bg-white text-base'
 const rub=n=>n.toLocaleString('ru-RU')+' ₽'
-export default function EventPlanning({edit,day,count,setCount,step,setStep,when,setWhen,rows,prices,setPrices,scheduled}){
+export default function EventPlanning({edit,day,count,setCount,step,setStep,slots,setSlots,when,setWhen,rows,prices,setPrices,scheduled}){
  const {lang}=useLanguage()
  const t=(ru,tj)=>lang==='tg'?tj:ru
  const [fill,adjust]=useState(75)
@@ -20,13 +20,20 @@ export default function EventPlanning({edit,day,count,setCount,step,setStep,when
    </label>
    {count>1&&<label>{t('Повторять','Такрор')}
     <select className={field} value={step} onChange={e=>setStep(Number(e.target.value))}>
-     {[[1,t('Каждый день','Ҳар рӯз')],[7,t('Каждую неделю','Ҳар ҳафта')],[14,t('Каждые 2 недели','Ҳар 2 ҳафта')],[28,t('Каждые 4 недели','Ҳар 4 ҳафта')]].map(([v,l])=><option key={v} value={v}>{l}</option>)}
+     {[[0,t('Выбрать даты и время','Интихоби сана ва вақт')],[1,t('Каждый день','Ҳар рӯз')],[7,t('Каждую неделю','Ҳар ҳафта')],[14,t('Каждые 2 недели','Ҳар 2 ҳафта')],[28,t('Каждые 4 недели','Ҳар 4 ҳафта')]].map(([v,l])=><option key={v} value={v}>{l}</option>)}
     </select>
    </label>}
   </div>}
   {count>1&&<>
    <p>{t('Каждая дата станет отдельной афишей. Сроки тарифов и публикации сдвигаются вместе с датой события.','Ҳар сана эълони ҷудогона мешавад. Муҳлати нархҳо ва нашр бо санаи чорабинӣ тағйир меёбад.')}</p>
-   <div className="flex flex-wrap gap-2">{day?Array.from({length:count},(_,i)=><span key={i} className="rounded-full bg-cream px-3 py-1">{shift(day,i*step).split('-').reverse().join('.')}</span>):t('Укажите первую дату','Санаи аввалро нависед')}</div>
+   {step===0?<fieldset className="grid gap-3">
+    <legend>{t('Первый сеанс задан выше. Добавьте остальные по порядку.','Сана ва вақти аввал дар боло аст. Дигарҳоро бо навбат илова кунед.')}</legend>
+    {Array.from({length:count-1},(_,i)=><label key={i} className="min-w-0">
+      {t('Сеанс','Намоиш')} {i+2}
+      <input className={field} type="datetime-local" value={slots[i]||''} min={i?slots[i-1]:day?day+'T00:00':undefined}
+       onChange={e=>{const next=slots.slice();next[i]=e.target.value;setSlots(next)}}/>
+    </label>)}
+   </fieldset>:<div className="flex flex-wrap gap-2">{day?Array.from({length:count},(_,i)=><span key={i} className="rounded-full bg-cream px-3 py-1">{shift(day,i*step).split('-').reverse().join('.')}</span>):t('Укажите первую дату','Санаи аввалро нависед')}</div>}
   </>}
   <label className="min-w-0">{t('Публикация после одобрения, МСК','Нашр пас аз тасдиқ, вақти Москва')}
    <input type="datetime-local" value={when} onChange={e=>setWhen(e.target.value)} className={field}/>
