@@ -387,7 +387,7 @@ function PaymentsSection() {
 }
 
 export default function Account() {
-  const {t} = useLanguage()
+  const {t,lang} = useLanguage()
 
   const [params, setParams] = useSearchParams()
   const section = ['team','tickets','registrations','profile','payments','favorites','follows','notifications','recommendations','security'].includes(params.get('section')) ? params.get('section') : 'registrations'
@@ -398,25 +398,23 @@ export default function Account() {
   const { user, profile, signOut } = useAuth()
   const navigate = useNavigate()
 
-  const loadTickets = () => {
-    if (!user) return
-    return listUserTickets(user.id)
-      .then((data) => setTickets(data))
-      .catch(() => setTickets({ upcoming: [], past: [] }))
-  }
+  const [ticketError, setTicketError] = useState(false)
+  const [ticketAttempt, retryTickets] = useState(0)
+  const loadTickets = () => retryTickets(n => n + 1)
 
   useEffect(() => {
-    if (!user) return
+    if (!user || section !== 'tickets') return
     let active = true
     setLoading(true)
+    setTicketError(false)
     listUserTickets(user.id)
       .then((data) => active && setTickets(data))
-      .catch(() => active && setTickets({ upcoming: [], past: [] }))
+      .catch(() => active && setTicketError(true))
       .finally(() => active && setLoading(false))
     return () => {
       active = false
     }
-  }, [user])
+  }, [user?.id,ticketAttempt,section])
 
   const list = tab === 'upcoming' ? tickets.upcoming : tickets.past
   const initials = (profile?.full_name || user?.email || '?')[0].toUpperCase()
@@ -489,7 +487,7 @@ export default function Account() {
                     tab === 'upcoming' ? 'text-ink-2 border-teal' : 'text-muted border-transparent'
                   }`}
                 >
-                  {t('Предстоящие (')}{tickets.upcoming.length})
+                  {t('Предстоящие (')}{loading||ticketError?'…':tickets.upcoming.length})
                 </button>
                 <button
                   onClick={() => setTab('past')}
@@ -497,12 +495,17 @@ export default function Account() {
                     tab === 'past' ? 'text-ink-2 border-teal' : 'text-muted border-transparent'
                   }`}
                 >
-                  {t('Прошедшие (')}{tickets.past.length})
+                  {t('Прошедшие (')}{loading||ticketError?'…':tickets.past.length})
                 </button>
               </div>
 
               {loading ? (
                 <div className="text-sm text-muted py-8 text-center">{t('Загружаем билеты…')}</div>
+              ) : ticketError ? (
+                <div role="alert" className="py-5 text-center">
+                  <p>{lang==='tg'?'Чиптаҳо бор нашуданд.':'Не удалось загрузить билеты.'}</p>
+                  <button className="underline py-3" onClick={loadTickets}>{t('Повторить попытку')}</button>
+                </div>
               ) : list.length === 0 ? (
                 <div className="text-sm text-muted py-8 text-center">
                   {tab === 'upcoming' ? t('Предстоящих билетов для входа пока нет.') : t('Пока нет прошедших билетов.')}

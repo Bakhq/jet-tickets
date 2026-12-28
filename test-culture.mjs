@@ -10,10 +10,10 @@ let artist={slug:'test-artist',display_name:'Тестовый артист',desc
 let review=null;const writes=[],errors=[]
 const browser=await chromium.launch({...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{}),headless:true,args:['--no-sandbox']})
 const host=process.env.TEST_SITE_URL||'http://127.0.0.1:4179'
-async function setup(uid){
+async function setup(uid,verified=true){
  const page=await browser.newPage({viewport:{width:390,height:844},acceptDownloads:true})
- const user=uid?{id:uid,email:'test@example.invalid',aud:'authenticated',role:'authenticated',app_metadata:{},user_metadata:{},created_at:new Date().toISOString(),is_anonymous:false}:null
- if(uid){const token=[{alg:'HS256',typ:'JWT'},{sub:uid,exp:Math.floor(Date.now()/1000)+3600,role:'authenticated'}].map(s=>Buffer.from(JSON.stringify(s)).toString('base64url')).join('.')+'.signature';await page.addInitScript(s=>localStorage.setItem('sb-jetuna-test-auth-token',JSON.stringify(s)),{access_token:token,refresh_token:'mock-refresh',expires_at:Math.floor(Date.now()/1000)+3600,expires_in:3600,token_type:'bearer',user})}
+ const user=uid?{id:uid,email:'test@example.invalid',aud:'authenticated',role:'authenticated',app_metadata:{},user_metadata:{},created_at:new Date().toISOString(),is_anonymous:false,factors:uid===admin?[{id:'10000000-0000-4000-8000-000000000099',factor_type:'totp',status:'verified'}]:[]}:null
+ if(uid){const token=[{alg:'HS256',typ:'JWT'},{sub:uid,aal:uid===admin&&verified?'aal2':'aal1',exp:Math.floor(Date.now()/1000)+3600,role:'authenticated'}].map(s=>Buffer.from(JSON.stringify(s)).toString('base64url')).join('.')+'.synthetic_signature';await page.addInitScript(s=>localStorage.setItem('sb-jetuna-test-auth-token',JSON.stringify(s)),{access_token:token,refresh_token:'mock-refresh',expires_at:Math.floor(Date.now()/1000)+3600,expires_in:3600,token_type:'bearer',user})}
  page.on('pageerror',e=>errors.push(String(e)))
  await page.route('**/*',async r=>{
   const req=r.request(),url=new URL(req.url()),method=req.method()
@@ -52,6 +52,11 @@ try{
  await guest.goto(host+'/admin/moderation');await guest.waitForURL('**/auth');console.log('PASS checkout disabled and guest admin access rejected')
  const org=await setup(owner);await org.goto(host+'/organizer/review');await org.getByLabel('Публичное название команды').fill('Тестовая команда');await org.getByLabel('О команде и публичных мероприятиях').fill('Тестовое описание команды');await org.getByRole('button',{name:'Отправить на проверку'}).click();await org.getByRole('heading',{name:'Заявка на рассмотрении'}).waitFor()
  await org.goto(host+'/admin/moderation');await org.waitForURL(host+'/');console.log('PASS organizer application and admin access denied')
+ const challenge=await setup(admin,false)
+ await challenge.goto(host+'/admin/moderation')
+ await challenge.getByLabel('Одноразовый код').waitFor()
+ assert.equal(await challenge.getByRole('button',{name:'Одобрить',exact:true}).count(),0)
+ await challenge.close()
  const editor=await setup(admin);await editor.goto(host+'/admin/moderation');await editor.getByRole('button',{name:'Одобрить',exact:true}).click();await editor.getByRole('status').filter({hasText:'Заявка одобрена'}).waitFor();assert.equal(review.status,'approved')
  await editor.getByRole('button',{name:'Тестовый артист',exact:true}).click();await editor.getByLabel('Имя артиста').fill('Артист — обновлено');await editor.getByRole('button',{name:'Сохранить',exact:true}).click();await editor.getByRole('status').filter({hasText:'Страница сохранена'}).waitFor();assert.equal(artist.display_name,'Артист — обновлено');console.log('PASS admin review and artist editing')
  assert.ok(writes.every(x=>['/rest/v1/artists','/rest/v1/organizer_review_requests'].includes(x)));assert.deepEqual(errors,[]);console.log('PASS no order, payment or event writes; no runtime errors')

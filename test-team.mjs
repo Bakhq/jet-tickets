@@ -5,6 +5,7 @@ const org='10000000-0000-4000-8000-000000000001',admin='10000000-0000-4000-8000-
 const calls=[],writes=[],errors=[]
 const browser=await chromium.launch({...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{}),headless:true,args:['--no-sandbox']})
 async function setup(uid,width=390){
+ let orderAttempts=0
  const page=await browser.newPage({viewport:{width,height:844},serviceWorkers:'block'})
  const user=uid?{id:uid,email:'test@example.invalid',aud:'authenticated',role:'authenticated',app_metadata:{},user_metadata:{},created_at:new Date().toISOString(),is_anonymous:false,factors:uid===admin?[{id:'10000000-0000-4000-8000-000000000099',factor_type:'totp',status:'verified'}]:[]}:null
  if(uid){const token=[{alg:'HS256',typ:'JWT'},{sub:uid,aal:uid===admin?'aal2':'aal1',exp:Math.floor(Date.now()/1000)+3600,role:'authenticated'}].map(s=>Buffer.from(JSON.stringify(s)).toString('base64url')).join('.')+'.synthetic_signature';await page.addInitScript(s=>localStorage.setItem('sb-jetuna-test-auth-token',JSON.stringify(s)),{access_token:token,refresh_token:'mock-refresh',expires_at:Math.floor(Date.now()/1000)+3600,expires_in:3600,token_type:'bearer',user})}
@@ -18,6 +19,11 @@ async function setup(uid,width=390){
   if(method==='OPTIONS')return r.fulfill({status:204,headers})
   if(url.pathname.endsWith('/profiles'))return send([{id:uid,role:uid===buyer?'customer':'organizer',is_admin:uid===admin}])
   if(url.pathname.endsWith('/auth/v1/user'))return send(user)
+  if(url.pathname.endsWith('/rpc/my_ticket_holds'))return send([])
+  if(url.pathname.endsWith('/orders')){
+   if(!orderAttempts++)return send({message:'Temporary error'},400)
+   return send([])
+  }
   if(url.pathname.endsWith('/rpc/team_workspace')){
    const {op,args}=req.postDataJSON()
    const duty=uid===org?'owner':assigned
@@ -34,7 +40,7 @@ async function setup(uid,width=390){
   return send([])
  })
  page.setDefaultTimeout(20000)
- await page.goto(host+'/account?section=team')
+ await page.goto(host+(uid===buyer?'/organizer/scan':'/account?section=team'))
  await page.getByLabel('Мероприятие',{exact:true}).selectOption(org)
  return page
 }
@@ -58,6 +64,14 @@ try{
  assert.equal(await manager.getByLabel('Проверить QR по фото').count(),0)
  await owner.getByText('Отозвать доступ',{exact:true}).click()
  await owner.getByText('Сотрудник · Менеджер').waitFor({state:'hidden'})
+ await staff.goto(host+'/account?section=tickets')
+ await staff.getByText('Не удалось загрузить билеты.').waitFor()
+ await staff.getByRole('button',{name:'Повторить попытку'}).click()
+ await staff.getByText('Предстоящих билетов для входа пока нет.').waitFor()
+ await owner.goto(host+'/organizer')
+ await owner.getByRole('button',{name:'Повторить загрузку заявок'}).click()
+ await owner.getByText('Не удалось загрузить заявки на возврат.',{exact:false}).waitFor({state:'hidden'})
+ assert.equal(await owner.getByRole('link',{name:'Настройки аккаунта'}).first().getAttribute('href'),'/account?section=profile')
  assert.deepEqual(calls,['assign','assign','remove'])
  assert.deepEqual(errors,[])
  assert.deepEqual(writes,[])

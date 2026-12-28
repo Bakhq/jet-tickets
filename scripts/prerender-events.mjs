@@ -24,7 +24,11 @@ async function render(route,title,description,image,extra=''){
  pages.push(canonical)
 }
 // Auth callbacks must be actual static pages, not 404 redirects carrying tokens.
-for(const [route,title] of [['account','Личный кабинет'],['auth','Вход'],['auth/reset','Восстановление пароля']]){
+for(const [route,title] of [['account','Личный кабинет'],['auth','Вход'],['auth/reset','Восстановление пароля'],
+ ['organizer','Кабинет организатора'],['organizer/analytics','Аналитика'],['organizer/profile','Публичная страница'],
+ ['organizer/review','Проверка организатора'],['organizer/events/new','Создать афишу'],['organizer/scan','Проверка приглашений'],
+ ['admin','Управление Jetūna'],['admin/moderation','Модерация'],['favorites','Избранное'],
+ ['checkout','Продажи временно закрыты'],['checkout/confirmation','Продажи временно закрыты']]){
  const dir=path.join(DIST,route);await mkdir(dir,{recursive:true})
  const h=template.replace(/<title>[^<]*<\/title>/,()=>'<title>'+title+' — Jetūna</title>').replace('content="index,follow"','content="noindex,nofollow"').replace(/<link rel="canonical" href="[^"]*"\s*\/>/,()=>'<link rel="canonical" href="'+SITE+'/'+route+'/" />')
  await writeFile(path.join(dir,'index.html'),h)

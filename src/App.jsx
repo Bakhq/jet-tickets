@@ -1,3 +1,4 @@
+import {useLanguage} from './lib/language.js'
 import {CITY_PAGES} from './lib/discovery.js'
 import { Fragment, useLayoutEffect, lazy, Suspense } from 'react'
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
@@ -79,15 +80,26 @@ function RequireAuth({ children }) {
   return <Fragment key={session.user.id}>{children}</Fragment>
 }
 
+function ProfileRetry(){
+  const {reloadProfile}=useAuth()
+  const {t,lang}=useLanguage()
+  return <main className="p-6 text-center">
+    <p role="alert">{lang==='tg'?'Профил бор нашуд.':'Не удалось загрузить профиль.'}</p>
+    <button className="primary-action m-3" onClick={reloadProfile}>{t('Повторить попытку')}</button>
+    <Link className="underline" to="/">{t('Главная')}</Link>
+  </main>
+}
+
 // The organizer dashboard additionally requires the profile's role to be
 // 'organizer' — set at signup (see Auth.jsx) and enforced server-side by
 // the events/ticket_tiers RLS policies in supabase/schema.sql either way.
 function RequireOrganizer({ children }) {
-  const { session, profile, loading, profileLoading } = useAuth()
+  const { session, profile, loading, profileLoading, profileError } = useAuth()
   const location = useLocation()
   if (loading) return <FullPageLoading />
   if (!session || session.user?.is_anonymous) return <Navigate to="/auth" replace state={{ from: location }} />
   if (profileLoading) return <FullPageLoading />
+  if (profileError) return <ProfileRetry />
   if (!profile || profile.role !== 'organizer' || session.user?.is_anonymous) return <Navigate to="/" replace />
   return <Fragment key={session.user.id}>{children}</Fragment>
 }
@@ -97,11 +109,12 @@ function RequireOrganizer({ children }) {
 // managing their own events. Enforced again server-side by the
 // list_pending_orders_admin / confirm_manual_payment RPCs either way.
 function RequireAdmin({ children }) {
-  const { session, profile, isAdmin, loading, profileLoading } = useAuth()
+  const { session, profile, isAdmin, loading, profileLoading, profileError } = useAuth()
   const location = useLocation()
   if (loading) return <FullPageLoading />
   if (!session || session.user?.is_anonymous) return <Navigate to="/auth" replace state={{ from: location }} />
   if (profileLoading) return <FullPageLoading />
+  if (profileError) return <ProfileRetry />
   if (!profile || !isAdmin || session.user?.is_anonymous) return <Navigate to="/" replace />
   return <AdminMfaGate key={session.user.id} session={session}>{children}</AdminMfaGate>
 }
@@ -166,9 +179,7 @@ export default function App() {
         <Route
           path="/organizer/scan"
           element={
-            <RequireOrganizer>
-              <Navigate to="/organizer" replace />
-            </RequireOrganizer>
+            <Navigate to="/account?section=team" replace />
           }
         />
         <Route

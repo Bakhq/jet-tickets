@@ -45,17 +45,17 @@ export default function Organizer() {
     }
   }, [user?.id,retry])
 
-  const loadRefundRequests = () => {
-    if (!user) return
-    listRefundRequests(user.id)
-      .then((data) => setRefundRequests(data))
-      .catch(() => setRefundRequests([]))
-  }
-
+  const [refundError,setRefundError]=useState(false)
+  const [refundRetry,retryRefunds]=useState(0)
   useEffect(() => {
-    loadRefundRequests()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user])
+    if (!user) return
+    let active=true
+    setRefundError(false)
+    listRefundRequests(user.id)
+      .then(data => active && setRefundRequests(data))
+      .catch(() => active && setRefundError(true))
+    return () => {active=false}
+  }, [user?.id,refundRetry])
 
   const soldEvents = events
   const totalSold = soldEvents.reduce((sum, e) => sum + (e.sold || 0), 0)
@@ -82,6 +82,9 @@ export default function Organizer() {
       <p className="text-sm text-muted mb-5">Продажи временно закрыты. Для настройки бесплатной регистрации откройте событие; количество записей видно на его странице.</p>
       {user?.id&&<Participants key={user.id}/>}
       <OutreachDrafts key={user?.id} events={events}/>
+      {refundError&&<div role="alert" className="mb-5 p-4 bg-white rounded-xl">
+        Не удалось загрузить заявки на возврат. <button className="underline" onClick={()=>retryRefunds(n=>n+1)}>Повторить загрузку заявок</button>
+      </div>}
       {refundRequests.length > 0 && (
         <div className="bg-white border border-amber-text/30 rounded-2xl overflow-hidden mb-6 sm:mb-7">
           <div className="px-5 sm:px-6 py-4 border-b border-border flex items-center gap-2.5">

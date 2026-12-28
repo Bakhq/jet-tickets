@@ -1,3 +1,4 @@
+import {dateKey} from './discovery.js'
 import { publicTitle } from './eventCopy.js'
 // Data layer — every page talks to Supabase through the functions here
 // instead of touching supabase-js directly. Keeping the mapping between
@@ -262,7 +263,7 @@ export async function listUserTickets(userId) {
     .order('created_at', { ascending: false })
   if (error) throw error
 
-  const todayIso = new Date().toISOString().slice(0, 10)
+  const todayIso = dateKey()
   const upcoming = []
   const past = []
 
