@@ -19,7 +19,7 @@ export default function Install(){
  return <div className="jet-discovery min-h-screen flex flex-col"><Header/><main className="discovery-section catalog-main flex-1">
   <Link className="breadcrumb" to="/">Главная /</Link>
   <section className="community-hero jet-install-hero">
-   <div><img src="/pwa/icon-192.png" alt="Jetūna" width="76" height="76" className="rounded-2xl mb-4"/><h1>Jetūna всегда под рукой</h1><p>Добавьте афишу памирского сообщества на главный экран смартфона — без магазина приложений.</p></div>
+   <div><img src="/pwa/icon-192.png" alt="Jetūna" width="76" height="76" className="rounded-2xl mb-4"/><h1>Jetūna всегда под рукой</h1><p>Добавьте афишу на главный экран смартфона — без магазина приложений.</p></div>
    {state==='installed'?<div><p role="status">Jetūna установлена.</p><Link className="primary-action mt-3" to="/catalog">Открыть афишу ↗</Link></div>:state==='available'?<button className="primary-action" disabled={busy} onClick={install}>{busy?'Подождите…':'Установить Jetūna'}</button>:<a className="primary-action" href="#install-instructions">Как установить ↓</a>}
   </section>
   {notice&&state!=='installed'&&<p role="status" className="mt-4">{notice}</p>}

@@ -48,7 +48,7 @@ export function Footer({tagline}) {
               <JetLogo dark size={31} textClass="text-2xl"/>
             </Link>
             <div className="text-sm text-muted-dark max-w-[260px] leading-relaxed">
-              {tagline ?? t('События памирского сообщества в России.')}
+              {tagline ?? t('Афиша концертов и встреч в России.')}
             </div>
           </div>
           {COLUMNS.map((col) => (

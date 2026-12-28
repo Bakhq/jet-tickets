@@ -10,7 +10,7 @@ export default function Community(){
  const filtered=(profiles||[]).filter(p=>[p.display_name,p.city,p.bio].join(' ').toLowerCase().includes(search.trim().toLowerCase()))
  return <div className="jet-discovery min-h-screen flex flex-col"><Header active="community"/><main className="discovery-section catalog-main flex-1">
  <Link to="/" className="breadcrumb">Главная /</Link>
- <section className="community-hero"><div><h1>Люди, которые нас объединяют.</h1><p>Организаторы культурных событий, концертов и встреч памирского сообщества.</p></div><Link to="/organizer/profile" className="primary-action">Создать свою страницу ↗</Link></section>
+ <section className="community-hero"><div><h1>Люди, которые нас объединяют.</h1><p>Организаторы культурных событий, концертов и встреч.</p></div><Link to="/organizer/profile" className="primary-action">Создать свою страницу ↗</Link></section>
  <div className="flex flex-wrap gap-3 mt-5"><Link className="secondary-action" to="/artists">Артисты</Link><Link className="secondary-action" to="/calendar">Культурный календарь</Link></div>
  <div className="section-heading mt-10"><div><h2>Организаторы</h2><p>Открывайте страницы и подписывайтесь на тех, чьи события вам интересны.</p></div></div>
  <label className="community-search">Поиск<input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Название или город"/></label>

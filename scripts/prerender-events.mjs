@@ -33,17 +33,17 @@ for(const [route,title] of [['account','Личный кабинет'],['auth','�
  const h=template.replace(/<title>[^<]*<\/title>/,()=>'<title>'+title+' — Jetūna</title>').replace('content="index,follow"','content="noindex,nofollow"').replace(/<link rel="canonical" href="[^"]*"\s*\/>/,()=>'<link rel="canonical" href="'+SITE+'/'+route+'/" />')
  await writeFile(path.join(dir,'index.html'),h)
 }
-await render('catalog','Афиша событий','Ближайшие концерты, культурные вечера и встречи памирского сообщества в России.')
-await render('install','Установить Jetūna','Добавьте афишу памирского сообщества на главный экран смартфона.')
-await render('calendar','Культурный календарь','Концерты, культурные вечера и встречи памирского сообщества в России.')
+await render('catalog','Афиша событий','Ближайшие концерты, культурные вечера и встречи в России.')
+await render('install','Установить Jetūna','Добавьте афишу на главный экран смартфона.')
+await render('calendar','Культурный календарь','Концерты, культурные вечера и встречи в России.')
 await render('organizers','Организаторам','Как разместить афишу, настроить билеты и отслеживать интерес к событию.')
 await render('pricing','Тарифы для организаторов','Рассчитайте выручку и комиссию Jetūna для разных категорий билетов.')
-await render('archive','Архив событий','Прошедшие события памирского сообщества.')
-await render('artists','Артисты памирского сообщества','Страницы артистов и календарь предстоящих выступлений.')
-await render('community','Сообщество','Организаторы культурных мероприятий памирского сообщества.')
+await render('archive','Архив событий','Прошедшие события.')
+await render('artists','Артисты','Страницы артистов и календарь предстоящих выступлений.')
+await render('community','Сообщество','Организаторы культурных мероприятий.')
 // All sitemap-listed public information routes must resolve to real static HTML.
 for(const [route,title] of [['about','О нас'],['careers','Вакансии'],['contacts','Контакты'],['refund','Возврат билета'],['terms','Условия использования'],['privacy','Политика конфиденциальности']]){
- await render(route,title,route==='about'?aboutCopy.ru.lead:'Jetūna — концерты, культурные вечера, встречи и спорт для памирского сообщества в России.')
+ await render(route,title,route==='about'?aboutCopy.ru.lead:'Jetūna — концерты, культурные вечера, встречи и спорт в России.')
 }
 let cityEvents=[]
 if(url&&key){
