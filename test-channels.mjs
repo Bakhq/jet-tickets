@@ -1,3 +1,4 @@
+import jsQR from 'jsqr'
 import {chromium} from 'playwright'
 import assert from 'node:assert/strict'
 const host=process.env.TEST_SITE_URL||'http://127.0.0.1:4188'
@@ -51,10 +52,33 @@ try{
  await section.getByLabel('Мероприятие',{exact:true}).selectOption(events[0].id);assert.deepEqual(await section.locator('.workspace-metrics strong').allTextContents(),['12','3','2'])
  await section.getByText('6 · 50%',{exact:true}).first().waitFor()
  const source=section.getByLabel('Канал',{exact:true})
- for(const key of ['telegram','instagram','vk','whatsapp']){
+ for(const key of ['telegram','instagram','vk','whatsapp','partner','email','print']){
    await source.selectOption(key)
    assert.equal(await section.getByLabel('Ссылка на афишу').inputValue(),'https://jetona.ru/events/concert?utm_source='+key)
  }
+ await section.getByText('Больше всего просмотров по меткам · Telegram · 6').waitFor()
+ await section.getByText('Пост 4:5',{exact:true}).waitFor()
+ const link='https://jetona.ru/events/concert?utm_source=print'
+ assert.ok((await section.getByLabel('Текст публикации').inputValue()).includes(link))
+ await section.getByText('Создать QR-код').click()
+ async function decode(img){
+  const pixels=await img.evaluate(async el=>{
+   await el.decode()
+   const c=document.createElement('canvas')
+   c.width=el.naturalWidth;c.height=el.naturalHeight
+   const ctx=c.getContext('2d')
+   ctx.drawImage(el,0,0)
+   return {w:c.width,h:c.height,raw:await new Promise(resolve=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result.split(",")[1]);reader.readAsDataURL(new Blob([ctx.getImageData(0,0,c.width,c.height).data]))})}
+  })
+  return jsQR(new Uint8ClampedArray(Buffer.from(pixels.raw,"base64")),pixels.w,pixels.h)?.data
+ }
+ assert.equal(await decode(section.getByAltText('QR-код афиши')),link)
+ await section.getByLabel('Сначала показать афишу').check()
+ await section.getByText('Пост 4:5',{exact:true}).click()
+ assert.equal(await decode(section.getByAltText(/Предпросмотр афиши/)),link)
+ await source.selectOption('email')
+ assert.equal(await section.getByAltText('QR-код афиши').count(),0)
+ assert.ok((await section.getByLabel('Текст публикации').inputValue()).includes('utm_source=email'))
  assert.ok(await owner.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
  await section.getByLabel('Мероприятие',{exact:true}).selectOption(events[1].id)
  assert.equal(await source.count(),0)

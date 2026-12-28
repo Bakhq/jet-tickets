@@ -1,7 +1,7 @@
 import {useEffect,useRef,useState} from 'react'
 import {dateKey} from '../lib/discovery.js'
 
-export default function PosterDownload({event}){
+export default function PosterDownload({event,promotionLink}){
   const [status,setStatus]=useState('')
   const [preview,setPreview]=useState(false)
   const [file,setFile]=useState(null)
@@ -19,7 +19,7 @@ export default function PosterDownload({event}){
     setStatus('busy')
     try{
       const {renderPoster}=await import('../lib/socialPoster.js')
-      const blob=await renderPoster(event,story)
+      const blob=await renderPoster(event,story,promotionLink)
       if(!mounted.current)return
       const filename='jetuna-'+event.id+(story?'-story':'-post')+'.png'
       if(preview){
