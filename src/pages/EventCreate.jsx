@@ -1,9 +1,10 @@
+import EventPlanning from '../components/EventPlanning.jsx'
 import {useLanguage} from '../lib/language.js'
 import {SeatEditor} from '../components/SeatMap.jsx'
 import TierPlan,{checkPlan} from '../components/TierPlan.jsx'
 import OrganizerCapacity from '../components/OrganizerCapacity.jsx'
 import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import OrganizerShell from '../components/OrganizerShell.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 import { createEvent, generateEventSlug, getEvent, updateEvent } from '../lib/api.js'
@@ -84,11 +85,21 @@ function parseTime(text) {
   return `${m[1].padStart(2, '0')}:${m[2]}`
 }
 
-export default function EventCreate() {
+export default function EventCreate(){
+  const [params]=useSearchParams()
+  const {id}=useParams()
+  const copy=id?null:params.get('copy')
+  return <Editor key={id||'new:'+(copy||'')} copy={copy}/>
+}
+function Editor({copy}) {
   const { user } = useAuth()
   const navigate = useNavigate()
   const { id: eventId } = useParams()
   const isEdit = Boolean(eventId)
+  const prefill=Boolean(eventId||copy)
+  const [count,setCount]=useState(1),[step,setStep]=useState(7)
+  const [when,setWhen]=useState(''),[scheduled,setScheduled]=useState(false)
+  const [prices,setPrices]=useState({})
 
   const [plan,setPlan] = useState([])
   const {lang}=useLanguage()
@@ -130,7 +141,7 @@ export default function EventCreate() {
   // Prefill state (edit mode only) — kept separate from the plain
   // uncontrolled <input defaultValue> fields the create form used, since
   // those only apply on first mount and this data may still be loading then.
-  const [loadingEvent, setLoadingEvent] = useState(isEdit)
+  const [loadingEvent, setLoadingEvent] = useState(prefill)
   const [loadError, setLoadError] = useState('')
   const [slug, setSlug] = useState(null)
   const [moderationNote,setModerationNote]=useState('')
@@ -144,24 +155,29 @@ export default function EventCreate() {
   const [venue, setVenue] = useState('')
 
   useEffect(() => {
-    if (!isEdit || !user) return
+    if (!prefill || !user) return
     let active = true
-    getEvent(eventId)
+    getEvent(eventId||copy)
       .then((ev) => {
         if (!active) return
         if (!ev || ev.organizerId !== user.id) {
           setLoadError('Событие не найдено или недоступно для редактирования.')
           return
         }
-        setSlug(ev.id)
-        setModerationNote(ev.moderationNote||'')
+        setSlug(copy?null:ev.id)
+        if(!copy){
+          setScheduled(ev.scheduled)
+          if(ev.publishAt)setWhen(new Date(Date.parse(ev.publishAt)+10800000).toISOString().slice(0,16))
+          setPrices(Object.fromEntries(ev.prices.map(r=>[r.id,String(r.price)])))
+        }
+        setModerationNote(copy?'':ev.moderationNote||'')
         setFreeRegistrationEnabled(ev.freeRegistrationEnabled)
         setAddress(ev.address || '')
         setTitle(ev.title || '')
         setCategory(ev.category || 'Концерт')
         setAgeRating(ev.ageRating || '12+')
         setDescription(ev.description || '')
-        setDateText(isoToRuDate(ev.rawDate))
+        setDateText(copy?'':isoToRuDate(ev.rawDate))
         setTimeText(ev.time || '')
         setCity(ev.city || '')
         setVenue(ev.venue || '')
@@ -171,6 +187,11 @@ export default function EventCreate() {
         }
         setAllowHolds(ev.holdsEnabled)
         setLayout(ev.layout)
+        if(copy){
+          const source=ev.tierPlan.length?ev.tierPlan:ev.tiers.filter(t=>!t.archived&&t.price>0)
+          setPlan(source.map(t=>({name:t.name,price:String(t.price),capacity:String(t.capacity),start:'',end:''})))
+          return
+        }
         setPlan(ev.tierPlan)
         setTiers(
           ev.tiers.length
@@ -183,7 +204,7 @@ export default function EventCreate() {
     return () => {
       active = false
     }
-  }, [isEdit, eventId, user])
+  }, [prefill, eventId, copy, user?.id])
 
   const acceptCoverFile = (file) => {
     if (!file) return
@@ -247,7 +268,17 @@ export default function EventCreate() {
     if (!formVenue) return invalid('venue','Укажите площадку.')
 
     setInvalidName('')
+    const publishAt=when?when+':00+03:00':null
+    if(when&&(!Number.isFinite(Date.parse(publishAt))||when>=eventDate+'T'+eventTime||Date.parse(publishAt)<=Date.now())){
+      setError('Выберите будущее время публикации до начала события или очистите дату.');return
+    }
+    const priceRequests=freeRegistrationEnabled?[]:tiers.filter(r=>!r.archived&&!r.sold&&prices[r.id]&&Number(prices[r.id])!==Number(r.price))
+      .map(r=>({id:r.id,previous:Number(r.price),price:Number(prices[r.id])}))
+    if(priceRequests.length>10||priceRequests.some(r=>!Number.isInteger(r.price)||r.price<1||r.price>1000000)){
+      setError('Проверьте цены. До 10 изменений за раз, от 1 до 1 000 000 ₽.');return
+    }
     const tierPlan = freeRegistrationEnabled || tiers.length ? [] : plan.map(row=>({...row,name:row.name.trim()}))
+    if(tierPlan.length>10){setError('Для одной афиши доступно до 10 тарифов.');return}
     const issue=checkPlan(tierPlan,eventDate+'T'+eventTime)
     if(issue){setInvalidName('');setError(issue);return}
     saveLock.current = true
@@ -258,7 +289,7 @@ export default function EventCreate() {
       // otherwise mint a fresh one (createEvent then reuses this exact
       // slug instead of minting its own).
       const eventSlug = slug || generateEventSlug()
-      let coverImageUrl = coverIsRemote ? undefined : null
+      let coverImageUrl = coverIsRemote ? (copy?coverPreview:undefined) : null
 
       if (coverFile) {
         setUploadingCover(true)
@@ -284,6 +315,7 @@ export default function EventCreate() {
 
       if (isEdit) {
         await updateEvent(eventId, {
+          publishAt,priceRequests,
           title: formTitle,
           category: formCategory,
           ageRating: formAgeRating,
@@ -303,6 +335,7 @@ export default function EventCreate() {
         })
       } else {
         await createEvent({
+          publishAt,count,step,
           organizerId: user.id,
           title: formTitle,
           category: formCategory,
@@ -334,7 +367,7 @@ export default function EventCreate() {
     }
   }
 
-  if (isEdit && loadingEvent) {
+  if (prefill && loadingEvent) {
     return (
       <OrganizerShell active="events">
         <div className="text-sm text-muted py-8 text-center">Загружаем событие…</div>
@@ -342,7 +375,7 @@ export default function EventCreate() {
     )
   }
 
-  if (isEdit && loadError) {
+  if (prefill && loadError) {
     return (
       <OrganizerShell active="events">
         <div className="bg-danger/10 border border-danger/25 text-danger text-sm font-semibold rounded-xl px-4 py-3.5">
@@ -361,12 +394,13 @@ export default function EventCreate() {
       </div>
 
       <div className="text-xl sm:text-[28px] font-bold tracking-tight text-ink-2 mb-6 sm:mb-7">
-        {isEdit ? 'Редактировать событие' : 'Создать событие'}
+        {isEdit ? 'Редактировать событие' : copy?'Копия события':'Создать событие'}
       </div>
 
       <p className="text-sm text-muted mb-4">Новые и изменённые афиши публикуются после проверки редакцией. При редактировании опубликованной афиши она временно скрывается до повторного одобрения.</p>
+      {copy&&<p className="mb-4 font-semibold">Укажите новую дату. Заказы, гости, промокоды и сроки продаж не копируются.</p>}
       {moderationNote&&<p className="review-row">Комментарий редакции: {moderationNote}</p>}
-      {isEdit && !freeRegistrationEnabled && tiers.some(t=>t.id&&Number(t.price)>0) && (
+      {isEdit && !scheduled && !freeRegistrationEnabled && tiers.some(t=>t.id&&Number(t.price)>0) && (
         <section className="max-w-[820px] bg-white border border-border rounded-2xl p-5 sm:p-7 mb-6">
           <h2 className="font-bold text-lg">Количество билетов по тарифам</h2>
           <p className="text-sm text-muted">Сохраняется отдельно от афиши до первого заказа. Цена и статус публикации не меняются.</p>
@@ -394,8 +428,8 @@ export default function EventCreate() {
               name="title"
               issue={invalidName==='title' ? error : ''}
               placeholder="Например: Джаз в парке: зима"
-              value={isEdit ? title : undefined}
-              onChange={isEdit ? (e) => setTitle(e.target.value) : undefined}
+              value={prefill ? title : undefined}
+              onChange={prefill ? (e) => setTitle(e.target.value) : undefined}
             />
           </div>
           <div className="grid sm:grid-cols-2 gap-4 mb-4">
@@ -404,16 +438,16 @@ export default function EventCreate() {
               name="category"
               defaultValue="Концерт"
               options={[...new Set([...CATEGORIES, category])]}
-              value={isEdit ? category : undefined}
-              onChange={isEdit ? (e) => setCategory(e.target.value) : undefined}
+              value={prefill ? category : undefined}
+              onChange={prefill ? (e) => setCategory(e.target.value) : undefined}
             />
             <Select
               label="Возрастное ограничение"
               name="ageRating"
               defaultValue="12+"
               options={['0+', '6+', '12+', '16+', '18+']}
-              value={isEdit ? ageRating : undefined}
-              onChange={isEdit ? (e) => setAgeRating(e.target.value) : undefined}
+              value={prefill ? ageRating : undefined}
+              onChange={prefill ? (e) => setAgeRating(e.target.value) : undefined}
             />
           </div>
           <label className="block">
@@ -424,8 +458,8 @@ export default function EventCreate() {
               name="description"
               rows={3}
               placeholder="Расскажите гостям, что их ждёт на событии — программу, атмосферу, хедлайнеров."
-              value={isEdit ? description : undefined}
-              onChange={isEdit ? (e) => setDescription(e.target.value) : undefined}
+              value={prefill ? description : undefined}
+              onChange={prefill ? (e) => setDescription(e.target.value) : undefined}
               className="w-full border border-border-2 bg-white rounded-[10px] px-4 py-[13px] text-sm text-ink-2 placeholder:text-muted outline-none focus:border-teal resize-none"
             />
           </label>
@@ -442,16 +476,16 @@ export default function EventCreate() {
               name="date"
               issue={invalidName==='date' ? error : ''}
               placeholder="дд.мм.гггг"
-              value={isEdit ? dateText : undefined}
-              onChange={isEdit ? (e) => setDateText(e.target.value) : undefined}
+              value={dateText}
+              onChange={e=>setDateText(e.target.value)}
             />
             <Field
               label="Время начала"
               name="time"
               issue={invalidName==='time' ? error : ''}
               placeholder="чч:мм"
-              value={isEdit ? timeText : undefined}
-              onChange={isEdit ? (e) => setTimeText(e.target.value) : undefined}
+              value={prefill ? timeText : undefined}
+              onChange={prefill ? (e) => setTimeText(e.target.value) : undefined}
             />
           </div>
           <div className="grid sm:grid-cols-2 gap-4">
@@ -460,16 +494,16 @@ export default function EventCreate() {
               name="city"
               issue={invalidName==='city' ? error : ''}
               placeholder="Например: Москва"
-              value={isEdit ? city : undefined}
-              onChange={isEdit ? (e) => setCity(e.target.value) : undefined}
+              value={prefill ? city : undefined}
+              onChange={prefill ? (e) => setCity(e.target.value) : undefined}
             />
             <Field
               label="Площадка / адрес"
               name="venue"
               issue={invalidName==='venue' ? error : ''}
               placeholder="Название площадки, улица, дом"
-              value={isEdit ? venue : undefined}
-              onChange={isEdit ? (e) => setVenue(e.target.value) : undefined}
+              value={prefill ? venue : undefined}
+              onChange={prefill ? (e) => setVenue(e.target.value) : undefined}
             />
           </div>
         </div>
@@ -544,7 +578,7 @@ export default function EventCreate() {
           <div className="mt-4"><Field label="Адрес (необязательно)" value={address} onChange={e=>setAddress(e.target.value)} placeholder="Улица, дом"/></div>
         </div>
         {!freeRegistrationEnabled && (tiers.length
-          ? <p className="text-sm text-muted mb-6">Действующие тарифы сохранены. Для изменения цены обратитесь к администратору.</p>
+          ? <p className="text-sm text-muted mb-6">Запросить изменение цен можно в разделе «Планирование».</p>
           : <TierPlan rows={plan} onChange={rows=>{changed();setPlan(rows)}}/>)}
 
         {!freeRegistrationEnabled&&(tiers.length>0||plan.length>0)&&<label className="block p-4 bg-white rounded-xl mb-4">
@@ -554,6 +588,8 @@ export default function EventCreate() {
         </label>}
         {!freeRegistrationEnabled&&(tiers.length>0||plan.length>0)&&<SeatEditor layout={layout} setLayout={setLayout}
           tiers={tiers.length?tiers.map(r=>({...r,capacity:r.qty})):plan}/>}
+        <EventPlanning edit={isEdit} day={parseRuDate(dateText)} count={count} setCount={setCount} step={step} setStep={setStep}
+          when={when} setWhen={setWhen} scheduled={scheduled} rows={freeRegistrationEnabled?[]:tiers.length?tiers:plan} prices={prices} setPrices={setPrices}/>
         <button type="button" className="secondary-action mb-4" aria-expanded={!!preview}
           onClick={e=>setPreview(preview ? null : Object.fromEntries(new FormData(e.currentTarget.form)))}>
           {preview ? 'Скрыть предпросмотр' : 'Предпросмотр афиши'}
@@ -596,7 +632,7 @@ export default function EventCreate() {
 
       {saved && (
         <div ref={alertRef} tabIndex={-1} role="status" className="mt-4 bg-teal/[0.12] border border-teal/30 text-teal-deep text-sm font-semibold rounded-xl px-4 py-3.5 mb-6">
-          {saved === 'draft' ? 'Черновик сохранён.' : 'Афиша отправлена на модерацию.'} Открываем список событий…
+          {count>1?'Событий создано: '+count+'.':saved === 'draft' ? 'Черновик сохранён.' : 'Афиша отправлена на модерацию.'} Открываем список событий…
         </div>
       )}
 
