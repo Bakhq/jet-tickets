@@ -28,6 +28,7 @@ async function setup(uid,width=390){
     return send({home:{},log:[],people:[]})
   }
   if(url.pathname.endsWith('/rpc/admin_platform_stats'))return send({top_events:[]})
+  if(url.pathname.endsWith('/rpc/sales_report'))return send({start:'2026-12-15',end:'2026-12-21',daily:[{day:'2026-12-21',event_id:events[0].id,orders:1,checked:1,revenue:4000}],tiers:[{day:'2026-12-21',event_id:events[0].id,name:'=VIP',qty:2}],guests:[{event_id:events[0].id,issued:3,admitted:2}]})
   if(url.pathname.endsWith('/rpc/workspace_analytics')){
     const args=req.postDataJSON();calls.push({uid,...args});if(fail)return send({message:'Unavailable'},503)
     assert.equal(args.p_admin,uid===admin);const rows=uid===admin?events:events.slice(0,2)
@@ -49,6 +50,13 @@ try{
  await section.getByLabel('Мероприятие',{exact:true}).selectOption(events[0].id);assert.deepEqual(await section.locator('.workspace-metrics strong').allTextContents(),['12','3','2'])
  await section.getByLabel('Мероприятие',{exact:true}).selectOption('');await section.getByLabel('Статус',{exact:true}).selectOption('rejected');await section.getByText('Причина: Уточните место').waitFor();assert.equal(await section.locator('tbody tr').count(),1)
  await section.getByLabel('Поиск',{exact:true}).fill('несуществующее');await section.getByText('Нет афиш по выбранным фильтрам.').waitFor()
+ await section.getByText("Открыть отчёт").click()
+ const report=section.getByRole("region",{name:"Продажи и посещаемость"})
+ await report.getByText("=VIP").waitFor()
+ await report.getByText(/Гости за всё время · 2 из 3/).waitFor()
+ const [file]=await Promise.all([owner.waitForEvent("download"),report.getByText("Скачать Excel").click()])
+ assert.equal(file.suggestedFilename(),"Jetuna-2026-12-15-2026-12-21.xlsx")
+ if(process.env.REPORT_TEST_PATH)await file.saveAs(process.env.REPORT_TEST_PATH)
  assert.equal(await owner.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true)
  fail=true;await section.getByRole('button',{name:'90 дней'}).click();await section.getByRole('alert').waitFor();fail=false;await section.getByRole('button',{name:'Повторить'}).click();await section.getByText('Нет афиш по выбранным фильтрам.').waitFor()
  const editor=await setup(admin,1280);await editor.goto(host+'/admin');await editor.getByRole('button',{name:'Повторить попытку'}).click();const a=editor.getByRole('region',{name:'Аналитика мероприятий'});await a.getByText('Другая афиша',{exact:true}).waitFor();assert.deepEqual(await a.locator('.workspace-metrics strong').allTextContents(),['22','4','2']);assert.equal(calls.at(-1).p_admin,true)
