@@ -29,7 +29,8 @@ const NAV_ITEMS = [
   },
   {key:'review',label:'Проверка организатора',to:'/organizer/review',icon:c=><span style={{color:c}} aria-hidden="true">✓</span>},
   {key:'public-profile',label:'Публичная страница',to:'/organizer/profile',icon:c=><span style={{color:c}} aria-hidden="true">↗</span>},
-  {key:'settings',label:'Настройки аккаунта',to:'/account',icon:c=><span style={{color:c}} aria-hidden="true">⚙</span>},
+  {key:'gate',label:'Проверка приглашений',to:'/account?section=team',icon:c=><span style={{color:c}} aria-hidden="true">◎</span>},
+  {key:'settings',label:'Настройки аккаунта',to:'/account?section=profile',icon:c=><span style={{color:c}} aria-hidden="true">⚙</span>},
   {key:'catalog',label:'На сайт',to:'/catalog',icon:c=><span style={{color:c}} aria-hidden="true">↗</span>},
 ]
 

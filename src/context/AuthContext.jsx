@@ -7,6 +7,8 @@ const AuthContext = createContext(null)
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(null)
   const [profile, setProfile] = useState(null)
+  const [profileErrorFor,setProfileErrorFor]=useState(null)
+  const [profileAttempt,retryProfile]=useState(0)
   const [profileLoadedFor, setProfileLoadedFor] = useState(null)
   const [loading, setLoading] = useState(true)
   const [recoveryUserId,setRecoveryUserId]=useState(null)
@@ -39,6 +41,7 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     let active = true
     const userId = session?.user?.id
+    setProfileErrorFor(null)
     if (!userId) {
       setProfile(null)
       setProfileLoadedFor(null)
@@ -48,12 +51,12 @@ export function AuthProvider({ children }) {
     setProfileLoadedFor(null)
     getProfile(userId)
       .then((p) => active && setProfile(p))
-      .catch(() => active && setProfile(null))
+      .catch(() => active && setProfileErrorFor(userId))
       .finally(() => active && setProfileLoadedFor(userId))
     return () => {
       active = false
     }
-  }, [session?.user?.id])
+  }, [session?.user?.id,profileAttempt])
 
   const signUp = async ({ email, password, fullName, role, companyName }) => {
     const { data,error } = await supabase.auth.signUp({
@@ -128,6 +131,8 @@ export function AuthProvider({ children }) {
     session,
     user: session?.user || null,
     profile: currentProfile,
+    profileError: Boolean(session?.user?.id && profileErrorFor===session.user.id),
+    reloadProfile: () => {setProfileLoadedFor(null);retryProfile(n=>n+1)},
     profileLoading: Boolean(session?.user?.id && profileLoadedFor !== session.user.id),
     loading,
     isOrganizer: currentProfile?.role === 'organizer',
