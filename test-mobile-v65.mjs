@@ -46,6 +46,31 @@ async function makePage(width,auth=false){
 const fits=async(page,label)=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),label+' overflows')
 try{
  {
+  const {page,errors}=await makePage(360,true)
+  page.setDefaultTimeout(9000)
+  const ops=[]
+  await page.route('**/rpc/loyalty*',async r=>{
+   if(r.request().method()!=='POST')return r.fallback()
+   const {op}=r.request().postDataJSON()
+   ops.push(op)
+   const json=op==='owners'?[{id:'10000000-0000-4000-8000-000000000022',name:'Тестовая студия'}]:
+    {enabled:true,silver:200,gold:500,silver_pct:5,gold_pct:10,points:150,pct:0,visits:1,friends:1,code:'10000000-0000-4000-8000-000000000033'}
+   return r.fulfill({json,headers:{'access-control-allow-origin':'*'}})
+  })
+  await page.goto(host+'/account?section=loyalty')
+  await page.getByText('Старт · 150 баллов').waitFor()
+  assert.equal(await page.getByRole('progressbar').getAttribute('aria-valuenow'),'75')
+  await page.getByText('Пригласить друга',{exact:true}).click()
+  assert.match(await page.getByLabel('Ссылка для друга').inputValue(),/friend=10000000-/)
+  await fits(page,'loyalty card')
+  await page.getByRole('button',{name:'Удалить карту',exact:true}).click()
+  await page.getByRole('button',{name:'Отмена',exact:true}).click()
+  assert.ok(ops.every(op=>['owners','card'].includes(op)))
+  assert.deepEqual(errors,[])
+  await page.close()
+  console.log('PASS loyalty progress, invite and cancellation at 360px')
+ }
+ {
   const {page,errors}=await makePage(390)
   page.setDefaultTimeout(7500)
   await page.goto(host)

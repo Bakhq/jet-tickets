@@ -23,6 +23,7 @@ import { downloadTicketPdf } from '../lib/ticketPdf.js'
 const SIDE_ITEMS = [
   {key:'team',label:'Команда',icon:()=> <span aria-hidden="true">◎</span>},
   {key:'security',label:'Безопасность',icon:()=> <span aria-hidden="true">▣</span>},
+  {key:'loyalty',label:'Мои бонусы',icon:()=> <span aria-hidden="true">☆</span>},
   {key:'notifications',label:'Уведомления',icon:()=> <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>},
   {key:'recommendations',label:'Рекомендации',icon:()=> <span aria-hidden="true">✦</span>},
   {key:'favorites',label:'Избранное',icon:()=> <span aria-hidden="true">♡</span>},
@@ -393,7 +394,7 @@ export default function Account() {
   const {t,lang} = useLanguage()
 
   const [params, setParams] = useSearchParams()
-  const section = ['team','tickets','registrations','profile','payments','favorites','follows','notifications','recommendations','security'].includes(params.get('section')) ? params.get('section') : 'registrations'
+  const section = ['loyalty','team','tickets','registrations','profile','payments','favorites','follows','notifications','recommendations','security'].includes(params.get('section')) ? params.get('section') : 'registrations'
   const setSection = (value) => setParams({section:value})
   const [tab, setTab] = useState('upcoming')
   const [tickets, setTickets] = useState({ upcoming: [], past: [] })
@@ -423,7 +424,7 @@ export default function Account() {
   const initials = (profile?.full_name || user?.email || '?')[0].toUpperCase()
   const fullName = profile?.full_name || user?.email || t('Аккаунт')
 
-  const sectionTitle = { team:t('Команда'),security:t('Безопасность'),notifications:t('Уведомления'),recommendations:t('Рекомендации'),favorites:t('Избранное'),follows:t('Подписки'), registrations: t('Мои регистрации'), tickets: t('Мои билеты'), profile: t('Профиль'), payments: t('Способы оплаты') }[section]
+  const sectionTitle = { loyalty:lang==='tg'?'Холҳои ман':'Мои бонусы',team:t('Команда'),security:t('Безопасность'),notifications:t('Уведомления'),recommendations:t('Рекомендации'),favorites:t('Избранное'),follows:t('Подписки'), registrations: t('Мои регистрации'), tickets: t('Мои билеты'), profile: t('Профиль'), payments: t('Способы оплаты') }[section]
 
   const handleSignOut = async () => {
     await signOut()
@@ -459,7 +460,7 @@ export default function Account() {
               }`}
             >
               {item.icon(item.key === section)}
-              {t(item.label)}
+              {item.key==='loyalty'?(lang==='tg'?'Холҳои ман':'Мои бонусы'):t(item.label)}
             </button>
           ))}
           <button
@@ -528,7 +529,8 @@ export default function Account() {
           {section === 'favorites' && user && <SavedCommunity key={user.id+section} uid={user.id} kind={section}/>}
           {section === 'follows' && user && <><h3 className="text-lg font-semibold mb-3">{t('Артисты')}</h3><SavedCommunity key={user.id+'artists'} uid={user.id} kind="artists"/><h3 className="text-lg font-semibold mt-8 mb-3">{t('Организаторы')}</h3><SavedCommunity key={user.id+'follows'} uid={user.id} kind="follows"/></>}
           {section==="notifications" && user && !user.is_anonymous && <NotificationCenter key={user.id} uid={user.id}/>}
-          {section==="notifications" && user && !user.is_anonymous && <LoyaltyCards key={"loyalty"+user.id}/>}
+          {section==="notifications" && <Link className="inline-action my-4" to="/account?section=loyalty">{lang==='tg'?'Холҳои ман':'Мои бонусы'} ↗</Link>}
+          {section==="loyalty" && user && !user.is_anonymous && <LoyaltyCards key={"loyalty"+user.id}/>}
           {section==="notifications" && user && !user.is_anonymous && <VisitorConsent key={user.id}/>}
           {section==='notifications' && user && !user.is_anonymous && <SaleAlerts key={user.id} uid={user.id}/>}
           {section==='recommendations' && user && <Audience key={user.id+section} uid={user.id} mode={section}/>}
