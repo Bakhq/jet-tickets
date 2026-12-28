@@ -46,6 +46,30 @@ async function makePage(width,auth=false){
 const fits=async(page,label)=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),label+' overflows')
 try{
  {
+  const {page,errors}=await makePage(360)
+  page.setDefaultTimeout(8000)
+  await page.goto(host+'/catalog?view=schedule&date='+event.event_date)
+  await page.locator('.jp-row').getByText(event.title,{exact:true}).waitFor()
+  await page.locator('.jp-bar button[aria-expanded]').click()
+  const day=page.locator('.jp-days [aria-pressed=true]')
+  await day.waitFor()
+  await fits(page,'calendar')
+  await day.click()
+  await page.waitForURL(u=>!u.searchParams.has('date')&&u.searchParams.get('view')==='schedule')
+  await page.locator('.jp-row').click()
+  await page.getByRole('link',{name:/Расписание площадки/}).click()
+  await page.locator('.jp-row').getByText(event.title,{exact:true}).waitFor()
+  await fits(page,'venue programme')
+  await page.goto(host+'/help?topic=refund')
+  await page.locator('details[open] a[href="/refund"]').waitFor()
+  await page.getByRole('searchbox').fill('PDF')
+  await page.locator('details[open] a[href*="tickets"]').waitFor()
+  await fits(page,'help')
+  assert.deepEqual(errors,[])
+  await page.close()
+  console.log('PASS calendar, venue navigation and help search')
+ }
+ {
   const {page,errors}=await makePage(360,true)
   page.setDefaultTimeout(9000)
   const ops=[]
@@ -318,3 +342,11 @@ try{
  await desktop.page.close()
  console.log('PASS organizer creation, account, desktop layout and mobile media selection')
 }finally{await browser.close()}
+
+// Keep new features and navigation in the existing browser CI gate.
+await import('./test-program.mjs')
+await import('./test-lineup.mjs')
+await import('./test-help.mjs')
+await import('./test-bonus.mjs')
+await import('./test-route-audit.mjs')
+await import('./test-footer.mjs')
