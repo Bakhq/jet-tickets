@@ -9,6 +9,7 @@ const COLUMNS = [
       ['О нас', '/about'],
       ['Вакансии', '/careers'],
       ['Контакты', '/contacts'],
+      ['Помощь зрителям', '/help'],
       ['Установить приложение', '/install'],
     ],
   },
@@ -38,7 +39,7 @@ const COLUMNS = [
 
 // full footer used on Home, Catalog, EventDetail, Account
 export function Footer({tagline}) {
-  const {t} = useLanguage()
+  const {t,lang} = useLanguage()
   return (
     <footer className="premium-footer bg-ink px-5 sm:px-12 pt-10 sm:pt-16 pb-8">
       <div className="max-w-[1344px] mx-auto">
@@ -64,7 +65,7 @@ export function Footer({tagline}) {
                     to={to}
                     className="text-sm text-muted-light hover:text-cream transition-colors premium-footer-link"
                   >
-                    {t(label)}
+                    {to==='/help'&&lang==='tg'?'Кумак ба тамошобинон':t(label)}
                   </Link>
                 ))}
               </div>
