@@ -1,4 +1,4 @@
-export const channels={telegram:'Telegram',whatsapp:'WhatsApp',instagram:'Instagram',vk:'VK'}
+export const channels={telegram:'Telegram',whatsapp:'WhatsApp',instagram:'Instagram',vk:'VK',print:'Печать и QR',email:'Email',partner:'Партнёры'}
 export function channelFrom(search){
  const source=new URLSearchParams(search).get('utm_source')?.trim().toLowerCase()
  return Object.hasOwn(channels,source)?source:null

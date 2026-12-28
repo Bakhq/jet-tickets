@@ -20,13 +20,13 @@ function image(src){
   })
 }
 
-function drawLink(ctx,url,x,y){
+function drawLink(ctx,url,x,y,size=240){
   const qr=qrcode(0,'M')
   qr.addData(url,'Byte')
   qr.make()
-  const n=qr.getModuleCount(),scale=Math.floor(240/(n+8)),margin=Math.floor((240-n*scale)/2)
+  const n=qr.getModuleCount(),scale=Math.floor(size/(n+8)),margin=Math.floor((size-n*scale)/2)
   ctx.fillStyle='#fff'
-  ctx.fillRect(x,y,240,240)
+  ctx.fillRect(x,y,size,size)
   ctx.fillStyle='#0b0a0d'
   for(let i=0;i<n;i++)for(let j=0;j<n;j++){
     if(qr.isDark(i,j))ctx.fillRect(x+margin+j*scale,y+margin+i*scale,scale,scale)
@@ -46,7 +46,7 @@ function wordmark(ctx,x,y,scale){
   ctx.restore()
 }
 
-export async function renderPoster(event,story){
+export async function renderPoster(event,story,promotionLink){
   if(event.status!=='active'||event.rawDate<dateKey())throw Error('Unavailable')
   const [cover,mark]=await Promise.all([image(event.coverImageUrl),image('/favicon.svg'),document.fonts.ready])
   const canvas=document.createElement('canvas')
@@ -104,7 +104,14 @@ export async function renderPoster(event,story){
   line(event.city||'',60,bottom-185,48,680,cream,600)
   twoLines(event.address||event.venue||'',bottom-135,34,26,680,'#d0d5d4',500)
   line(posterPrice(event),60,bottom-30,47,680,teal,600)
-  drawLink(ctx,'https://jetona.ru/events/'+encodeURIComponent(event.id)+'/',780,bottom-245)
+  drawLink(ctx,promotionLink||'https://jetona.ru/events/'+encodeURIComponent(event.id)+'/',780,bottom-245)
   line('Об афише',828,bottom+30,30,190)
   return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error('PNG')),'image/png'))
+}
+
+export function promotionQr(link){
+ const canvas=document.createElement('canvas')
+ canvas.width=canvas.height=1200
+ drawLink(canvas.getContext('2d'),link,0,0,1200)
+ return canvas.toDataURL('image/png')
 }
