@@ -1,11 +1,13 @@
+import {Link} from 'react-router-dom'
+import {supportEmail} from '../lib/help.js'
 import StaticPage from '../components/StaticPage.jsx'
 
 const CHANNELS = [
   {
     title: 'Email',
     desc: 'Вопросы по билетам, оплате и возврату — а также по размещению событий и тарифам для организаторов.',
-    value: 'justbakhrom@gmail.com',
-    href: 'mailto:justbakhrom@gmail.com',
+    value: supportEmail,
+    href: 'mailto:'+supportEmail,
   },
   {
     title: 'Телефон',
@@ -30,6 +32,7 @@ const CHANNELS = [
 export default function Contacts() {
   return (
     <StaticPage title="Контакты" lead="Отвечаем в течение рабочего дня — на почту, в Telegram или WhatsApp.">
+      <Link to="/help" className="underline text-teal-deep">Помощь с билетами и регистрацией ↗</Link>
       <div className="grid sm:grid-cols-2 gap-4">
         {CHANNELS.map((c) => (
           <div key={c.title} className="bg-card border border-border rounded-2xl p-5">
