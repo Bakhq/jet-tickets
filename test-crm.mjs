@@ -23,6 +23,14 @@ async function setup(uid,width=390){
   if(url.pathname.endsWith('/profiles'))return send([{id:uid,role:uid===buyer?'customer':'organizer',is_admin:uid===admin}])
   if(url.pathname.endsWith('/auth/v1/user'))return send(user)
   if(url.pathname.endsWith('/organizer_public_profiles'))return send([{organizer_id:org,published:true,display_name:'Studio'}])
+  if(url.pathname.endsWith('/rpc/loyalty')){
+   const {op,args}=req.postDataJSON()
+   const rules={silver:200,gold:500,silver_pct:5,gold_pct:10,enabled:true}
+   if(op==='save')assert.equal(args.gold_pct,'12')
+   if(op==='join')assert.equal(args.ref,admin)
+   if(op==='owners')return send([{id:org,name:'Studio'}])
+   return send(op==='join'?{...rules,points:200,pct:5,visits:2,friends:0,code:buyer}:rules)
+  }
   if(url.pathname.endsWith('/rpc/audience_crm')){
    const {op,args}=req.postDataJSON()
    if(op==='agree')member={...args,id:'guest',organizer:'Studio',history:[1,2].map(n=>({title:'Концерт '+n,kind:'checkin',day:'2026-01-0'+n})),sent:[],events:[]}
@@ -54,7 +62,13 @@ let member=null
 const event={id:events[0].id,slug:'concert',title:'Квартирник',day:'2027-05-02'}
 try{
  const visitor=await setup(buyer)
- await visitor.goto(host+'/organizers/'+org)
+ await visitor.goto(host+'/organizers/'+org+'?friend='+admin)
+ await visitor.getByText('Проверить программу').click()
+ await visitor.getByText('Вступить по приглашению').click()
+ await visitor.getByText('Серебро · 200 баллов').waitFor()
+ assert.equal(await visitor.getByLabel('Ссылка для друга').inputValue(),'https://jetona.ru/organizers/'+org+'?friend='+buyer)
+ assert.equal(await visitor.getByAltText('QR-код приглашения друга').evaluate(el=>el.naturalWidth),1200)
+ assert.ok(await visitor.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
  await visitor.getByText('Настроить согласие').click()
  await visitor.getByLabel('Псевдоним для организатора').fill('Луна')
  await visitor.getByLabel(/Разрешаю этому/).check()
@@ -64,6 +78,10 @@ try{
  await visitor.getByText('Настройки сохранены.').waitFor()
  const owner=await setup(org)
  await owner.goto(host+'/organizer/analytics')
+ await owner.getByText('Настроить программу').click()
+ await owner.getByLabel('Скидка золота, %').fill('12')
+ await owner.getByText('Сохранить правила').click()
+ await owner.getByText('Правила сохранены.').waitFor()
  await owner.getByText('Открыть базу гостей').click()
  await owner.getByLabel('Группа гостей').selectOption('1')
  await owner.getByText('Луна',{exact:true}).waitFor()

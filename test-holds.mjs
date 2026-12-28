@@ -4,6 +4,7 @@ const host=process.env.TEST_SITE_URL||'http://127.0.0.1:4188'
 const org='10000000-0000-4000-8000-000000000001',admin='10000000-0000-4000-8000-000000000002',buyer='10000000-0000-4000-8000-000000000003'
 const calls=[],writes=[],errors=[]
 const browser=await chromium.launch({...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{}),headless:true,args:['--no-sandbox']})
+let loyalty=false
 async function setup(uid,width=390){
  const page=await browser.newPage({viewport:{width,height:844},serviceWorkers:'block'})
  const user=uid?{id:uid,email:'test@example.invalid',aud:'authenticated',role:'authenticated',app_metadata:{},user_metadata:{},created_at:new Date().toISOString(),is_anonymous:false,factors:uid===admin?[{id:'10000000-0000-4000-8000-000000000099',factor_type:'totp',status:'verified'}]:[]}:null
@@ -21,11 +22,17 @@ async function setup(uid,width=390){
   if(url.pathname.endsWith('/events'))return send([event])
   if(url.pathname.endsWith('/rpc/my_sale_alerts'))return send([])
   if(url.pathname.endsWith('/rpc/my_ticket_holds'))return send(cancelled?[]:[{hold_id:"test-id",event_id:event.id,title:event.title,qty:2,subtotal:4000,server_time:new Date().toISOString(),expires:new Date(Date.now()+accountDuration).toISOString()}])
+  if(url.pathname.endsWith('/rpc/loyalty')){
+   assert.deepEqual(req.postDataJSON(),{op:'apply',args:{event:event.id,hold:'test-id'}})
+   loyalty=true
+   return send({applied:true})
+  }
   if(url.pathname.endsWith('/rpc/ticket_hold')){
    const {event_arg,op,args}=req.postDataJSON()
    assert.equal(event_arg,event.id);assert.equal(uid,buyer)
    calls.push(op)
    if(op==='promo'){
+    loyalty=false
     if(args.code&&args.code!=='JET10')return send({state:'invalid_code'})
     return send({state:'held',id:'test-id',units,promo:args.code,discount:args.code?400:0,expires:new Date(Date.now()+duration).toISOString(),server_time:new Date().toISOString()})
    }
@@ -34,7 +41,7 @@ async function setup(uid,width=390){
     units=args.units
    }
    if(op==='cancel'){cancelled=true;assert.equal(args.id,'test-id');units=[]}
-   return send({state:units.length?'held':'ready',id:'test-id',units,
+   return send({promo:loyalty?'Карта 5%':null,discount:loyalty?200:0,state:units.length?'held':'ready',id:'test-id',units,
     expires:new Date(Date.now()+duration).toISOString(),server_time:new Date().toISOString(),
     inventory:[{tier:admin,remaining:2,taken:['1-1']}]})
   }
@@ -85,6 +92,9 @@ try{
  await page.getByRole('timer').filter({hasText:'Осталось'}).waitFor()
  assert.equal(units.length,2)
  const code=page.getByLabel('Промокод',{exact:true})
+ await button('Скидка по карте').click()
+ await page.getByText(/Итого · 3.800/).waitFor()
+ await button('Убрать скидку').click()
  await code.fill('BAD')
  await button('Применить').click()
  await page.getByText('Промокод недействителен.').waitFor()
