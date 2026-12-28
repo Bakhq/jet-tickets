@@ -1,4 +1,4 @@
-// Browse settings for the first market: Pamiri diaspora in Russia.
+// Browse settings for the first market: cities in Russia.
 export const INITIAL_CITIES = ['Москва', 'Санкт-Петербург']
 export const CATEGORIES = ['Концерт', 'Культурный вечер', 'Фестиваль', 'Спорт', 'Семейное событие', 'Встреча сообщества', 'Театр', 'Стендап', 'Детям']
 export const CATEGORY_LABELS = {
@@ -35,8 +35,8 @@ export function catalogUrl(params = {}) {
 }
 
 export const CITY_PAGES = [
-  { path:'/catalog/moscow', city:'Москва', title:'Афиша Москвы', description:'Концерты, культурные вечера и встречи памирского сообщества в Москве.' },
-  { path:'/catalog/saint-petersburg', city:'Санкт-Петербург', title:'Афиша Санкт-Петербурга', description:'Концерты, культурные вечера и встречи памирского сообщества в Санкт-Петербурге.' },
+  { path:'/catalog/moscow', city:'Москва', title:'Афиша Москвы', description:'Концерты, культурные вечера и встречи в Москве.' },
+  { path:'/catalog/saint-petersburg', city:'Санкт-Петербург', title:'Афиша Санкт-Петербурга', description:'Концерты, культурные вечера и встречи в Санкт-Петербурге.' },
 ]
 
 const letters = Object.fromEntries([... 'абвгдеёжзийклмнопрстуфхцчшщъыьэюяғӣқӯҳҷ'].map((c,i) =>

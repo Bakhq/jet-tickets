@@ -75,9 +75,9 @@ export default function Home() {
           </Link>:<div className="jet-hero premium-hero">
             <picture><source media="(max-width: 760px)" srcSet={heroMobile}/><img className="premium-hero-image" src={hero} alt="" fetchPriority="high" decoding="async" /></picture>
             <div className="hero-copy">
-              <p className="hero-kicker"><span/> {t('События памирского сообщества')}</p>
+              <p className="hero-kicker"><span/> {t('Афиша концертов и встреч')}</p>
               <h1>{t('Ближе к своим.')}<br/> <em>{t('Ближе к событиям.')}</em></h1>
-              <p className="hero-desc">{editorial?.intro||t('Музыка, культура, встречи и спорт. Открывайте события памирского сообщества в России.')}</p>
+              <p className="hero-desc">{editorial?.intro||t('Музыка, культура, встречи и спорт. Открывайте события в России.')}</p>
               <Link to="/catalog" className="hero-link">{t('Смотреть афишу')} <span aria-hidden="true">↗</span></Link>
             </div>
           </div>}

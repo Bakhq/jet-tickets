@@ -14,7 +14,7 @@ export default function Terms() {
   return (
     <StaticPage
       title="Условия использования"
-      lead="Jetūna публикует афишу событий памирского сообщества. Продажи билетов пока закрыты."
+      lead="Jetūna публикует афишу событий. Продажи билетов пока закрыты."
     >
       <Section title="1. Что такое Jetūna">
         <p>
