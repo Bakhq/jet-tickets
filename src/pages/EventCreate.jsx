@@ -85,7 +85,9 @@ function parseTime(text) {
   return `${m[1].padStart(2, '0')}:${m[2]}`
 }
 
+import {customSeries} from '../lib/planning.mjs'
 export default function EventCreate(){
+  const [slots,setSlots]=useState([])
   const [params]=useSearchParams()
   const {id}=useParams()
   const copy=id?null:params.get('copy')
@@ -281,6 +283,10 @@ function Editor({copy}) {
     if(tierPlan.length>10){setError('Для одной афиши доступно до 10 тарифов.');return}
     const issue=checkPlan(tierPlan,eventDate+'T'+eventTime)
     if(issue){setInvalidName('');setError(issue);return}
+    if(!isEdit&&count>1&&step===0){
+      try{customSeries({event_date:eventDate,event_time:eventTime,tier_plan:tierPlan},count,slots)}
+      catch{setError(lang==='tg'?'Сана ва вақти ҳар намоишро бо тартиби афзоиш нишон диҳед.':'Заполните все сеансы по порядку. Каждый следующий должен начинаться позже предыдущего.');return}
+    }
     saveLock.current = true
     setSubmitting(true)
     try {
@@ -335,7 +341,7 @@ function Editor({copy}) {
         })
       } else {
         await createEvent({
-          publishAt,count,step,
+          publishAt,count,step,slots,
           organizerId: user.id,
           title: formTitle,
           category: formCategory,
@@ -588,7 +594,7 @@ function Editor({copy}) {
         </label>}
         {!freeRegistrationEnabled&&(tiers.length>0||plan.length>0)&&<SeatEditor layout={layout} setLayout={setLayout}
           tiers={tiers.length?tiers.map(r=>({...r,capacity:r.qty})):plan}/>}
-        <EventPlanning edit={isEdit} day={parseRuDate(dateText)} count={count} setCount={setCount} step={step} setStep={setStep}
+        <EventPlanning edit={isEdit} day={parseRuDate(dateText)} count={count} setCount={setCount} step={step} setStep={setStep} slots={slots} setSlots={setSlots}
           when={when} setWhen={setWhen} scheduled={scheduled} rows={freeRegistrationEnabled?[]:tiers.length?tiers:plan} prices={prices} setPrices={setPrices}/>
         <button type="button" className="secondary-action mb-4" aria-expanded={!!preview}
           onClick={e=>setPreview(preview ? null : Object.fromEntries(new FormData(e.currentTarget.form)))}>
