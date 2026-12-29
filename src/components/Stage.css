@@ -23,7 +23,7 @@ html body,.jet-discovery.jet-discovery,.jet-account,.jet-header.jet-header{backg
 .premium-home .plus-action strong{font-size:23px;line-height:1.2}
 .premium-home .plus-action .text-sm{font-size:13px;color:#c5dcd5}
 .plus-lead .plus-cover{position:relative;background:transparent;isolation:auto}
-.plus-lead .plus-cover .j-glow{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(40px);opacity:.48;transform:scale(1.16);pointer-events:none}
+.plus-lead .plus-cover .j-glow{position:absolute;inset:0;width:100%;height:100%;background-size:cover;background-position:center;filter:blur(40px);opacity:.48;transform:scale(1.16);pointer-events:none}
 .plus-lead .plus-cover .plus-poster{position:relative;z-index:1}
 @media(min-width:761px){
  .premium-home .hero-wrap .plus-lead{grid-template-columns:44% 56%;min-height:clamp(410px,37vw,535px);border-radius:32px}
@@ -81,7 +81,7 @@ html body,.jet-discovery.jet-discovery,.jet-account,.jet-header.jet-header{backg
 @keyframes stage-pulse{50%{transform:scale(1.2)}}
 @keyframes stage-unfold{from{opacity:0;transform:perspective(650px) rotateX(-16deg) translateY(14px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:no-preference){
- .jet-header-brand>span>svg,.j-theme svg,.jet-mobile-dock [aria-current=page] svg{animation:stage-mark .48s var(--flow)}
+ .jet-header-brand .jet-mark,.j-theme svg,.jet-mobile-dock [aria-current=page] svg{animation:stage-mark .48s var(--flow)}
  .plus-cover .plus-poster,.jet-discovery .editorial-event,.jet-account .j-pass,.jet-account .j-wallet h1,.catalog-filters.is-open,.plus-search.expanded,.j-floating,.premium-detail-content [role=status],.jet-account .j-wallet>div{animation:stage-in .36s var(--flow) backwards}
  .j-qr{animation:stage-unfold .4s var(--flow);transform-origin:top}
  .detail-actions [aria-pressed=true] svg{animation:stage-pulse .33s ease-in-out}
@@ -98,3 +98,28 @@ html body,.jet-discovery.jet-discovery,.jet-account,.jet-header.jet-header{backg
  }
 }
 @media(prefers-reduced-motion:reduce){html:focus-within{scroll-behavior:auto}body *,body *::before,body *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.j-auto{display:none}}
+[data-jtheme=dark] .jet-discovery :is(.discovery-pill,.rsvp-panel,.rsvp-secondary,.jp button,.jp-calendar,.jp-row,.jp-tabs,.jp-list,.premium-detail-content [class*="bg-[#f2f7f4]"]){
+ background:var(--stage-face);color:var(--stage-text);border-color:#415d57
+}
+[data-jtheme=dark] .jet-discovery :is(.discovery-pill:hover,.discovery-pill[aria-current=page],.jp button:not(:disabled):hover,.jp button[aria-pressed=true]){
+ background:#81edda;color:#092926
+}
+[data-jtheme=dark] .jet-discovery :is(.breadcrumb,.rsvp-panel p:not(.rsvp-kicker),.rsvp-panel small,.premium-detail-content [class*="text-[#4A473F]"],.jp button:disabled,.premium-detail-breadcrumb){color:#bed0c9}
+[data-jtheme=dark] .jet-discovery .rsvp-panel h2{color:var(--stage-text)}
+[data-jtheme=dark] .jet-discovery :is(.jp-stock,.rsvp-kicker,.rsvp-account,.rsvp-owner a,.reset-filters){color:#78efd6}
+[data-jtheme=dark] .jet-discovery :is(.jp-low,.rsvp-error){color:#ffbda8}
+[data-jtheme=dark] .jet-discovery input::placeholder{color:#b4c4bf!important}
+[data-jtheme=dark] .jet-discovery .premium-detail-breadcrumb{background:transparent!important}
+[data-jtheme=dark] .jet-discovery .jp-tabs{background:#213d37}
+[data-jtheme=dark] .jet-discovery .jp-tabs button:not([aria-pressed=true]){background:transparent;color:var(--stage-text)}
+[data-jtheme=dark] .jet-discovery .premium-detail-content [class*="hover:bg-[#F0EEE6]"]:hover{background:#244039}
+[data-jtheme=dark] .jet-account :is(.jet-account-nav,.j-wallet) [class*="text-[#4A473F]"]{color:var(--stage-secondary)}
+.j-wallet [role=timer],.premium-detail-content [role=timer]{font-variant-numeric:tabular-nums}
+.premium-detail-content [role=timer]::before,.premium-detail-content .rsvp-account::before{content:'✓';display:inline-grid;place-items:center;width:25px;height:25px;margin-right:8px;background:#48e4c9;border-radius:50%;color:#0a302d}
+@media(prefers-reduced-motion:no-preference){
+ .premium-detail-content [role=timer]::before,.premium-detail-content .rsvp-account::before{animation:stage-mark .45s var(--flow)}
+ .jet-discovery>.catalog-wrap,.jet-discovery>main,.jet-account>.j-wallet,.premium-detail-wrap,.jet-header+main{animation:stage-in .25s var(--flow)}
+ .premium-catalog .catalog-grid{transition:gap .25s}
+ .premium-catalog .catalog-grid .editorial-event:nth-child(2){animation-delay:50ms}
+ .premium-catalog .catalog-grid .editorial-event:nth-child(3){animation-delay:100ms}
+}
