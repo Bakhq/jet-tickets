@@ -50,7 +50,22 @@ export default function Home() {
   },[])
   const cities = [...new Set([...INITIAL_CITIES,...events.map(e=>e.city)])]
   const categories=[...new Set([...CATEGORIES,...events.map(e=>e.category)])]
-  const [lead,...visibleEvents]=[...events].sort((a,b)=>a.rawDate.localeCompare(b.rawDate)||(a.time||'').localeCompare(b.time||'')).slice(0,7)
+  const lineup=[...events].sort((a,b)=>a.rawDate.localeCompare(b.rawDate)||(a.time||'').localeCompare(b.time||'')).slice(0,7)
+  const [slide,select]=useState(0)
+  const [paused,pause]=useState(false)
+  const index=slide%Math.max(1,lineup.length)
+  const lead=lineup[index]
+  const visibleEvents=lineup.filter(e=>e!==lead)
+  const step=dir=>{pause(true);select((index+dir+lineup.length)%lineup.length)}
+  useEffect(()=>{
+    if(paused||lineup.length<2)return
+    const timer=setInterval(()=>{
+      if(document.hidden||matchMedia('(prefers-reduced-motion: reduce)').matches)return
+      const hero=document.querySelector('.plus-lead')
+      if(hero&&!hero.matches(':hover,:focus')&&hero.getBoundingClientRect().bottom>0)select(i=>(i+1)%lineup.length)
+    },10000)
+    return ()=>clearInterval(timer)
+  },[paused,lineup.length])
   visibleEvents.sort((a,b)=>Number(b.dbId===editorial?.featured)-Number(a.dbId===editorial?.featured))
   const activeCategories=new Set(events.map(e=>e.category))
   return (
@@ -58,9 +73,17 @@ export default function Home() {
       <Header variant="public"/>
       <main lang={lang}>
         <section className="hero-wrap">
-          {loading||error?<ScheduleStatus loading={loading} retry={retry}/>:lead?<Link className="plus-lead premium-featured-event premium-hero" to={'/events/'+lead.id}>
+          {loading||error?<ScheduleStatus loading={loading} retry={retry}/>:lead?<><Link key={lead.id}
+            onTouchStart={e=>{const p=e.touches[0];e.currentTarget.dataset.start=p.clientX+','+p.clientY}}
+            onTouchEnd={e=>{
+              if(lineup.length<2||e.touches.length)return
+              const [x,y]=(e.currentTarget.dataset.start||'').split(',').map(Number)
+              const point=e.changedTouches[0], dx=point.clientX-x
+              if(Math.abs(dx)>65&&Math.abs(dx)>2*Math.abs(point.clientY-y)){e.preventDefault();step(dx<0?1:-1)}
+            }}
+            className="plus-lead premium-featured-event premium-hero" to={'/events/'+lead.id}>
             <div className="hero-copy">
-              <p className="hero-kicker"><span/>{t('Ближайшее событие')} · {lead.city}</p>
+              <p className="hero-kicker"><span/>{index===0?t('Ближайшее событие'):t('Афиша событий')} · {lead.city}</p>
               <h1>{lead.title}</h1>
               <div className="lead-when">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="4"/><path d="M7 3v4m10-4v4M3 10h18M7 15h4"/></svg>
@@ -73,8 +96,14 @@ export default function Home() {
                 </div>
               </div>
             </div>
-            <div className="plus-cover"><img src={lead.coverImageUrl||hero} className="plus-poster" fetchPriority="high" onError={e=>recoverCover(e,lead.id)} alt=""/></div>
-          </Link>:<div className="jet-hero premium-hero">
+            <div className="plus-cover"><img aria-hidden="true" className="j-glow" alt="" src={lead.coverImageUrl||hero}/><img src={lead.coverImageUrl||hero} className="plus-poster" fetchPriority="high" onError={e=>recoverCover(e,lead.id)} alt=""/></div>
+          </Link>
+          {lineup.length>1&&<div className="j-pager">
+            <button aria-label={lang==='tg'?'Қаблӣ':'Предыдущее событие'} onClick={()=>step(-1)}>←</button>
+            <span>{index+1} / {lineup.length}</span>
+            <button aria-label={lang==='tg'?'Баъдӣ':'Следующее событие'} onClick={()=>step(1)}>→</button>
+            <button className="j-auto" aria-label={paused?(lang==='tg'?'Идома':'Продолжить показ'):(lang==='tg'?'Таваққуф':'Остановить показ')} onClick={()=>pause(!paused)}>{paused?'▷':'Ⅱ'}</button>
+          </div>}</>:<div className="jet-hero premium-hero">
             <picture><source media="(max-width: 760px)" srcSet={heroMobile}/><img className="premium-hero-image" src={hero} alt="" fetchPriority="high" decoding="async" /></picture>
             <div className="hero-copy">
               <p className="hero-kicker"><span/> {t('Афиша концертов и встреч')}</p>
