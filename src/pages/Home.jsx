@@ -62,7 +62,7 @@ export default function Home() {
     const timer=setInterval(()=>{
       if(document.hidden||matchMedia('(prefers-reduced-motion: reduce)').matches)return
       const hero=document.querySelector('.plus-lead')
-      if(hero&&!hero.matches(':hover,:focus')&&hero.getBoundingClientRect().bottom>0)select(i=>(i+1)%lineup.length)
+      if(hero&&!hero.matches(':hover,:focus')&&!document.querySelector('.j-pager:focus-within')&&hero.getBoundingClientRect().top>=0)select(i=>(i+1)%lineup.length)
     },10000)
     return ()=>clearInterval(timer)
   },[paused,lineup.length])
@@ -96,7 +96,7 @@ export default function Home() {
                 </div>
               </div>
             </div>
-            <div className="plus-cover"><img aria-hidden="true" className="j-glow" alt="" src={lead.coverImageUrl||hero}/><img src={lead.coverImageUrl||hero} className="plus-poster" fetchPriority="high" onError={e=>recoverCover(e,lead.id)} alt=""/></div>
+            <div className="plus-cover"><span aria-hidden="true" className="j-glow" style={{backgroundImage:'url('+JSON.stringify(lead.coverImageUrl||hero)+')'}}/><img src={lead.coverImageUrl||hero} className="plus-poster" fetchPriority="high" onError={e=>recoverCover(e,lead.id)} alt=""/></div>
           </Link>
           {lineup.length>1&&<div className="j-pager">
             <button aria-label={lang==='tg'?'Қаблӣ':'Предыдущее событие'} onClick={()=>step(-1)}>←</button>
