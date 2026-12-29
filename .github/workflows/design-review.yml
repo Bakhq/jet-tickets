@@ -1,0 +1,72 @@
+name: Design review
+on:
+  workflow_dispatch:
+  push:
+    branches: [jetuna-design-74]
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx vite build
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+      - run: |
+          npx vite preview --port 4173 &
+          sleep 2
+          node --input-type=module <<'JS'
+          import {chromium} from 'playwright'
+          import assert from 'node:assert/strict'
+          const browser=await chromium.launch({channel:'chrome'})
+          try{
+            const root='http://localhost:4173'
+            await Promise.all([375,1440,320,768,1280].map(async width=>{
+              const page=await browser.newPage({viewport:{width,height:width<600?844:960},colorScheme:'light',reducedMotion:width===320?'reduce':'no-preference'})
+              page.setDefaultTimeout(14000)
+              const errors=[]
+              page.on('pageerror',e=>errors.push(e.message))
+              const snap=async name=>{
+                await page.waitForTimeout(900)
+                await page.screenshot({path:'proof/'+width+'-'+name+'.png'})
+                assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),width+' '+name+' overflow')
+                assert.deepEqual(errors,[])
+              }
+              await page.goto(root)
+              await page.locator('.plus-lead').waitFor()
+              const url=await page.locator('.plus-lead').getAttribute('href')
+              await snap('home')
+              await page.locator('.j-theme').click()
+              await snap('night')
+              await page.reload()
+              await page.locator('.plus-lead').waitFor()
+              assert.equal(await page.locator('html').getAttribute('data-jtheme'),'dark')
+              if(width===375||width===1440){
+                await page.goto(root+'/catalog')
+                await page.locator('.editorial-event').first().waitFor()
+                if(width===375)await page.locator('.filter-toggle').click()
+                await snap('catalog')
+                await page.goto(root+url)
+                await page.locator('.premium-detail-hero').waitFor()
+                await snap('detail')
+                await page.locator('.j-theme').click()
+                await snap('day')
+              }
+              await page.locator('.jet-locale').click()
+              await snap('tj')
+            }))
+          }finally{await browser.close()}
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Design-review
+          path: proof/
