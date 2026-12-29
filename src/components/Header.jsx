@@ -1,3 +1,4 @@
+import Appearance from './Appearance.jsx'
 import {useLanguage,switchLanguage} from '../lib/language.js'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
@@ -79,6 +80,7 @@ export default function Header({ variant = 'public', active }) {
       <Link to="/" onClick={close} className="jet-header-brand"><JetLogo size={31} textClass="text-lg sm:text-2xl"/></Link>
       {variant==='public'&&<NavLinks active={current}/>}
       <div className="jet-header-actions flex items-center gap-3 sm:gap-5">
+        <Appearance lang={lang}/>
         <button className="jet-locale min-h-11 min-w-11 rounded-xl border border-border font-semibold text-sm" onClick={switchLanguage}
           title="Русский / Тоҷикӣ" aria-label={lang==='ru'?'Переключить на тоҷикӣ':'Переключить на русский'}>{lang==='ru'?'TJ':'RU'}</button>
         {!signedIn&&<Link to="/auth" className="hidden xl:inline text-[15px] font-medium text-[#4A473F] hover:text-ink-2">{t('Войти')}</Link>}

@@ -139,6 +139,20 @@ export default function EventDetail() {
   },[shareOpen])
   useEffect(()=>{setShareOpen(false)},[id])
 
+  const [floating,float]=useState(false)
+  useEffect(()=>{
+    const mobile=matchMedia('(max-width:760px)')
+    const update=()=>{
+      const bar=document.querySelector('.detail-actions')
+      const target=document.getElementById('event-booking')||document.getElementById('event-access')
+      float(Boolean(mobile.matches&&bar?.querySelector('.ticket-jump')&&target&&bar.getBoundingClientRect().bottom<0&&target.getBoundingClientRect().top>innerHeight-100))
+    }
+    update()
+    window.addEventListener('scroll',update,{passive:true})
+    window.addEventListener('resize',update)
+    return()=>{window.removeEventListener('scroll',update);window.removeEventListener('resize',update)}
+  },[loading,event])
+
   if (loading) {
     return (
       <div className="min-h-screen flex flex-col">
@@ -174,6 +188,7 @@ export default function EventDetail() {
     <div className="jet-discovery premium-detail min-h-screen flex flex-col">
       <Header variant="public" active="catalog" />
 
+      {floating&&!shareOpen&&<button type="button" className="j-floating" onClick={()=>document.querySelector('.detail-actions .ticket-jump')?.click()}>{document.querySelector('.detail-actions .ticket-jump')?.textContent}</button>}
       <section className="premium-detail-wrap">
         <nav className="premium-detail-breadcrumb" aria-label={t('Навигационная цепочка')}>
           <Link to="/">{t('Главная')}</Link><span aria-hidden="true">/</span><Link to="/catalog">{t('Афиша')}</Link><span aria-hidden="true">/</span><span>{t(event.category)}</span>
