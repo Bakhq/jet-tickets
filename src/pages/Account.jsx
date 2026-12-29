@@ -282,7 +282,7 @@ function TicketCard({ ticket, onRefundRequested }) {
 }
 
 function ProfileSection() {
-  const {t} = useLanguage()
+  const {t,lang} = useLanguage()
 
   const { user, profile } = useAuth()
   const [fullName, setFullName] = useState(profile?.full_name || '')
@@ -367,6 +367,7 @@ function ProfileSection() {
           {saving ? t('Сохраняем…') : t('Сохранить изменения')}
         </button>
       </form>
+      <Link to="/delete-account" className="block mt-6 text-red-700 underline">{lang==='tg'?'Нест кардани ҳисоб':'Удалить аккаунт'}</Link>
     </div>
   )
 }
