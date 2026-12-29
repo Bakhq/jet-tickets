@@ -1,3 +1,4 @@
+import { pacedAuth } from '../lib/authPace.js'
 import { createContext, useContext, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient.js'
 import { getProfile } from '../lib/api.js'
@@ -59,7 +60,7 @@ export function AuthProvider({ children }) {
   }, [session?.user?.id,profileAttempt])
 
   const signUp = async ({ email, password, fullName, role, companyName }) => {
-    const { data,error } = await supabase.auth.signUp({
+    const { data,error } = await pacedAuth('email',()=>supabase.auth.signUp({
       email,
       password,
       options: {
@@ -70,18 +71,18 @@ export function AuthProvider({ children }) {
           company_name: companyName || null,
         },
       },
-    })
+    }))
     if (error) throw error
     return data
   }
 
   const resendConfirmation=async email=>{
-    const {error}=await supabase.auth.resend({type:'signup',email,options:{emailRedirectTo:(import.meta.env.VITE_NATIVE==="1"?"https://jetona.ru":window.location.origin)+'/auth'}})
+    const {error}=await pacedAuth('email',()=>supabase.auth.resend({type:'signup',email,options:{emailRedirectTo:(import.meta.env.VITE_NATIVE==="1"?"https://jetona.ru":window.location.origin)+'/auth'}}))
     if(error)throw error
   }
 
   const signIn = async ({ email, password }) => {
-    const { error } = await supabase.auth.signInWithPassword({ email, password })
+    const { error } = await pacedAuth('login',()=>supabase.auth.signInWithPassword({ email, password }))
     if (error) throw error
   }
 
@@ -109,9 +110,9 @@ export function AuthProvider({ children }) {
   // redirectTo must be listed under Redirect URLs in the Supabase Auth
   // settings or Supabase will reject it.
   const sendPasswordReset = async (email) => {
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    const { error } = await pacedAuth('email',()=>supabase.auth.resetPasswordForEmail(email, {
       redirectTo: `${(import.meta.env.VITE_NATIVE==="1"?"https://jetona.ru":window.location.origin)}/auth/reset`,
-    })
+    }))
     if (error) throw error
   }
 
