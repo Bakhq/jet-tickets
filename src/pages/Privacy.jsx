@@ -64,6 +64,7 @@ export default function Privacy() {
           разделе «Профиль» личного кабинета.
         </p>
       </Section>
+      <Link className="underline" to="/delete-account">Запросить удаление аккаунта и данных Jetūna</Link>
       <Section title="Cookies">
         <p>
           Мы используем минимально необходимые технические cookies — например, чтобы не просить

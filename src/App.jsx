@@ -36,6 +36,7 @@ const Pricing=lazy(()=>import('./pages/Pricing.jsx'))
 const Refund=lazy(()=>import('./pages/Refund.jsx'))
 const Terms=lazy(()=>import('./pages/Terms.jsx'))
 const Privacy=lazy(()=>import('./pages/Privacy.jsx'))
+const DeleteAccount=lazy(()=>import("./pages/DeleteAccount.jsx"))
 const NotFound=lazy(()=>import('./pages/NotFound.jsx'))
 import { useAuth } from './context/AuthContext.jsx'
 
@@ -203,6 +204,7 @@ export default function App() {
         <Route path="/refund" element={<Refund />} />
         <Route path="/terms" element={<Terms />} />
         <Route path="/privacy" element={<Privacy />} />
+        <Route path="/delete-account" element={<DeleteAccount />} />
         <Route path="*" element={<NotFound />} />
       </Routes></Suspense>
     </>

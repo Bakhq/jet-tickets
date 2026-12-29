@@ -17,8 +17,20 @@ if [[ "$platform" == android ]]; then
 from pathlib import Path
 p=Path("android/app/src/main/AndroidManifest.xml")
 s=p.read_text().replace("</manifest>",'<uses-permission android:name="android.permission.CAMERA" /><uses-feature android:name="android.hardware.camera" android:required="false" /></manifest>')
-p.write_text(s)
+p.write_text(s.replace('android:allowBackup="true"','android:allowBackup="false"'))
+g=Path('android/app/build.gradle')
+g.write_text(g.read_text().replace('versionCode 1','versionCode 73').replace('versionName "1.0"','versionName "1.0.73"'))
 ANDROID
+  if [[ "${STORE_BUILD:-}" == 1 ]]; then
+    (cd android && ./gradlew assembleRelease bundleRelease testReleaseUnitTest --no-daemon)
+    sdk="$ANDROID_HOME/build-tools/36.0.0"
+    apk=android/app/build/outputs/apk/release/app-release-unsigned.apk
+    "$sdk/zipalign" -f -P 16 4 "$apk" preview/unsigned.apk
+    cp android/app/build/outputs/bundle/release/app-release.aab preview/unsigned.aab
+    "$sdk/aapt" dump badging preview/unsigned.apk >preview/manifest.txt
+    grep -q "targetSdkVersion:'36'" preview/manifest.txt
+    exit 0
+  fi
   (cd android && ./gradlew assembleDebug --no-daemon)
   cp android/app/build/outputs/apk/debug/app-debug.apk preview/Jetuna-debug.apk
 else
