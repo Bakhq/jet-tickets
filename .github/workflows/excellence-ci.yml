@@ -28,6 +28,7 @@ jobs:
       - run: node test-security-env.mjs
       - run: node test-admin-mfa-state.mjs
       - run: node test-security-html.mjs
+      - run: node scripts/security-75.mjs
       - run: node test-release-artifact.mjs
       - run: node scripts/validate-dist.mjs
       - run: npx playwright install --with-deps chromium
@@ -88,6 +89,21 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f supabase/tests/admin_pro.sql
           psql -v ON_ERROR_STOP=1 -f supabase/pending/ticket_management.sql
           psql -v ON_ERROR_STOP=1 -f supabase/tests/ticket_management.sql
+      - name: Synthetic backup and restore with permissions
+        run: |
+          set -euo pipefail
+          test "$PGHOST" = 127.0.0.1
+          umask 077
+          dump=$(mktemp)
+          trap 'rm -f "$dump"' EXIT
+          psql -v ON_ERROR_STOP=1 -c 'CREATE SCHEMA IF NOT EXISTS jetuna_private; CREATE TABLE IF NOT EXISTS jetuna_private.yk_demo_stock(id integer primary key);'
+          psql -1 -v ON_ERROR_STOP=1 -f supabase/migrations/20261229084727_enable_demo_inventory_rls.sql
+          pg_dump --format=custom --file="$dump" "$PGDATABASE"
+          createdb jetuna_rehearsal
+          pg_restore --exit-on-error --single-transaction --dbname=jetuna_rehearsal "$dump"
+          test "$(psql -d jetuna_rehearsal -Atc "select relrowsecurity from pg_class where oid='jetuna_private.yk_demo_stock'::regclass")" = t
+          sql="select count(*) from pg_policies where schemaname='public'"
+          test "$(psql -Atc "$sql")" = "$(psql -d jetuna_rehearsal -Atc "$sql")"
   live-header-audit:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -99,3 +115,4 @@ jobs:
         with:
           node-version: 24
       - run: node scripts/check-live-headers.mjs
+
