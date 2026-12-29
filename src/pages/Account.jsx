@@ -175,7 +175,7 @@ function TicketCard({ ticket, onRefundRequested }) {
 
   return (
     <>
-      <div className="bg-white border border-border rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-5 hover:shadow-[0_12px_28px_rgba(11,10,13,0.06)] transition-shadow">
+      <div className="j-pass bg-white border border-border rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-5 hover:shadow-[0_12px_28px_rgba(11,10,13,0.06)] transition-shadow">
         <div className="flex gap-4">
           <div
             className="w-14 h-14 rounded-xl shrink-0 flex items-center justify-center"
@@ -244,7 +244,7 @@ function TicketCard({ ticket, onRefundRequested }) {
           onClick={() => setShowQR(false)}
         >
           <div
-            className="bg-white rounded-2xl p-6 max-w-[320px] w-full text-center"
+            className="j-qr bg-white rounded-2xl p-6 max-w-[320px] w-full text-center"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="text-base font-semibold text-ink-2 mb-1">{ticket.eventTitle}</div>
@@ -477,8 +477,9 @@ export default function Account() {
         </nav>
 
         {/* CONTENT */}
-        <div className="flex-1 w-full min-w-0">
-          <h1 className="text-2xl sm:text-[30px] font-bold tracking-tight text-ink-2 mb-5 sm:mb-6">
+        <div className="j-wallet flex-1 w-full min-w-0">
+          {profile?.full_name?.trim() && <p className="j-welcome">{lang==="tg"?"Салом":"Здравствуйте"}, {profile.full_name.trim().split(/\s+/)[0]}!</p>}
+          <h1 key={section} className="text-2xl sm:text-[30px] font-bold tracking-tight text-ink-2 mb-5 sm:mb-6">
             {sectionTitle}
           </h1>
 
