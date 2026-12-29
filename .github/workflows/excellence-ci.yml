@@ -98,9 +98,10 @@ jobs:
           trap 'rm -f "$dump"' EXIT
           psql -v ON_ERROR_STOP=1 -c 'CREATE SCHEMA IF NOT EXISTS jetuna_private; CREATE TABLE IF NOT EXISTS jetuna_private.yk_demo_stock(id integer primary key);'
           psql -1 -v ON_ERROR_STOP=1 -f supabase/migrations/20261229084727_enable_demo_inventory_rls.sql
-          pg_dump --format=custom --file="$dump" "$PGDATABASE"
+          container="${{ job.services.postgres.id }}"
+          docker exec "$container" pg_dump -U postgres --format=custom postgres > "$dump"
           createdb jetuna_rehearsal
-          pg_restore --exit-on-error --single-transaction --dbname=jetuna_rehearsal "$dump"
+          docker exec -i "$container" pg_restore -U postgres --exit-on-error --single-transaction --dbname=jetuna_rehearsal < "$dump"
           test "$(psql -d jetuna_rehearsal -Atc "select relrowsecurity from pg_class where oid='jetuna_private.yk_demo_stock'::regclass")" = t
           sql="select count(*) from pg_policies where schemaname='public'"
           test "$(psql -Atc "$sql")" = "$(psql -d jetuna_rehearsal -Atc "$sql")"
