@@ -1,0 +1,50 @@
+# Optional standalone static hosting. Not used by GitHub Pages.
+# Mount only a validated dist/ directory, never the source repository.
+{
+	admin off
+}
+
+(jetuna_security_headers) {
+	header {
+		Strict-Transport-Security "max-age=300"
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'; frame-ancestors 'none'"
+		X-Frame-Options "DENY"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+		Permissions-Policy "camera=(self), microphone=(), geolocation=(), payment=()"
+		Cross-Origin-Opener-Policy "same-origin-allow-popups"
+		Cache-Control "no-store"
+	}
+	# Deleting a header defers the entire header handler; keep it separate
+	# so the asset-specific Cache-Control can override the default.
+	header -Server
+}
+
+{$JETUNA_SITE_ADDRESS:jetona.ru} {
+	root * {$JETUNA_WEB_ROOT:/srv}
+	encode zstd gzip
+	@private path /admin /admin/* /auth /auth/* /account /account/* /organizer /organizer/* /checkout /checkout/* /favorites /favorites/*
+	@asset {
+		path /assets/*
+		file
+	}
+	# Only known client-side routes fall back to the SPA; missing assets are 404.
+	@spa path / /catalog /catalog/ /install /install/ /calendar /calendar/ /artists /artists/* /organizers/* /events/* /community /community/ /favorites /favorites/ /organizer /organizer/* /admin /admin/* /auth /auth/* /account /account/* /checkout /checkout/* /about /about/ /careers /careers/ /contacts /contacts/ /pricing /pricing/ /refund /refund/ /terms /terms/ /privacy /privacy/
+	route {
+		import jetuna_security_headers
+		header @private X-Robots-Tag "noindex, nofollow"
+		header @asset Cache-Control "public, max-age=31536000, immutable"
+		handle @spa {
+			try_files {path} {path}/index.html /index.html
+			file_server
+		}
+		handle {
+			file_server
+		}
+	}
+	handle_errors {
+		import jetuna_security_headers
+		header X-Robots-Tag "noindex, nofollow"
+		respond "{http.error.status_code} {http.error.status_text}" {http.error.status_code}
+	}
+}
