@@ -174,7 +174,7 @@ export default function Auth() {
               ) : (
                 <form onSubmit={handleForgotSubmit}>
                   <label className="block mb-5">
-                    <span className="block text-xs sm:text-[13px] font-semibold text-[#4A473F] mb-2">Email</span>
+                    <span className="block text-xs sm:text-[13px] font-semibold text-ink-2 mb-2">Email</span>
                     <input
                       type="email"
                       name="email"
@@ -242,7 +242,7 @@ export default function Auth() {
 
                   <form onSubmit={handleLogin}>
                     <label className="block mb-3.5">
-                      <span className="block text-xs sm:text-[13px] font-semibold text-[#4A473F] mb-2">Email</span>
+                      <span className="block text-xs sm:text-[13px] font-semibold text-ink-2 mb-2">Email</span>
                       <input
                         type="email"
                         name="email"
@@ -253,7 +253,7 @@ export default function Auth() {
                       />
                     </label>
                     <label className="block mb-2.5">
-                      <span className="block text-xs sm:text-[13px] font-semibold text-[#4A473F] mb-2">{t('Пароль')}</span>
+                      <span className="block text-xs sm:text-[13px] font-semibold text-ink-2 mb-2">{t('Пароль')}</span>
                       <input
                         type="password"
                         name="password"
@@ -298,7 +298,7 @@ export default function Auth() {
                         type="button"
                         title={s === 'Google' ? t('Войти через Google') : t('Этот способ входа пока недоступен')}
                         onClick={() => handleSocialClick(s)}
-                        className="flex-1 text-center border border-border-2 rounded-[10px] py-2.5 sm:py-[11px] text-[13px] font-semibold text-[#4A473F] hover:border-muted-light transition-colors"
+                        className="flex-1 text-center border border-border-2 rounded-[10px] py-2.5 sm:py-[11px] text-[13px] font-semibold text-ink-2 hover:border-muted-light transition-colors"
                       >
                         {s}
                       </button>
@@ -343,7 +343,7 @@ export default function Auth() {
 
                   <form onSubmit={handleRegister}>
                     <label className="block mb-3.5">
-                      <span className="block text-xs sm:text-[13px] font-semibold text-[#4A473F] mb-2">{t('Имя')}</span>
+                      <span className="block text-xs sm:text-[13px] font-semibold text-ink-2 mb-2">{t('Имя')}</span>
                       <input
                         name="fullName"
                         required
@@ -352,7 +352,7 @@ export default function Auth() {
                     </label>
                     {role === 'organizer' && (
                       <label className="block mb-3.5">
-                        <span className="block text-xs sm:text-[13px] font-semibold text-[#4A473F] mb-2">
+                        <span className="block text-xs sm:text-[13px] font-semibold text-ink-2 mb-2">
                           {t('Компания / продюсерский центр')}
                         </span>
                         <input
@@ -363,7 +363,7 @@ export default function Auth() {
                       </label>
                     )}
                     <label className="block mb-3.5">
-                      <span className="block text-xs sm:text-[13px] font-semibold text-[#4A473F] mb-2">Email</span>
+                      <span className="block text-xs sm:text-[13px] font-semibold text-ink-2 mb-2">Email</span>
                       <input
                         type="email"
                         name="email"
@@ -374,7 +374,7 @@ export default function Auth() {
                       />
                     </label>
                     <label className="block mb-5">
-                      <span className="block text-xs sm:text-[13px] font-semibold text-[#4A473F] mb-2">{t('Пароль')}</span>
+                      <span className="block text-xs sm:text-[13px] font-semibold text-ink-2 mb-2">{t('Пароль')}</span>
                       <input
                         type="password"
                         name="password"
