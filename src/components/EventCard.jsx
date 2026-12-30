@@ -1,3 +1,4 @@
+import BandSlide from '../components/BandSlide.jsx'
 import {Stock} from './Program.jsx'
 import {remaining} from '../lib/program.js'
 import {useLanguage,eventDate} from '../lib/language.js'
@@ -9,7 +10,7 @@ export default function EventCard({event, featured = false}) {
   const {t,lang}=useLanguage()
   const cover = event.coverImageUrl || categoryImage(event.category)
   return <Link to={`/events/${event.id}`} className={`editorial-event${featured ? " premium-featured-event" : ""}${event.coverImageUrl ? " event-has-poster" : ""}`}>
-    <div className="event-cover"><img src={cover} onError={e=>recoverCover(e,event.id)} loading={featured ? "eager" : "lazy"} decoding="async" alt=""/>
+    <div className="event-cover"><img src={cover} onError={e=>recoverCover(e,event.id)} loading={featured ? "eager" : "lazy"} decoding="async" alt=""/><BandSlide slug={event.id}/>
       {!event.coverImageUrl && <span className="event-label illustration">{t('Иллюстрация')}</span>}
       <span className="event-type">{t(CATEGORY_LABELS[event.category]||event.category)}</span>
     </div>
