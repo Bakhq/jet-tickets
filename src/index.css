@@ -592,3 +592,56 @@ body {
  .jet-ticket-action-group a,.jet-ticket-action-group button{flex:1 1 98px;min-height:44px;text-align:center;display:flex;align-items:center;justify-content:center;white-space:normal}
  .jet-ticket-action-group>span{min-width:0;max-width:100%}
 }
+
+/* Dark surfaces shared by public pages and organizer tools. */
+[data-jtheme="dark"] {
+  --jet-panel: #122320;
+  --jet-copy: #f2f7f3;
+  --jet-subtle: #c1d2cd;
+  --jet-rule: #47665f;
+}
+[data-jtheme="dark"] :is(.review-row,.community-org-card,.community-profile-form,
+.community-organizer-inline,.culture-calendar,.culture-artist-card,.culture-form,
+.platform-metrics>div,.platform-review,.platform-popular>div,.workspace-metrics>div,
+.workspace-chart,.workspace-empty,.workspace-table-wrap,.workspace-table tr,
+.events-empty,.category-shortcut,.plus-past a,.bg-stone-50,.bg-gray-100,
+[class~="bg-[#F0EEE6]"],[class~="bg-[#EDEBE4]"],[class~="bg-[#F5F3EF]"],
+[class~="bg-[#f2f7f4]"],[class~="bg-[#edf6f1]"],[class~="bg-[#e8f4ef]"],
+[class~="bg-[#e6f4eb]"]) {
+  background-color: var(--jet-panel);
+  color: var(--jet-copy);
+  border-color: var(--jet-rule);
+}
+[data-jtheme="dark"] :is(.workspace-analytics,.workspace-metrics strong,.platform-metrics strong,
+[class~="text-[#4A473F]"],[class~="text-[#173d35]"]) { color: var(--jet-copy) }
+[data-jtheme="dark"] :is(.community-search,.community-profile-form label,.culture-admin p,
+.platform-review p,.platform-popular span,.workspace-heading p,.workspace-chart p,
+.workspace-heading>span,.workspace-field,.workspace-metrics span,.workspace-axis,
+.workspace-table th,.workspace-table small,.text-muted-dark) { color: var(--jet-subtle) }
+[data-jtheme="dark"] .workspace-table td[data-label]::before { color: var(--jet-subtle) }
+[data-jtheme="dark"] .workspace-table td a { color: #75eedb }
+[data-jtheme="dark"] :is(.workspace-status,.platform-tag,.bg-amber-bg,[class~="bg-[#fff4dd]"]) {
+  background-color: #48351c;
+  color: #ffe0a6;
+}
+[data-jtheme="dark"] :is(.workspace-status--active) {
+  background-color: #17473d;
+  color: #a6faeb;
+}
+[data-jtheme="dark"] :is(.workspace-status--rejected,.text-danger,.text-red-700) {
+  color: #ffabb7;
+}
+[data-jtheme="dark"] .workspace-status--rejected { background-color: #49232a }
+[data-jtheme="dark"] :is(.bg-white,.community-search,.community-profile-form,
+.culture-form,.culture-calendar,.workspace-field,.catalog-filters,.plus-select)
+:is(input:not([type=checkbox],[type=radio],[type=range],[type=submit],[type=button],[type=color]),textarea,select) {
+  color-scheme: dark;
+  color: var(--jet-copy);
+  background-color: #0c1a18;
+  border-color: #66867e;
+}
+[data-jtheme="dark"] :is(input,textarea)::placeholder { color: #afc4be; opacity: 1 }
+[data-jtheme="dark"] :is([class~="hover:bg-[#F0EEE6]"],[class~="hover:bg-[#FAF9F6]"]):hover {
+  background-color: #23453f;
+  color: var(--jet-copy);
+}
