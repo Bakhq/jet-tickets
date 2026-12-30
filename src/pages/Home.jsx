@@ -1,3 +1,4 @@
+import BandSlide from '../components/BandSlide.jsx'
 import './PremiumPlus.css'
 import {useLanguage,eventDate} from '../lib/language.js'
 import {listArtists,listArtistLinks} from '../lib/culture.js'
@@ -96,7 +97,7 @@ export default function Home() {
                 </div>
               </div>
             </div>
-            <div className="plus-cover"><span aria-hidden="true" className="j-glow" style={{backgroundImage:'url('+JSON.stringify(lead.coverImageUrl||hero)+')'}}/><img src={lead.coverImageUrl||hero} className="plus-poster" fetchPriority="high" onError={e=>recoverCover(e,lead.id)} alt=""/></div>
+            <div className="plus-cover"><span aria-hidden="true" className="j-glow" style={{backgroundImage:'url('+JSON.stringify(lead.coverImageUrl||hero)+')'}}/><img src={lead.coverImageUrl||hero} className="plus-poster" fetchPriority="high" onError={e=>recoverCover(e,lead.id)} alt=""/><BandSlide slug={lead.id}/></div>
           </Link>
           {lineup.length>1&&<div className="j-pager">
             <button aria-label={lang==='tg'?'Қаблӣ':'Предыдущее событие'} onClick={()=>step(-1)}>←</button>

@@ -1,3 +1,4 @@
+import BandSlide from '../components/BandSlide.jsx'
 import EventLineup from '../components/EventLineup.jsx'
 import {sessions} from '../lib/lineup.js'
 import {ReportEvent} from '../components/Safety.jsx'
@@ -232,7 +233,7 @@ export default function EventDetail() {
 
           </div>
           <div className="premium-detail-poster" aria-hidden="true">
-            {event.coverImageUrl ? <img src={event.coverImageUrl} onError={e=>recoverCover(e,event.id)} alt="" fetchPriority="high" decoding="async"/> : <JetMark size={144}/>}
+            {event.coverImageUrl ? <><img src={event.coverImageUrl} onError={e=>recoverCover(e,event.id)} alt="" fetchPriority="high" decoding="async"/><BandSlide slug={event.id}/></> : <JetMark size={144}/>}
           </div>
         </div>
       </section>
