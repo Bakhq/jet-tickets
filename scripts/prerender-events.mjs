@@ -15,6 +15,8 @@ async function rest(table,params){const r=await fetch(url+'/rest/v1/'+table+'?'+
 // Use function replacements so dollar signs in organizer-supplied content stay literal.
 function updateMeta(html,attr,value){return html.replace(new RegExp('(<meta\\s+'+attr+'\\s+content=")[^"]*("\\s*/?>)'),(_,a,b)=>a+escape(value)+b)}
 const template=await readFile(path.join(DIST,'index.html'),'utf8'),pages=[]
+const website={'@context':'https://schema.org','@type':'WebSite',name:'Jetūna',url:SITE+'/',inLanguage:'ru'}
+await writeFile(path.join(DIST,'index.html'),template.replace('</head>',()=>'<script type="application/ld+json">'+JSON.stringify(website)+'</script></head>'))
 async function render(route,title,description,image,extra=''){
  const canonical=SITE+'/'+route+'/',fullTitle=title+' — Jetūna',img=picture(image)
  let h=template.replace(/<title>[^<]*<\/title>/,()=>'<title>'+escape(fullTitle)+'</title>').replace(/<link rel="canonical" href="[^"]*"\s*\/>/,()=>'<link rel="canonical" href="'+escape(canonical)+'" />')
@@ -24,7 +26,7 @@ async function render(route,title,description,image,extra=''){
  pages.push(canonical)
 }
 // Auth callbacks must be actual static pages, not 404 redirects carrying tokens.
-for(const [route,title] of [['account','Личный кабинет'],['auth','Вход'],['auth/reset','Восстановление пароля'],
+for(const [route,title] of [['account','Личный кабинет'],['account/concert-ticket','Проверка заказа'],['account/owner-ticket','Мои билеты'],['auth','Вход'],['auth/reset','Восстановление пароля'],
  ['organizer','Кабинет организатора'],['organizer/analytics','Аналитика'],['organizer/profile','Публичная страница'],
  ['organizer/review','Проверка организатора'],['organizer/events/new','Создать афишу'],['organizer/scan','Проверка приглашений'],
  ['admin','Управление Jetūna'],['admin/moderation','Модерация'],['favorites','Избранное'],
@@ -56,9 +58,9 @@ if(url&&key){
  cityEvents=events.filter(e=>safeSlug(e.slug)&&e.title)
  for(const e of events){if(!safeSlug(e.slug)||!e.title)continue;e.title=publicTitle(e.title);const when=[e.event_date,e.event_time?.slice(0,5),e.city,e.venue].filter(Boolean).join(' · ')
  const desc=short([when,clean(e.description)].filter(Boolean).join(' — '))
- const data={'@context':'https://schema.org','@type':'Event',name:e.title,startDate:e.event_date,...(e.event_time&&['Москва','Санкт-Петербург'].includes(e.city)?{startDate:e.event_date+'T'+e.event_time.slice(0,5)+':00+03:00'}:{}),eventAttendanceMode:'https://schema.org/OfflineEventAttendanceMode',location:{'@type':'Place',name:e.venue||e.city,address:[e.address,e.city,'Россия'].filter(Boolean).join(', ')},description:clean(e.description)||desc,image:picture(e.cover_image_url),url:SITE+'/events/'+e.slug+'/'}
+ const data={'@context':'https://schema.org','@type':'Event',eventStatus:'https://schema.org/EventScheduled',inLanguage:'ru',name:e.title,startDate:e.event_date,...(e.event_time&&['Москва','Санкт-Петербург'].includes(e.city)?{startDate:e.event_date+'T'+e.event_time.slice(0,5)+':00+03:00'}:{}),eventAttendanceMode:'https://schema.org/OfflineEventAttendanceMode',location:{'@type':'Place',name:e.venue||e.city,address:{'@type':'PostalAddress',streetAddress:e.address||undefined,addressLocality:e.city||undefined,addressCountry:'RU'}},description:clean(e.description)||desc,image:picture(e.cover_image_url),url:SITE+'/events/'+e.slug+'/'}
  // No offers, availability or ticket sales claims. Escape '<' to prevent closing script injection.
- await render('events/'+e.slug,clean(e.title),desc,e.cover_image_url,'<script type="application/ld+json">'+JSON.stringify(data).replace(/</g,'\\u003c')+'</script>')
+ await render('events/'+e.slug,clean(e.title),desc,e.cover_image_url,'<script type="application/ld+json">'+JSON.stringify([data,{'@context':'https://schema.org','@type':'BreadcrumbList',itemListElement:['Главная','Афиша',e.title].map((name,i)=>({'@type':'ListItem',position:i+1,name,item:[SITE+'/',SITE+'/catalog/',data.url][i]}))}]).replace(/</g,'\\u003c')+'</script>')
  }
  try{const [artists,links]=await Promise.all([rest('artists',{select:'slug,display_name,description',published:'eq.true'}),rest('artist_events',{select:'artist_slug,event_id'})]);for(const a of artists){if(!safeSlug(a.slug)||!a.display_name)continue;const ev=cityEvents.find(e=>links.some(l=>l.artist_slug===a.slug&&l.event_id===e.id)&&e.cover_image_url);await render('artists/'+a.slug,a.display_name,short([ev&&[ev.event_date,ev.city,ev.title].filter(Boolean).join(' · '),a.description].filter(Boolean).join(' — '))||'Выступления артиста на Jetūna.',ev?.cover_image_url)}}catch(e){console.warn('[prerender] Artist metadata:',e.message)}
  }catch(e){console.warn('[prerender] Event metadata:',e.message)}

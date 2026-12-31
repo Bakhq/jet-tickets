@@ -1,3 +1,4 @@
+import {reportRows,downloadReport} from '../lib/eventReport.js'
 import Participants from '../components/Participants.jsx'
 import OutreachDrafts from '../components/OutreachDrafts.jsx'
 import { useEffect, useState } from 'react'
@@ -65,7 +66,10 @@ export default function Organizer() {
   const draftCount=events.filter(e=>e.status==='draft').length
   const pendingCount=events.filter(e=>e.status==='pending_review').length
   const rejectedCount=events.filter(e=>e.status==='rejected').length
-  const shown=events.filter(e=>(filter==='all'||(filter==='active'?['active','low'].includes(e.status):e.status===filter))&&e.title.toLowerCase().includes(query.trim().toLowerCase()))
+  const [sort,setSort]=useState('date')
+  const shown=reportRows(events.filter(e=>(filter==='all'||(filter==='active'?['active','low'].includes(e.status):e.status===filter))&&e.title.toLowerCase().includes(query.trim().toLowerCase())),sort)
+  const selectedSold=shown.reduce((n,e)=>n+Number(e.sold||0),0)
+  const selectedValue=shown.reduce((n,e)=>n+Number(e.revenue||0),0)
 
   return (
     <OrganizerShell active="dashboard">
@@ -116,7 +120,7 @@ export default function Organizer() {
               <div className="text-xl sm:text-2xl font-bold text-ink-2">{totalSold.toLocaleString('ru-RU')}</div>
             </div>
             <div className="bg-white border border-border rounded-[13px] sm:rounded-2xl p-3.5 sm:p-5">
-              <div className="text-[11.5px] sm:text-[13px] text-muted mb-2 sm:mb-2.5">Историческая выручка</div>
+              <div className="text-[11.5px] sm:text-[13px] text-muted mb-2 sm:mb-2.5">Продано по текущим ценам</div>
               <div className="text-xl sm:text-2xl font-bold text-ink-2">
                 {totalRevenue.toLocaleString('ru-RU')} ₽
               </div>
@@ -135,7 +139,16 @@ export default function Organizer() {
               <button aria-pressed={filter==='pending_review'} onClick={()=>setFilter('pending_review')} className="secondary-action">На модерации: {pendingCount}</button>
               <button aria-pressed={filter==='rejected'} onClick={()=>setFilter('rejected')} className="secondary-action">На доработку: {rejectedCount}</button>
             </div>
-            <div className="grid gap-3 sm:grid-cols-2"><label className="community-search">Поиск по названию<input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Название мероприятия"/></label><label className="community-search">Статус<select className="w-full border border-border-2 rounded-xl p-3 bg-white" value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">Все события</option><option value="active">Опубликованные</option><option value="pending_review">На модерации</option><option value="rejected">На доработку</option><option value="draft">Черновики</option><option value="completed">Завершённые</option><option value="cancelled">Отменённые</option></select></label></div>
+            <div className="grid gap-3 sm:grid-cols-2"><label className="community-search">Поиск по названию<input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Название мероприятия"/></label><label className="community-search">Статус<select className="w-full border border-border-2 rounded-xl p-3 bg-white" value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">Все события</option><option value="active">Опубликованные</option><option value="low">Мало мест</option><option value="scheduled">Запланировано</option><option value="pending_review">На модерации</option><option value="rejected">На доработку</option><option value="draft">Черновики</option><option value="completed">Завершённые</option><option value="cancelled">Отменённые</option></select></label></div>
+            <div className="flex flex-wrap gap-3 items-center mt-4">
+              <select aria-label="Сортировка событий" className="max-w-full border border-border rounded-xl p-3 bg-white text-ink-2" value={sort} onChange={e=>setSort(e.target.value)}>
+                <option value="date">По дате</option><option value="sold">Сначала больше продаж</option><option value="remaining">Сначала меньше мест</option>
+              </select>
+              <button className="secondary-action" onClick={()=>{setRetry(n=>n+1);retryRefunds(n=>n+1)}}>Обновить</button>
+              <button disabled={!shown.length} className="secondary-action disabled:opacity-50" onClick={()=>downloadReport(shown,STATUS_STYLE)}>Скачать CSV</button>
+            </div>
+            <p role="status" className="mt-4 font-semibold">Событий — {shown.length} · Продано билетов — {selectedSold} · По текущим ценам — {selectedValue.toLocaleString('ru-RU')} ₽</p>
+            <p className="text-sm text-muted mt-1">В отчёт входят события по выбранным фильтрам. Остаток мест рассчитан без временных резервов. Сумма может отличаться от фактических поступлений.</p>
           </div>}
           {(query||filter!=='all')&&<div className="flex flex-wrap gap-3 mb-4 items-center"><span role="status">Найдено: {shown.length}</span>{shown.length>0&&<button className="inline-action" onClick={()=>{setFilter('all');setQuery('')}}>Сбросить фильтры</button>}</div>}
           {events.length === 0 ? (
