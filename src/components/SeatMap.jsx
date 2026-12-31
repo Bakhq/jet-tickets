@@ -1,5 +1,5 @@
 import {useState} from 'react'
-import {useLanguage} from '../lib/language.js'
+import {useLanguage,tajikLabel} from '../lib/language.js'
 
 const colors=['#116459','#8a4523','#4f477d','#305988','#7a3656']
 const money=n=>n.toLocaleString('ru-RU')+' ₽'
@@ -56,7 +56,7 @@ function Seats({groups,layout,tj,booking}){
   <ul className="grid gap-1 my-4 text-sm">
    {sectors.map(g=><li key={g.first} className="flex flex-wrap items-center gap-2">
     <span className="rounded-full w-3 h-3" style={{backgroundColor:g.color}}/>
-    <strong className="break-all">{g.name}</strong> · {money(Number(g.price))} · {t('Ряды','Қаторҳо')} {g.first}–{g.last}
+    <strong className="break-all">{tj?tajikLabel(g.name):g.name}</strong> · {money(Number(g.price))} · {t('Ряды','Қаторҳо')} {g.first}–{g.last}
    </li>)}
   </ul>
   <div className="mx-auto w-4/5 text-center bg-[#103f39] text-white py-2 rounded-t-[50%] mb-4 text-sm">{t('Сцена','Саҳна')}</div>
@@ -73,7 +73,7 @@ function Seats({groups,layout,tj,booking}){
        const price=Number(g.price)
        const limit=booking?.inventory.find(r=>r.tier===g.id)
        const blocked=booking&&!pressed&&(!limit||limit.taken.includes(id)||chosen.length>=10||chosen.filter(s=>s.tier===g.id).length>=limit.remaining)
-       return <button type="button" key={id} disabled={booking?.busy||blocked} aria-pressed={pressed} aria-label={label+' · '+g.name+' · '+money(price)}
+       return <button type="button" key={id} disabled={booking?.busy||blocked} aria-pressed={pressed} aria-label={label+' · '+ (tj?tajikLabel(g.name):g.name) +' · '+money(price)}
         style={{backgroundColor:blocked?'#c5c8ca':pressed?'#70edcc':g.color,color:blocked?'#404449':pressed?'#102f2b':'white',marginLeft:layout.aisle&&i===Math.ceil(columns/2)?20:0}}
         className="h-10 w-10 rounded-t-xl rounded-b-md text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-1"
         onClick={()=>toggle({id,row,pos:i+1,price,tier:g.id})}>{pressed?'✓':i+1}</button>

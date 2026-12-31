@@ -124,12 +124,12 @@ export default function EventDetail() {
     return false
   }
 
-  useEffect(()=>{if(event?.status==='active')setSeo('/events/'+event.id,event.title+' — Jetūna',[event.date,event.city,event.description].filter(Boolean).join(' · ').slice(0,200),event.coverImageUrl)},[event])
+  useEffect(()=>{if(event?.status==='active')setSeo('/events/'+event.id,t(event.title)+' — Jetūna',[event.date,event.city,t(event.description)].filter(Boolean).join(' · ').slice(0,200),event.coverImageUrl)},[event,lang])
   const notes = publicNotes(event?.notes)
   const publicUrl = event ? 'https://jetona.ru/events/'+encodeURIComponent(event.id)+'/' : ''
   const openShare = () => {if(event?.status==='active')setShareOpen(true)}
   const shareToTarget = (target) => {
-    window.open(target.href(publicUrl, `${event.title} — ${eventDate(event,lang)}, ${event.time} · ${event.city}`), '_blank', 'noopener,noreferrer')
+    window.open(target.href(publicUrl, `${t(event.title)} — ${eventDate(event,lang)}, ${event.time} · ${event.city}`), '_blank', 'noopener,noreferrer')
     setShareOpen(false)
   }
   useEffect(()=>{
@@ -197,7 +197,7 @@ export default function EventDetail() {
         <div className="premium-detail-hero">
           <div className="premium-detail-copy">
             <p className="premium-detail-category">{t(event.category)}{event.ageRating ? ' · '+event.ageRating : ''}</p>
-            <h1>{event.title}</h1>
+            <h1>{t(event.title)}</h1>
             <div className="premium-detail-meta">
               <p><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/></svg><span>{eventDate(event,lang)}{event.time ? ' · '+event.time : ''}</span></p>
               <p><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg><span>{[event.city, event.venue, event.address].filter(Boolean).join(' · ')}</span></p>
@@ -242,11 +242,12 @@ export default function EventDetail() {
       <div className="premium-detail-content max-w-[1440px] mx-auto w-full px-5 sm:px-12 py-8 sm:py-14 grid lg:grid-cols-[1.6fr_1fr] gap-8 sm:gap-12 items-start">
         {/* LEFT */}
         <div className="order-2 lg:order-1 min-w-0">
+          {event.id==='bakhrom-kodir-kvartirnik-2027' && event.layout?.columns===0 && <p className="mb-4 font-bold">{t('Свободная рассадка')}</p>}
           <EventLineup event={event} dates={dates}/>
           {!event.freeRegistrationEnabled&&<div id={event.holdsEnabled&&event.organizerId!==user?.id?'event-booking':undefined} tabIndex={-1}><TicketHold key={event.dbId+user?.id} event={event} user={user}/></div>}
           <div className="text-lg sm:text-[22px] font-bold text-ink-2 mb-3 sm:mb-4">{t('О событии')}</div>
           <p className="text-sm sm:text-[15px] leading-[1.7] text-[#4A473F] mb-7 sm:mb-8">
-            {event.description || t('Организатор пока не добавил описание.')}
+            {t(event.description) || t('Организатор пока не добавил описание.')}
           </p>
 
           {notes.length > 0 && <>
@@ -254,7 +255,7 @@ export default function EventDetail() {
           <div className="flex flex-col gap-2.5 sm:gap-3 mb-7 sm:mb-8">
             {notes.map((note) => (
               <div key={note} className="text-[13.5px] sm:text-sm leading-relaxed text-[#4A473F]">
-                — {note}
+                — {t(note)}
               </div>
             ))}
           </div>
@@ -347,7 +348,7 @@ export default function EventDetail() {
           <div role="dialog" aria-modal="true" aria-label={t('Поделиться афишей')} className="bg-white rounded-2xl p-6 max-w-[340px] w-full max-h-[90dvh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <div className="text-base font-semibold text-ink-2 mb-4 text-center">{t('Поделиться афишей')}</div>
             <div className="flex flex-col gap-2">
-              {typeof navigator.share==='function'&&<button className="secondary-action" onClick={()=>{navigator.share({title:event.title,text:eventDate(event,lang),url:publicUrl}).catch(()=>{});setShareOpen(false)}}>{t('Другие приложения')}</button>}
+              {typeof navigator.share==='function'&&<button className="secondary-action" onClick={()=>{navigator.share({title:t(event.title),text:eventDate(event,lang),url:publicUrl}).catch(()=>{});setShareOpen(false)}}>{t('Другие приложения')}</button>}
               {SHARE_TARGETS.map((target) => (
                 <button
                   key={target.key}

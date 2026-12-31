@@ -85,7 +85,7 @@ export default function Home() {
             className="plus-lead premium-featured-event premium-hero" to={'/events/'+lead.id}>
             <div className="hero-copy">
               <p className="hero-kicker"><span/>{index===0?t('Ближайшее событие'):t('Афиша событий')} · {lead.city}</p>
-              <h1>{lead.title}</h1>
+              <h1>{t(lead.title)}</h1>
               <div className="lead-when">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="4"/><path d="M7 3v4m10-4v4M3 10h18M7 15h4"/></svg>
                 <div><p className="plus-date">{eventDate(lead,lang)}{lead.time?' · '+lead.time:''}</p>
@@ -156,7 +156,7 @@ export default function Home() {
 
         <section className="discovery-section organizer-section">
           <div className="organizer-editorial">
-            <div><h2>{t('Соберите своих людей.')}</h2><p>{t('Организуете концерт, культурный вечер или турнир? Разместите событие, чтобы о нём узнали.')}</p><Link className="primary-action" to="/organizer">{t('Организаторам')} <span aria-hidden="true">↗</span></Link></div>
+            <div><h2>{t('Соберите своих людей.')}</h2><p>{t('Организуете концерт, культурный вечер или турнир? Разместите событие, чтобы о нём узнали.')}</p><Link className="primary-action" to="/organizer">{t('Разместить мероприятие')} <span aria-hidden="true">↗</span></Link></div>
             <div className="organizer-mark" aria-hidden="true"><JetLogo dark size={66} textClass="text-5xl" /></div>
           </div>
         </section>
