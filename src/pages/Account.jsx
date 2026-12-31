@@ -539,7 +539,7 @@ export default function Account() {
           {section==='recommendations' && user && <Audience key={user.id+section} uid={user.id} mode={section}/>}
           {section === 'security' && user && <AccountSecurity key={user.id}/>}
           {section==='team' && user && <EventTeam key={user.id} uid={user.id}/>}
-          {section === 'profile' && <>{user && <TelegramLink key={user.id} lang={lang}/>}<ProfileSection /></>}
+          {section === 'profile' && <>{user && <TelegramLink key={user.id} lang={lang} organizer={profile?.role==='organizer'}/>}<ProfileSection /></>}
           {section === 'payments' && <PaymentsSection />}
         </div>
       </div>
