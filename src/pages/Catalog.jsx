@@ -53,7 +53,7 @@ export default function Catalog({region}) {
   const schedule=params.get('view')==='schedule'
   const available=useMemo(()=>{
     const matches=searchFor(query)
-    const list=events.filter(e=>(!city||e.city===city)&&(!category||e.category===category)&&(!free||e.freeRegistrationEnabled)&&(!budget||e.freeRegistrationEnabled||(e.priceFrom>0&&e.priceFrom<=budget))&&matches(e.title,e.city,e.venue,e.category,CATEGORY_LABELS[e.category],tajikLabel(e.category),tajikLabel(CATEGORY_LABELS[e.category]),e.description,e.id,...(index.get(e.dbId)||[])))
+    const list=events.filter(e=>(!city||e.city===city)&&(!category||e.category===category)&&(!free||e.freeRegistrationEnabled)&&(!budget||e.freeRegistrationEnabled||(e.priceFrom>0&&e.priceFrom<=budget))&&matches(e.title,tajikLabel(e.title),tajikLabel(e.description),e.city,e.venue,e.category,CATEGORY_LABELS[e.category],tajikLabel(e.category),tajikLabel(CATEGORY_LABELS[e.category]),e.description,e.id,...(index.get(e.dbId)||[])))
     return list.sort((a,b)=>(a.rawDate||'').localeCompare(b.rawDate||'') || (a.time||'').localeCompare(b.time||''))
   },[events,city,category,query,free,index,budget])
   const filtered=useMemo(()=>{

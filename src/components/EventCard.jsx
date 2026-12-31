@@ -17,7 +17,7 @@ export default function EventCard({event, featured = false}) {
     <div className="editorial-event-info">
       {featured && <p className="premium-event-category">{t(CATEGORY_LABELS[event.category]||event.category)}</p>}
       <p className="event-meta">{eventDate(event,lang)}{event.time ? ' · '+event.time : ''}</p>
-      <h3>{event.title}</h3>
+      <h3>{t(event.title)}</h3>
       <p className="event-location">{event.city}{event.venue?' · '+event.venue:''}</p>
        <Stock event={event} lang={lang}/>
        {remaining(event)!==0 && !event.freeRegistrationEnabled && event.priceFrom>0 && <p className="mt-2 text-sm font-medium">{lang==='tg'?'Фурӯш ҳанӯз оғоз нашудааст':'Продажи ещё не открыты'}</p>}
