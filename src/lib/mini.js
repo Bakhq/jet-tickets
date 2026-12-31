@@ -1,0 +1,20 @@
+// Launch hints only. Never pass Telegram launch data to auth or analytics.
+function launch(){
+  if(typeof window==='undefined'||window.top!==window.self||window.location.pathname!=='/')return
+  const params=new URLSearchParams(window.location.search)
+  const lang=params.get('mini')
+  if(lang!=='ru'&&lang!=='tj')return
+  const slug=params.get('event')||''
+  const path=/^[a-z0-9][a-z0-9-]{0,159}$/i.test(slug)?'/events/'+slug:'/'
+  window.history.replaceState(null,'',path)
+  return lang
+}
+export const miniLang=launch()
+
+export function postNative(eventType,eventData={}){
+  try{
+    if(window.TelegramWebviewProxy?.postEvent){
+      window.TelegramWebviewProxy.postEvent(eventType,JSON.stringify(eventData))
+    }else window.external?.notify?.(JSON.stringify({eventType,eventData}))
+  }catch{/* Navigation also works without a native bridge. */}
+}
