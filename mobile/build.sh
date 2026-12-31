@@ -19,7 +19,7 @@ p=Path("android/app/src/main/AndroidManifest.xml")
 s=p.read_text().replace("</manifest>",'<uses-permission android:name="android.permission.CAMERA" /><uses-feature android:name="android.hardware.camera" android:required="false" /></manifest>')
 p.write_text(s.replace('android:allowBackup="true"','android:allowBackup="false"'))
 g=Path('android/app/build.gradle')
-g.write_text(g.read_text().replace('versionCode 1','versionCode 73').replace('versionName "1.0"','versionName "1.0.73"'))
+g.write_text(g.read_text().replace('versionCode 1','versionCode 74').replace('versionName "1.0"','versionName "1.0.74"'))
 ANDROID
   if [[ "${STORE_BUILD:-}" == 1 ]]; then
     (cd android && ./gradlew assembleRelease bundleRelease testReleaseUnitTest --no-daemon)
@@ -29,6 +29,12 @@ ANDROID
     cp android/app/build/outputs/bundle/release/app-release.aab preview/unsigned.aab
     "$sdk/aapt" dump badging preview/unsigned.apk >preview/manifest.txt
     grep -q "targetSdkVersion:'36'" preview/manifest.txt
+    grep -q "name='ru.jetona.app' versionCode='74'" preview/manifest.txt
+    "$sdk/zipalign" -c -P 16 4 preview/unsigned.apk
+    unzip -tq preview/unsigned.aab
+    mkdir -p preview/listing
+    cp mobile/listing/*.txt preview/listing/
+    (cd preview && sha256sum unsigned.apk unsigned.aab > SHA256SUMS)
     exit 0
   fi
   (cd android && ./gradlew assembleDebug --no-daemon)

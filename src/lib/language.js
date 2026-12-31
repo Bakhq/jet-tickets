@@ -1,3 +1,4 @@
+import {extraTj} from './extraTj.js'
 import {miniLang} from './mini.js'
 import {accountLanguage} from './accountLanguage.js'
 import {useSyncExternalStore} from 'react'
@@ -5,14 +6,17 @@ const key='jetuna:language'
 let language='ru'
 try{if(localStorage.getItem(key)==='tg')language='tg'}catch{/* storage can be disabled */}
 if(miniLang)language=miniLang==='tj'?'tg':'ru'
+if(typeof document!=='undefined')document.documentElement.lang=language
 const listeners=new Set()
 function subscribe(fn){listeners.add(fn);return ()=>listeners.delete(fn)}
 export function switchLanguage(){
   language=language==='ru'?'tg':'ru'
   try{localStorage.setItem(key,language)}catch{/* in-memory fallback */}
+  document.documentElement.lang=language
   listeners.forEach(fn=>fn())
 }
 const tg={
+ ...extraTj,
  'Разместить мероприятие':'Илова кардани чорабинӣ',
  'События, которые вы хотите сохранить.':'Чорабиниҳое, ки мехоҳед нигоҳ доред.',
  'Свободная рассадка':'Интихоби ҷой озод аст',
