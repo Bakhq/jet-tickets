@@ -1,4 +1,9 @@
-// Launch hints only. Never pass Telegram launch data to auth or analytics.
+let launchData=''
+export function consumeLaunch(){
+  const raw=launchData
+  launchData=''
+  return raw
+}
 function launch(){
   if(typeof window==='undefined'||window.top!==window.self||window.location.pathname!=='/')return
   const params=new URLSearchParams(window.location.search)
@@ -6,6 +11,7 @@ function launch(){
   if(lang!=='ru'&&lang!=='tj')return
   const slug=params.get('event')||''
   const path=/^[a-z0-9][a-z0-9-]{0,159}$/i.test(slug)?'/events/'+slug:'/'
+  launchData=new URLSearchParams(window.location.hash.slice(1)).get("tgWebAppData")||""
   window.history.replaceState(null,'',path)
   return lang
 }
