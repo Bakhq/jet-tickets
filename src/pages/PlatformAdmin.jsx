@@ -1,3 +1,4 @@
+import {FeedbackQueue} from '../components/AudienceFeedback.jsx'
 import ConcertTransfer from '../components/ConcertTransfer.jsx'
 import SeatMap from '../components/SeatMap.jsx'
 import AdminTelegram from '../components/AdminTelegram.jsx'
@@ -55,6 +56,7 @@ function AdminWorkspace(){
  {queue.length?queue.map(e=><ReviewCard key={e.id} event={e} busy={busy} onDecision={decide} pricingEvent={state.priceEvents.find(p=>p.id===e.id)} onPricing={setSelectedPriceEvent}/>):<div className="events-empty"><h3>{state.events.length?'Нет заявок по поиску':'Нет заявок на рассмотрении'}</h3></div>}
  <AdminTicketPrices events={state.priceEvents} selectedId={selectedPriceEvent} onSelect={id=>{setSelectedPriceEvent(id);setPriceFeedback(null)}} busy={busy} onSave={savePrice} feedback={priceFeedback} onReload={()=>{setPriceFeedback(null);setRetry(x=>x+1)}}/>
  </>}
+ <FeedbackQueue/>
  <div className="mt-10"><WorkspaceAnalytics admin revision={retry}/></div>
  </main><Footer/></div>
 }

@@ -3,7 +3,7 @@ import {Link} from 'react-router-dom'
 import {supabase} from '../lib/supabaseClient.js'
 import Audience from './Audience.jsx'
 
-const categories={24:'За сутки',2:'За два часа',change:'Изменения афиши',cancel:'Отмена',points:'Баллы',feed:'Афиши по подпискам'}
+const categories={reviews:'Решения по отзывам',24:'За сутки',2:'За два часа',change:'Изменения афиши',cancel:'Отмена',points:'Баллы',feed:'Афиши по подпискам'}
 function schedule(s){
  return [s.day?.split('-').reverse().join('.'),s.time&&s.time+' МСК',s.city,s.venue,s.address].filter(Boolean).join(' · ')
 }
@@ -12,6 +12,7 @@ function read(key){
 }
 export default function NotificationCenter({uid}){
  const key='jetuna:notifications:1:'+uid
+ const [reviews,setReviews]=useState([])
  const [prefs,setPrefs]=useState(()=>read(key))
  const [data,setData]=useState(null),[failed,fail]=useState(false),[retry,reload]=useState(0)
  const [temporary,warn]=useState(false)
@@ -28,6 +29,8 @@ export default function NotificationCenter({uid}){
     const r=await supabase.rpc('notification_center',{},{get:true})
     if(r.error||!Array.isArray(r.data?.events)||!Array.isArray(r.data?.cards))throw Error()
     if(live){setData(r.data);fail(false)}
+    const updates=await supabase.rpc('audience_feedback',{action:'updates'})
+    if(live&&Array.isArray(updates.data))setReviews(updates.data)
    }catch{if(live)fail(true)}finally{pending=false}
   }
   load()
@@ -35,7 +38,7 @@ export default function NotificationCenter({uid}){
   document.addEventListener('visibilitychange',load)
   return ()=>{live=false;clearInterval(timer);document.removeEventListener('visibilitychange',load)}
  },[retry])
- const rows=[]
+ const rows=prefs.off?.reviews?[]:reviews.map(r=>({id:'review/'+r.id+'/'+r.decided,title:r.state==='published'?'Ваш отзыв опубликован':'Отзыв не опубликован',body:r.title,slug:r.slug}))
  for(const event of data?.events||[]){
   for(const kind of [event.kind,event.hours].filter(Boolean)){
    if(prefs.off?.[kind])continue
@@ -72,8 +75,10 @@ export default function NotificationCenter({uid}){
   </details>
   {temporary&&<p>Браузер не сохранил настройки. Они действуют до обновления страницы.</p>}
   {failed?<p role="alert">Не удалось обновить уведомления. Повторите проверку.</p>:!data?<p>Проверяем события…</p>:!rows.length?<p>Новых изменений и напоминаний нет.</p>:null}
-  {rows.filter(unread).length>1&&<button className="secondary-action" onClick={()=>mark(rows)}>Прочитать все события и баллы</button>}
+  {rows.filter(unread).length>1&&<button className="secondary-action" onClick={()=>mark(rows)}>Отметить все прочитанными</button>}
   {rows.map(r=><article key={r.id} className={'rounded-2xl p-4 border break-words '+(unread(r)?'bg-teal/10':'bg-white')}>
+   <div className="text-xs tracking-wide font-semibold mb-2">Jetūna · Уведомления</div>
+   {r.slug&&<Link className="underline mr-3" to={'/events/'+encodeURIComponent(r.slug)}>К отзывам</Link>}
    <strong className={r.event?.kind==='cancel'?'text-danger':''}>{r.title}</strong>
    <p className="my-1">{r.body}</p>
    {r.event&&<>

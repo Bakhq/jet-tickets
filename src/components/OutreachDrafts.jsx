@@ -1,3 +1,5 @@
+import CampaignLetter from './CampaignLetter.jsx'
+import {giftCode} from '../lib/campaignLetter.js'
 import PromoReport from './PromoReport.jsx'
 import GuestPass from './GuestPass.jsx'
 import {useLanguage,switchLanguage} from '../lib/language.js'
@@ -26,6 +28,12 @@ export default function OutreachDrafts({events}){
 
 function DraftList({id,event}){
  const {t,lang}=useLanguage()
+ const [mode,choose]=useState('promo'),[info,setInfo]=useState(null)
+ useEffect(()=>{
+  let live=true
+  supabase.from('events').select('slug,holds_enabled').eq('id',id).maybeSingle().then(({data})=>{if(live)setInfo(data)})
+  return ()=>{live=false}
+ },[id])
  const active=['active','low'].includes(event.status)
  const refresh=()=>reload(n=>n+1)
  const [rows,setRows]=useState(null),[notice,report]=useState(''),[busy,lock]=useState(false)
@@ -43,9 +51,11 @@ function DraftList({id,event}){
    e.preventDefault()
    if(busy)return
    const form=e.currentTarget,fields=new FormData(form)
-   const name=fields.get('label').trim()
-   const label=guest?name:name.toUpperCase()
-   const kind=guest?'guest':fields.get('kind')
+   const name=String(fields.get('label')||'').trim()
+   const label=guest?name:mode==='gift'?giftCode():mode==='partner'?'REF-'+name.toUpperCase():name.toUpperCase()
+   if(!guest&&mode==='partner'&&!/^[A-Z0-9_-]{3,26}$/.test(name.toUpperCase()))return report('Укажите код партнёра от 3 до 26 символов.')
+   if(!guest&&mode==='promo'&&/^(GIFT|REF)-/.test(label))return report('Для этого префикса выберите сертификат или партнёра.')
+   const kind=guest?'guest':mode==='gift'?'rub':fields.get('kind')
    const amount=guest?null:Number(fields.get('amount'))
    if(!label||(!guest&&!/^[A-Z0-9_-]{3,30}$/.test(label)))return report('Проверьте имя или код. Для кода используйте от 3 до 30 латинских букв, цифры, дефис или подчёркивание.')
    if(!guest&&(!Number.isInteger(amount)||amount<1||amount>(kind==='percent'?100:1000000)))return report('Укажите целую скидку от 1 до 100 % или до 1 000 000 ₽.')
@@ -83,14 +93,23 @@ function DraftList({id,event}){
   <div className="flex flex-wrap gap-2">{['Промокоды','Список гостей'].map((title,i)=>
    <button key={title} disabled={busy} aria-pressed={guest===!!i} className={guest===!!i?'primary-action':'secondary-action'}
     onClick={()=>{toggle(!!i);filter('');report('')}}>{t(title)}</button>)}</div>
+  {!guest&&active&&info?.slug&&<CampaignLetter event={event} slug={info.slug}/>}
+  {!guest&&<div className="my-4 space-y-3">
+    <select className="w-full rounded-xl p-3 border" aria-label="Вид предложения" value={mode} onChange={e=>{choose(e.target.value);report('')}}>
+     <option value="promo">Обычная скидка</option><option value="gift">Подарочный сертификат на скидку</option><option value="partner">Партнёрский код</option>
+    </select>
+    {mode==='gift'&&<p>Одно применение на всю бронь. После создания включите код и передайте сертификат лично. Остаток не переносится.</p>}
+    {mode==='partner'&&<p>Назначьте каждому партнёру отдельный код. После активации откройте ссылку под кодом. Скидка учитывается при применении к брони.</p>}
+    {info&&!info.holds_enabled&&<p role="status">Бронирование с промокодами для этого события отключено. Подготовленные коды пока нельзя применить.</p>}
+  </div>}
   {!guest&&<PromoReport eventId={id}/>}
   {guest&&(active?<GuestPass event={event} onUsed={refresh}/>:<p>{t('QR доступен после публикации события.')}</p>)}
-  <form key={String(guest)} onSubmit={save} className="culture-form my-4">
+  <form key={String(guest)+mode} onSubmit={save} className="culture-form my-4">
    <fieldset disabled={busy} className="min-w-0 grid gap-3 sm:grid-cols-2">
-    <label>{guest?t('Имя гостя'):t('Промокод')}<input name="label" required maxLength={guest?80:30} placeholder={guest?t('Имя и фамилия'):'JETUNA10'}/></label>
-    {!guest&&<><label>{t('Размер скидки')}<input name="amount" type="number" min="1" max="1000000" required/></label>
-     <label>{t('Единица скидки')}<select name="kind"><option value="percent">{t('Проценты')}</option><option value="rub">{t('Рубли')}</option></select></label></>}
-    <button className="primary-action">{guest?t('Добавить гостя'):t('Сохранить промокод')}</button>
+    {(guest||mode!=='gift')&&<label>{guest?t('Имя гостя'):mode==='partner'?'Код партнёра':t('Промокод')}<input name="label" required maxLength={guest?80:30} placeholder={guest?t('Имя и фамилия'):'JETUNA10'}/></label>}
+    {!guest&&<><label>{mode==='gift'?'Номинал в рублях':t('Размер скидки')}<input name="amount" type="number" min="1" max="1000000" required/></label>
+     {mode!=='gift'&&<label>{t('Единица скидки')}<select name="kind"><option value="percent">{t('Проценты')}</option><option value="rub">{t('Рубли')}</option></select></label>}</>}
+    <button className="primary-action">{guest?t('Добавить гостя'):mode==='gift'?'Создать сертификат':t('Сохранить промокод')}</button>
    </fieldset>
   </form>
   <div role="status">{t(notice)}</div>
@@ -102,6 +121,7 @@ function DraftList({id,event}){
     {!guest&&<button disabled={busy} className="secondary-action" onClick={()=>activate(r)}>
      {r.promo_active?(lang==='tg'?'Ғайрифаъол кардан':'Отключить код'):(lang==='tg'?'Фаъол кардан':'Включить код')}
     </button>}
+    {!guest&&r.promo_active&&active&&info?.slug&&<CampaignLetter event={event} slug={info.slug} row={r} previewOnly={!info.holds_enabled}/>}
     {!guest&&<PromoSettings row={r} update={values=>setRows(old=>old.map(item=>item.id===r.id?{...item,...values}:item))}/>}
     {guest&&active&&!r.admitted_at&&<GuestPass event={event} row={r} onUsed={refresh}/>}
     {r.admitted_at?<strong>{t('Вход отмечен')}</strong>:<button disabled={busy} className="text-danger"  onClick={()=>remove(r)}>{t('Удалить')}</button>}

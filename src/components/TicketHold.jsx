@@ -1,3 +1,4 @@
+import {partnerCode} from '../lib/campaignLetter.js'
 import {useCallback,useEffect,useRef,useState} from 'react'
 import {Link,useLocation} from 'react-router-dom'
 import {supabase} from '../lib/supabaseClient.js'
@@ -18,6 +19,7 @@ export default function TicketHold({event,user}){
 }
 
 function Booking({event,tj}){
+ const partner=partnerCode(useLocation().search)
  const t=(ru,tg)=>tj?tg:ru
  const [data,set]=useState(null),[notice,report]=useState(''),[busy,lock]=useState(false)
  const [time,tick]=useState(Date.now())
@@ -98,7 +100,7 @@ function Booking({event,tj}){
     const code=new FormData(e.currentTarget).get('code').trim()
     if(code)run('promo',{id:data.id,code})
    }}>
-    <input required maxLength={30} name="code" className="min-w-0 border rounded-xl p-2" aria-label={t('Промокод','Рамзи тахфиф')} placeholder={t('Промокод','Рамзи тахфиф')}/>
+    <input key={partner} defaultValue={partner} required maxLength={30} name="code" className="min-w-0 border rounded-xl p-2" aria-label={t('Промокод','Рамзи тахфиф')} placeholder={t('Промокод','Рамзи тахфиф')}/>
     <button disabled={busy} className="secondary-action">{t('Применить','Татбиқ кардан')}</button>
    </form>}
    <strong>{t('Итого','Ҳамагӣ')} · {money(data.units.reduce((sum,u)=>sum+u.price,0)-(data.discount||0))}</strong>
