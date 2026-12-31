@@ -5,6 +5,7 @@ import {Footer} from '../components/Footer.jsx'
 import {installAvailable,appInstalled,subscribeInstall,requestInstall} from '../lib/pwa.js'
 const installState=()=>appInstalled()?'installed':installAvailable()?'available':'manual'
 export default function Install(){
+ const apple=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)
  const state=useSyncExternalStore(subscribeInstall,installState)
  const [notice,setNotice]=useState(''),[busy,setBusy]=useState(false)
  async function install(){
@@ -20,12 +21,12 @@ export default function Install(){
   <Link className="breadcrumb" to="/">Главная /</Link>
   <section className="community-hero jet-install-hero">
    <div><img src="/pwa/icon-192.png" alt="Jetūna" width="76" height="76" className="rounded-2xl mb-4"/><h1>Jetūna всегда под рукой</h1><p>Добавьте афишу на главный экран смартфона — без магазина приложений.</p></div>
-   {state==='installed'?<div><p role="status">Jetūna установлена.</p><Link className="primary-action mt-3" to="/catalog">Открыть афишу ↗</Link></div>:state==='available'?<button className="primary-action" disabled={busy} onClick={install}>{busy?'Подождите…':'Установить Jetūna'}</button>:<a className="primary-action" href="#install-instructions">Как установить ↓</a>}
+   {state==='installed'?<div><p role="status">Jetūna установлена.</p><Link className="primary-action mt-3" to="/catalog">Открыть афишу ↗</Link></div>:state==='available'?<button className="primary-action" disabled={busy} onClick={install}>{busy?'Подождите…':'Установить Jetūna'}</button>:<a className="primary-action" href="#install-instructions">{apple?'Установка на iPhone и iPad ↓':'Как установить ↓'}</a>}
   </section>
   {notice&&state!=='installed'&&<p role="status" className="mt-4">{notice}</p>}
   {state!=='installed'&&<div id="install-instructions" className="community-grid mt-8 scroll-mt-6">
    <article className="review-row"><h2 className="text-xl font-semibold">iPhone и iPad</h2><ol className="mt-3 list-decimal pl-5 space-y-2"><li>Откройте jetona.ru в Safari.</li><li>Нажмите «Поделиться».</li><li>Выберите «На экран Домой» и подтвердите добавление.</li></ol></article>
-   <article className="review-row"><h2 className="text-xl font-semibold">Android и компьютер</h2><ol className="mt-3 list-decimal pl-5 space-y-2"><li>Откройте jetona.ru в Chrome или другом поддерживаемом браузере.</li><li>В меню браузера выберите «Установить приложение» или «Добавить на главный экран».</li></ol></article>
+   <article style={{order:apple?0:-1}} className="review-row"><h2 className="text-xl font-semibold">Android и компьютер</h2><ol className="mt-3 list-decimal pl-5 space-y-2"><li>Откройте jetona.ru в Chrome или другом поддерживаемом браузере.</li><li>В меню браузера выберите «Установить приложение» или «Добавить на главный экран».</li></ol></article>
   </div>}
   <p className="text-sm text-muted-2 mt-5">Для актуальной афиши, регистрации и личного кабинета требуется интернет. После загрузки афиши без сети доступны поиск и расписание до 200 событий в течение семи дней. Билеты и данные профиля в эту копию не входят.</p>
  </main><Footer/></div>

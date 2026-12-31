@@ -1,0 +1,35 @@
+@media(max-width:1279px){
+  .jet-header #jet-mobile-menu {
+    max-height:calc(100vh - 180px);
+    max-height:calc(100dvh - 180px - env(safe-area-inset-bottom) - env(safe-area-inset-top));
+    overflow-y:auto;
+    overscroll-behavior:contain;
+    -webkit-overflow-scrolling:touch;
+    scroll-padding-block:12px;
+  }
+  .jet-header #jet-mobile-menu a {
+    flex:none;
+    display:flex;
+    align-items:center;
+    gap:10px;
+    min-height:46px;
+  }
+  .jet-header #jet-mobile-menu a[aria-current=page]{
+    background:rgba(51,186,159,.16);border-radius:12px;font-weight:650;
+  }
+  .jet-header .premium-menu-toggle,.jet-header .jet-header-icon{
+    min-height:44px;
+  }
+  .jet-header .jet-mobile-dock a{min-height:44px;touch-action:manipulation}
+  .jet-header :is(#jet-mobile-menu,.jet-mobile-dock) a:focus-visible{
+    outline:2px solid currentColor;outline-offset:-3px
+  }
+  @media(max-height:360px){
+    .jet-header #jet-mobile-menu{max-height:48vh;max-height:48dvh}
+  }
+}
+@media(max-width:760px){
+  #install-instructions{grid-template-columns:minmax(0,1fr);scroll-margin-top:96px}
+  #install-instructions .review-row{min-width:0;overflow-wrap:anywhere}
+  .jet-install-hero .primary-action{min-height:48px;justify-content:center;width:100%}
+}

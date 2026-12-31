@@ -1,3 +1,4 @@
+import './MobileNavigation.css'
 import Appearance from './Appearance.jsx'
 import {useLanguage,switchLanguage} from '../lib/language.js'
 import { useEffect, useRef, useState } from 'react'
@@ -71,8 +72,9 @@ export default function Header({ variant = 'public', active }) {
     const resize=()=>{if(mq.matches)setMenuOpen(false)}
     document.addEventListener('keydown',dismiss)
     document.addEventListener('pointerdown',outside)
-    mq.addEventListener('change',resize)
-    return()=>{document.removeEventListener('keydown',dismiss);document.removeEventListener('pointerdown',outside);mq.removeEventListener('change',resize)}
+    if(mq.addEventListener)mq.addEventListener('change',resize)
+    else mq.addListener?.(resize)
+    return()=>{document.removeEventListener('keydown',dismiss);document.removeEventListener('pointerdown',outside);if(mq.removeEventListener)mq.removeEventListener('change',resize);else mq.removeListener?.(resize)}
   },[menuOpen])
   const close=()=>setMenuOpen(false)
   return <header ref={header} className="jet-header bg-cream relative">
