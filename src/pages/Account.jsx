@@ -487,6 +487,7 @@ export default function Account() {
           {['tickets','registrations','payments'].includes(section)&&<Link className="inline-block underline mb-4 text-teal-deep" to={'/help?topic='+({tickets:'ticket',registrations:'registration',payments:'payment'}[section])}>{lang==='tg'?'Кумак ба тамошобинон':'Помощь по разделу'} ↗</Link>}
           {section === 'tickets' && (
             <>
+              {user && !user.is_anonymous && <Link className="inline-block underline mb-4" to="/account/transfer-test">{lang==='tg'?'Интиқоли мустақим · озмоиш':'Прямой перевод · тест'}</Link>}
               {user && !user.is_anonymous && <ActiveHolds key={user.id} />}
               <div className="flex gap-5 sm:gap-7 border-b border-border mb-5 sm:mb-7">
                 <button
@@ -540,7 +541,7 @@ export default function Account() {
           {section === 'security' && user && <AccountSecurity key={user.id}/>}
           {section==='team' && user && <EventTeam key={user.id} uid={user.id}/>}
           {section === 'profile' && <>{user && <TelegramLink key={user.id} lang={lang} organizer={profile?.role==='organizer'}/>}<ProfileSection /></>}
-          {section === 'payments' && <PaymentsSection />}
+          {section === 'payments' && <><Link className="secondary-action mb-4" to="/account/transfer-test">Прямой перевод · тест</Link><PaymentsSection /></>}
         </div>
       </div>
 

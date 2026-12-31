@@ -24,6 +24,7 @@ import { Footer } from './components/Footer.jsx'
 const AdminMfaGate=lazy(()=>import('./components/AdminMfaGate.jsx'))
 const Archive=lazy(()=>import('./pages/Archive.jsx'))
 const Help=lazy(()=>import('./pages/Help.jsx'))
+const TransferLab=lazy(()=>import('./pages/TransferLab.jsx'))
 const Account=lazy(()=>import('./pages/Account.jsx'))
 const OrganizerAnalytics=lazy(()=>import('./pages/OrganizerAnalytics.jsx'))
 const Organizer=lazy(()=>import('./pages/Organizer.jsx'))
@@ -131,6 +132,7 @@ export default function App() {
       <Suspense fallback={<FullPageLoading/>}>
       <ScrollToTop />
       <Routes>
+        <Route path="/account/transfer-test" element={<RequireAuth><TransferLab/></RequireAuth>}/>
         <Route path="/" element={<Home />} />
         {CITY_PAGES.map(region=><Route key={region.path} path={region.path} element={<Catalog region={region}/>}/>)}
         <Route path="/catalog" element={<Catalog />} />

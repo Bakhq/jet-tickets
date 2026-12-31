@@ -69,6 +69,7 @@ export default function Organizer() {
 
   return (
     <OrganizerShell active="dashboard">
+      <Link className="secondary-action mb-4" to="/account/transfer-test">Прямой перевод · тест</Link>
       <div className="flex items-center justify-between gap-4 flex-wrap mb-6 sm:mb-8">
         <div className="text-xl sm:text-[28px] font-bold tracking-tight text-ink-2">Мои мероприятия</div>
         <Link
