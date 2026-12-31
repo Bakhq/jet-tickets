@@ -1,5 +1,6 @@
 import {useEffect,useRef,useState} from 'react'
-import {Link} from 'react-router-dom'
+import qrcode from '../vendor/qrcode.mjs'
+import {Link,useLocation} from 'react-router-dom'
 import {supabase} from '../lib/supabaseClient.js'
 
 const banks={sber:'Сбербанк',tbank:'Т-Банк'}
@@ -22,7 +23,32 @@ function Clock({until}){
  const s=Math.max(0,Math.floor((until-now)/1000))
  return <strong>{s?'Резерв '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0'):'Время вышло. Не переводите деньги. Обновите статус.'}</strong>
 }
+function TrialTicket({code}){
+ const [image,show]=useState('')
+ function simulate(){
+   const qr=qrcode(0,'M')
+   qr.addData('JETUNA:TEST:NOT-VALID:'+code,'Byte')
+   qr.make()
+   show(qr.createDataURL(6,24))
+ }
+ return <section className="p-5 rounded-2xl space-y-3" style={{background:'#063f36',color:'white'}}>
+   <strong>ТЕСТ · Без списания денег</strong>
+   <p>Заказ {code} · Сумма для проверки 2 000 ₽</p>
+   {image?<div role="status">
+     <h2 className="text-xl font-bold">Тест пройден · QR сформирован</h2>
+     <img className="my-3" src={image} alt="Тестовый QR, недействителен для входа"/>
+     <p>Тестовый билет не даёт права на вход. Реальный заказ не изменён.</p>
+     <button type="button" className="underline mt-3" onClick={()=>show('')}>Повторить тест</button>
+   </div>:<>
+     <p>Банк не откроется. Тестовый QR появится сразу без участия организатора.</p>
+     <button type="button" onClick={simulate} style={{background:'#91f7df',color:'#063f36',fontWeight:700,borderRadius:12,padding:'14px 18px'}}>Оплатить · тест 0 ₽</button>
+   </>}
+   <div><Link className="underline" to="/account/concert-ticket">Вернуться к реальному заказу</Link></div>
+ </section>
+}
+
 export default function Transfer({admin=false}){
+ const trial=new URLSearchParams(useLocation().search).get('test')==='1'
  const [data,set]=useState(null),[busy,lock]=useState(false),[error,fail]=useState(''),[agreed,agree]=useState(false)
  const [bank,pick]=useState(''),[hint,warn]=useState(''),[copied,mark]=useState('')
  const panel=useRef(null)
@@ -51,13 +77,13 @@ export default function Transfer({admin=false}){
  }
  useEffect(()=>{run()},[])
  useEffect(()=>{
-   if(!data||admin||!['sent','held'].includes(data.stage))return
+   if(trial||!data||admin||!['sent','held'].includes(data.stage))return
    const id=setInterval(()=>{if(!document.hidden)run()},15000)
    const expiry=data.stage==='held'?setTimeout(()=>run(),Math.max(100,data.until-Date.now()+100)):null
    function resume(){if(!document.hidden)run()}
    document.addEventListener('visibilitychange',resume)
    return ()=>{clearInterval(id);clearTimeout(expiry);document.removeEventListener('visibilitychange',resume)}
- },[data,admin])
+ },[data,admin,trial])
  const controls=<><button className="underline" disabled={busy} onClick={()=>run()}>{busy?'Проверяем…':'Обновить статус'}</button>{error&&<p role="alert">{error} <Link className="underline" to="/contacts">Контакты</Link></p>}</>
  if(admin)return <section className="p-5 border border-border rounded-2xl my-4 space-y-4">
  <h2 className="text-xl font-bold">Переводы · Квартирник</h2>{controls}
@@ -73,7 +99,8 @@ export default function Transfer({admin=false}){
  <p>2 мая 2027 · 18:00 МСК · Большой Овчинниковский переулок, 24с4</p>
  <strong>1 билет · Свободная рассадка · 2 000 ₽</strong></section>
  {controls}
- {data&&<section aria-live="polite" className="space-y-4">
+ {trial&&data&&(sent?<TrialTicket key={data.id} code={data.code}/>:<p>Для теста войдите в аккаунт, из которого отправлена заявка на проверку перевода. <Link className="underline" to="/account/concert-ticket">Проверить реальный заказ</Link></p>)}
+ {!trial&&data&&<section aria-live="polite" className="space-y-4">
  {data.code&&<p>Заказ <strong>{data.code}</strong></p>}
  {held&&<>
  <div ref={panel}><h2 className="font-bold text-xl">Место зарезервировано · перевод вручную</h2><Clock until={data.until}/></div>
