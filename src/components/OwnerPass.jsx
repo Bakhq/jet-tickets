@@ -25,8 +25,8 @@ export default function OwnerPass({standalone=false}){
  <button type="button" className="secondary-action" disabled={busy} onClick={()=>run('read')}>{info?'Обновить статус':'Проверить доступ'}</button>
  {info?.issued?<div>Заказ {info.number} оформлен. <Link className="underline" to="/account?section=tickets">Мои билеты →</Link></div>:info&&<>
  <p>Это перевод между своими счетами. Jetūna не отправляет деньги и не получает подтверждение банка. После ручной сверки будет выпущен действующий билет, в отчётах появится оплаченный заказ на 2 000 ₽. Самоперевод не является выручкой от стороннего покупателя.</p>
- {!info.attempt?<><p>Выберите, куда зачислить деньги. Перевод выполняется отдельно в банковском приложении.</p>
- {Object.entries(banks).map(([id,name])=><button type="button" key={id} disabled={busy} className="secondary-action mr-2" onClick={()=>run('prepare',id)}>Банк получателя · {name}</button>)}</>:<>
+ {!info.attempt?<><p>Выберите банк получателя для покупки билета. Перевод выполняется отдельно в банковском приложении.</p>
+ {Object.entries(banks).map(([id,name])=><button type="button" key={id} disabled={busy} className="secondary-action mr-2" onClick={()=>run('prepare',id)}>Купить билет · {name}</button>)}</>:<>
  <p className="font-bold">{banks[info.dest==='sber'?'tbank':'sber']} → {banks[info.dest]} · 2 000 ₽</p>
  <p>В приложении банка отправителя выберите перевод себе по СБП по своему номеру. Проверьте ФИО, номер, банк и сумму. Если деньги уже отправлены, не повторяйте перевод. Проверьте зачисление в банке получателя.</p>
  <label className="block"><input type="checkbox" checked={checked} onChange={e=>verify(e.target.checked)}/> Подтверждаю поступление 2 000 ₽ на свой счёт в банке «{banks[info.dest]}» и выпуск одного билета.</label>

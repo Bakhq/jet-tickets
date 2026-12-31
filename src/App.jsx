@@ -122,7 +122,14 @@ function RequireAdmin({ children }) {
   if (!session || session.user?.is_anonymous) return <Navigate to="/auth" replace state={{ from: location }} />
   if (profileLoading) return <FullPageLoading />
   if (profileError) return <ProfileRetry />
-  if (!profile || !isAdmin || session.user?.is_anonymous) return <Navigate to="/" replace />
+  if ((!profile || !isAdmin) && location.pathname.replace(/\/$/,'')==='/account/owner-ticket') {
+    return <main className="jet-discovery min-h-screen"><Header/><section className="p-6 mx-auto max-w-xl">
+      <h1 className="text-2xl font-bold">Войдите как владелец мероприятия</h1>
+      <p className="my-4">У текущего аккаунта нет доступа к закрытой покупке. Выйдите из него в личном кабинете и войдите под аккаунтом администратора Jetūna.</p>
+      <Link to="/account" className="underline">Личный кабинет</Link>
+    </section></main>
+  }
+    if (!profile || !isAdmin || session.user?.is_anonymous) return <Navigate to="/" replace />
   return <AdminMfaGate key={session.user.id} session={session}>{children}</AdminMfaGate>
 }
 
