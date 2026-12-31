@@ -6,7 +6,7 @@ try{
  const ctx=await browser.newContext(),page=await ctx.newPage()
  await page.goto(host+'/install')
  await page.getByRole('heading',{name:'Jetūna всегда под рукой'}).waitFor()
- const data=await page.evaluate(async()=>{await navigator.serviceWorker.ready;return {manifest:await fetch('/manifest.webmanifest').then(x=>x.json()),controlled:Boolean(navigator.serviceWorker.controller),keys:(await caches.open('jetuna-offline-v9-local-only').then(c=>c.keys())).map(r=>new URL(r.url).pathname)}})
+ const data=await page.evaluate(async()=>{await navigator.serviceWorker.ready;const names=(await caches.keys()).filter(n=>n.startsWith('jetuna-offline-'));if(names.length!==1)throw Error('Expected exactly one offline cache');return {manifest:await fetch('/manifest.webmanifest').then(x=>x.json()),controlled:Boolean(navigator.serviceWorker.controller),keys:(await caches.open(names[0]).then(c=>c.keys())).map(r=>new URL(r.url).pathname)}})
  assert.equal(data.manifest.display,'standalone');assert.ok(data.manifest.icons.some(i=>i.sizes==='512x512'&&i.purpose.includes('maskable')));assert.deepEqual(data.keys.sort(),['/offline.html','/offline.js','/pwa/icon-192.png'])
  await page.waitForFunction(()=>Boolean(navigator.serviceWorker.controller))
  await page.evaluate(()=>{const event=new Event('beforeinstallprompt',{cancelable:true});event.prompt=async()=>{};event.userChoice=Promise.resolve({outcome:'dismissed'});window.dispatchEvent(event)})
