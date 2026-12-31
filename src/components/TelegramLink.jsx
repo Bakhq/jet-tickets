@@ -30,7 +30,7 @@ export default function TelegramLink({lang}){
   <h2 className="font-bold text-xl">Telegram · @JetonaBot</h2>
   <p className="my-3 text-sm">{t('Бот сможет показывать и добавлять события в избранное. Для этого мы свяжем личный чат с аккаунтом. Отключение сохранит избранное и напоминания.','Бот рӯйдодҳоро дар интихобшудаҳо нишон медиҳад ва илова мекунад. Чат ба ҳисоб пайваст мешавад. Ҳангоми қатъ интихобшудаҳо ва ёдраскуниҳо мемонанд.')}</p>
   <div role="status" className="mb-3">{({loading:'…',linked:t('Подключено','Пайваст шуд'),invalid:t('Неверный код. Проверьте сообщение бота.','Рамз нодуруст аст.'),expired:t('Запрос недействителен. Создайте новый.','Дархости нав созед.'),error:t('Не удалось проверить связь.','Пайваст санҷида нашуд.')})[state]}</div>
-  {state==='linked'?<button className="underline" disabled={busy} onClick={()=>act('unlink')}>{t('Отключить Telegram','Қатъи пайваст')}</button>:state==='error'?<button disabled={busy} onClick={()=>act('status')}>{t('Повторить','Такрор')}</button>:state!=='loading'&&<>
+  {state==='linked'?<><TicketConsent t={t}/><button className="underline" disabled={busy} onClick={()=>act('unlink')}>{t('Отключить Telegram','Қатъи пайваст')}</button></>:state==='error'?<button disabled={busy} onClick={()=>act('status')}>{t('Повторить','Такрор')}</button>:state!=='loading'&&<>
    {pending&&<form onSubmit={e=>{e.preventDefault();act('finish')}} className="mb-4">
     {token&&<a className="inline-block underline font-semibold" target="_blank" rel="noopener noreferrer" href={'https://t.me/JetonaBot?start=link_'+(lang==='tg'?'tj':'ru')+'_'+token}>{t('Открыть Telegram ↗','Кушодани Telegram ↗')}</a>}
     <p className="my-3">{t('Нажмите «Запустить» в боте. Вернитесь сюда и введите код за 10 минут. Никому не передавайте ссылку и код.','Ботро оғоз кунед ва дар давоми 10 дақиқа рамзро ин ҷо ворид кунед. Рамз ва пайвандро ба касе нафиристед.')}</p>
@@ -41,4 +41,35 @@ export default function TelegramLink({lang}){
    <button className={pending?'underline':btn} disabled={busy} onClick={()=>act('begin')}>{pending?t('Новая ссылка','Пайванди нав'):t('Подключить Telegram','Пайваст кардани Telegram')}</button>
   </>}
  </section>
+}
+
+function TicketConsent({t}){
+ const [active,set]=useState(null)
+ const [busy,lock]=useState(true)
+ const [error,warn]=useState(false)
+ useEffect(()=>{
+  let live=true
+  supabase.rpc('telegram_ticket_consent',{enabled:null}).then(({data,error})=>{
+   if(live){set(data);warn(!!error||typeof data!=='boolean');lock(false)}
+  },()=>{if(live){warn(true);lock(false)}})
+  return ()=>{live=false}
+ },[])
+ async function toggle(){
+  if(busy)return
+  lock(true)
+  try{
+   const next=active===null?null:!active
+   const {data,error}=await supabase.rpc('telegram_ticket_consent',{enabled:next})
+   if(error||typeof data!=='boolean')throw Error()
+   set(data);warn(false)
+  }catch{warn(true);set(null)}finally{lock(false)}
+ }
+ return <div className="mb-5 border-t border-border pt-4">
+  <h3 className="font-semibold">{t('Билеты в Telegram','Чиптаҳо дар Telegram')}</h3>
+  <p className="text-sm my-2">{t('Разрешите выдачу QR-кодов и PDF только в своём личном чате с @JetonaBot. QR-код даёт право на вход. Отключение остановит новую выдачу, но уже отправленные файлы останутся в чате.','QR ва PDF танҳо дар чати шахсии @JetonaBot дастрас мешаванд. QR барои ворид шудан аст. Файлҳои фиристодашуда баъди қатъ дар чат мемонанд.')}</p>
+  {error&&<p role="alert">{t('Проверьте подключение Telegram.','Пайвасти Telegram-ро санҷед.')}</p>}
+  <button type="button" className="underline font-semibold py-2" disabled={busy} onClick={toggle}>
+   {busy?'…':active===null?t('Повторить','Такрор'):active?t('Запретить выдачу билетов','Қатъи дастрасӣ ба чиптаҳо'):t('Разрешить выдачу билетов','Иҷозат ба гирифтани чиптаҳо')}
+  </button>
+ </div>
 }
