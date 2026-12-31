@@ -87,6 +87,7 @@ export function AuthProvider({ children }) {
   }
 
   const signOut = async () => {
+    try{localStorage.removeItem('jetuna:mini-account')}catch{/* storage disabled */}
     await supabase.auth.signOut()
   }
 
