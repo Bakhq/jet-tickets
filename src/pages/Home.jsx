@@ -1,4 +1,3 @@
-import OwnerTicketLink from '../components/OwnerTicketLink.jsx'
 import BandSlide from '../components/BandSlide.jsx'
 import './PremiumPlus.css'
 import {useLanguage,eventDate} from '../lib/language.js'
@@ -73,7 +72,6 @@ export default function Home() {
   return (
     <div className="jet-discovery premium-home min-h-screen">
       <Header variant="public"/>
-      <OwnerTicketLink/>
       <main lang={lang}>
         <section className="hero-wrap">
           {loading||error?<ScheduleStatus loading={loading} retry={retry}/>:lead?<><Link key={lead.id}
@@ -95,7 +93,7 @@ export default function Home() {
               </div>
               <div className="plus-action"><span className="hero-link">{t('Подробнее')} <span aria-hidden="true">→</span></span>
                 <div className="flex flex-col"><strong>{lead.freeRegistrationEnabled?t('Бесплатная регистрация'):lead.priceFrom>0?(lead.tiers.length>1?(lang==='tg'?'аз ':'от '):'')+lead.priceFrom.toLocaleString('ru-RU')+' ₽':''}</strong>
-                  {!lead.freeRegistrationEnabled && lead.priceFrom>0 && <span className="text-sm text-white">{lang==='tg'?'Фурӯш ҳанӯз оғоз нашудааст':'Продажи ещё не открыты'}</span>}
+                  {!lead.freeRegistrationEnabled && lead.priceFrom>0 && <span className="text-sm text-white">{lead.id==='bakhrom-kodir-kvartirnik-2027'&&lead.priceFrom===2000?(lang==='tg'?'Харидани чипта':'Купить билет'):(lang==='tg'?'Фурӯш ҳанӯз оғоз нашудааст':'Продажи ещё не открыты')}</span>}
                 </div>
               </div>
             </div>

@@ -1,4 +1,4 @@
-import OwnerPass from '../components/OwnerPass.jsx'
+import ConcertTransfer from '../components/ConcertTransfer.jsx'
 import SeatMap from '../components/SeatMap.jsx'
 import AdminTelegram from '../components/AdminTelegram.jsx'
 import AdminPro from '../components/AdminPro.jsx'
@@ -15,7 +15,7 @@ function ReviewCard({event,busy,onDecision,onPricing,pricingEvent}){
  const [reason,setReason]=useState(''),[reject,setReject]=useState(false)
  return <article className="platform-review">
  {event.cover_image_url&&<img src={event.cover_image_url} alt="Обложка афиши" loading="lazy"/>}
- <div className="min-w-0"><span className="platform-tag">На рассмотрении</span><h3>{event.title}</h3><p>{event.category} · {event.event_date} · {event.event_time?.slice(0,5)}</p><p>{[event.city,event.venue,event.address,event.age_rating].filter(Boolean).join(' · ')}</p><p className="whitespace-pre-wrap">{event.description||'Описание не добавлено'}</p><p>Бесплатная регистрация: {event.free_registration_enabled?'включена':'нет'}. Продажи отключены.</p>
+ <div className="min-w-0"><span className="platform-tag">На рассмотрении</span><h3>{event.title}</h3><p>{event.category} · {event.event_date} · {event.event_time?.slice(0,5)}</p><p>{[event.city,event.venue,event.address,event.age_rating].filter(Boolean).join(' · ')}</p><p className="whitespace-pre-wrap">{event.description||'Описание не добавлено'}</p><p>Бесплатная регистрация: {event.free_registration_enabled?'включена':'нет'}.</p>
  {event.publish_at&&<p>Публикация после одобрения · {new Date(event.publish_at).toLocaleString('ru-RU',{timeZone:'Europe/Moscow'})} МСК</p>}
  {event.price_requests?.map((r,i)=><p key={i} className="font-bold break-words">Новая цена · {pricingEvent?.ticket_tiers?.find(t=>t.id===r?.id)?.name||'Тариф'} · {Number(r?.previous)} → {Number(r?.price)} ₽</p>)}
  {event.holds_enabled&&<p>Запрошена бронь до 10 минут без оплаты.</p>}
@@ -35,14 +35,14 @@ function AdminWorkspace(){
  const [queueQuery,setQueueQuery]=useState(''),[queueOrder,setQueueOrder]=useState('oldest')
  const [state,setState]=useState(null),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false),[retry,setRetry]=useState(0)
  useEffect(()=>{let active=true;Promise.all([platformStats(),listModerationEvents(),listPriceEvents()]).then(([stats,events,priceEvents])=>{if(active)setState({stats,events,priceEvents})}).catch(()=>{if(active){setState(null);setError('Не удалось загрузить данные. Проверьте права доступа.')}});return()=>{active=false}},[retry,user?.id])
- async function decide(event,status,reason){if(busy)return;setBusy(true);setError('');setNotice('');try{await decideEvent(event,status,reason);setNotice(status==='active'&&event.publish_at?'Афиша одобрена. Публикация по расписанию.':status==='active'?'Афиша опубликована. Продажи по-прежнему закрыты.':'Афиша возвращена организатору.');setRetry(x=>x+1)}catch{setError('Не удалось сохранить решение. Возможно, афиша изменилась. Обновите список.')}finally{setBusy(false)}}
- async function savePrice(event,tier,price){if(busy)return;setBusy(true);setError('');setNotice('');setPriceFeedback(null);try{await setAdminTicketPrice(event,tier,price);setState(null);setPriceFeedback({message:'Цена билета сохранена. Продажи по-прежнему закрыты.'});setRetry(x=>x+1)}catch(err){setPriceFeedback({error:true,message:err.code==='55000'?'Тариф связан с оформленными заказами и защищён от изменения.':err.code==='40001'?'Цена или событие изменились. Обновите список.':'Не удалось сохранить цену. Проверьте права и состояние события.'})}finally{setBusy(false)}}
+ async function decide(event,status,reason){if(busy)return;setBusy(true);setError('');setNotice('');try{await decideEvent(event,status,reason);setNotice(status==='active'&&event.publish_at?'Афиша одобрена. Публикация по расписанию.':status==='active'?'Афиша опубликована.':'Афиша возвращена организатору.');setRetry(x=>x+1)}catch{setError('Не удалось сохранить решение. Возможно, афиша изменилась. Обновите список.')}finally{setBusy(false)}}
+ async function savePrice(event,tier,price){if(busy)return;setBusy(true);setError('');setNotice('');setPriceFeedback(null);try{await setAdminTicketPrice(event,tier,price);setState(null);setPriceFeedback({message:'Цена билета сохранена.'});setRetry(x=>x+1)}catch(err){setPriceFeedback({error:true,message:err.code==='55000'?'Тариф связан с оформленными заказами и защищён от изменения.':err.code==='40001'?'Цена или событие изменились. Обновите список.':'Не удалось сохранить цену. Проверьте права и состояние события.'})}finally{setBusy(false)}}
  const queue=(state?.events||[]).filter(e=>[e.title,e.city,e.category].some(v=>String(v||'').toLowerCase().includes(queueQuery.trim().toLowerCase())))
  if(queueOrder==='newest')queue.reverse()
  return <div className="jet-discovery min-h-screen flex flex-col"><Header/><main className="discovery-section catalog-main flex-1 platform-admin">
  <section className="community-hero"><div><h1>Управление Jetūna</h1><p>Афиша, модерация и статистика культурной платформы. Продажи отключены.</p></div><div className="flex flex-wrap gap-2"><a href="#ticket-prices" className="primary-action">Цены билетов</a><Link to="/admin/moderation" className="primary-action">Артисты и организаторы ↗</Link></div></section>
  <Link className="secondary-action mb-4" to="/account/transfer-test">Прямой перевод · тест</Link>
- <OwnerPass/>
+ <ConcertTransfer admin/>
  <AdminTelegram/>
  {error&&<p role="alert" className="mt-4">{error} <button className="inline-action" onClick={()=>{setError('');setRetry(x=>x+1)}}>Обновить</button></p>}
  {notice&&<p role="status" className="mt-4">{notice}</p>}

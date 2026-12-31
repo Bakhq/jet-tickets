@@ -77,7 +77,7 @@ export function Footer({tagline}) {
             © 2026 Jetūna. {t('Все права защищены.')}
           </div>
           <div className="order-1 sm:order-2">
-            <span className="text-[12px] text-muted-dark">{t('Продажа билетов временно недоступна')}</span>
+            
           </div>
           <div className="flex gap-4.5 sm:gap-6 order-2 sm:order-3">
             <Link state={{fromFooter:true}} to="/terms" className="text-[13px] text-muted-dark hover:text-cream transition-colors">

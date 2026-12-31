@@ -1,4 +1,3 @@
-import OwnerTicketLink from '../components/OwnerTicketLink.jsx'
 import TelegramLink from '../components/TelegramLink.jsx'
 import NotificationCenter from '../components/NotificationCenter.jsx'
 import {LoyaltyCards} from '../components/Loyalty.jsx'
@@ -437,7 +436,7 @@ export default function Account() {
   return (
     <div className="jet-account min-h-screen flex flex-col">
       <Header variant="account" />
-      <OwnerTicketLink/>
+      <div className="text-center p-4"><Link className="primary-action" to="/account/concert-ticket">{lang==='tg'?'Консерти хонагӣ · Фармоиши ман':'Квартирник · Купить билет или проверить заказ'}</Link></div>
 
       <div className="max-w-[1200px] mx-auto w-full px-5 sm:px-12 py-6 sm:py-10 flex flex-col lg:flex-row items-start gap-6 lg:gap-10">
         {/* SIDEBAR */}
@@ -489,7 +488,6 @@ export default function Account() {
           {['tickets','registrations','payments'].includes(section)&&<Link className="inline-block underline mb-4 text-teal-deep" to={'/help?topic='+({tickets:'ticket',registrations:'registration',payments:'payment'}[section])}>{lang==='tg'?'Кумак ба тамошобинон':'Помощь по разделу'} ↗</Link>}
           {section === 'tickets' && (
             <>
-              {user && !user.is_anonymous && <Link className="inline-block underline mb-4" to="/account/transfer-test">{lang==='tg'?'Интиқоли мустақим · озмоиш':'Прямой перевод · тест'}</Link>}
               {user && !user.is_anonymous && <ActiveHolds key={user.id} />}
               <div className="flex gap-5 sm:gap-7 border-b border-border mb-5 sm:mb-7">
                 <button

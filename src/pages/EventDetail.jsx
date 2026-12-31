@@ -1,4 +1,3 @@
-import OwnerTicketLink from '../components/OwnerTicketLink.jsx'
 import BandSlide from '../components/BandSlide.jsx'
 import EventLineup from '../components/EventLineup.jsx'
 import {sessions} from '../lib/lineup.js'
@@ -53,11 +52,10 @@ const SHARE_TARGETS = [
 export default function EventDetail() {
   const { id } = useParams()
   const {t,lang} = useLanguage()
-  const { user, isAdmin } = useAuth()
+  const { user } = useAuth()
 
   const [event, setEvent] = useState(null)
-  const ownerCheckout = Boolean(isAdmin && user?.id && !user.is_anonymous && event?.organizerId===user.id &&
-    event.id==='bakhrom-kodir-kvartirnik-2027' && event.status==='active' && !event.freeRegistrationEnabled &&
+  const concertCheckout = Boolean(event?.id==='bakhrom-kodir-kvartirnik-2027' && event.status==='active' && !event.freeRegistrationEnabled &&
     event.priceFrom===2000 && event.rawDate>=dateKey())
   const buyText=lang==='tg'?'Харидани чипта · 2 000 ₽':'Купить билет · 2 000 ₽'
   const [dates,setDates]=useState([])
@@ -194,7 +192,6 @@ export default function EventDetail() {
     <div className="jet-discovery premium-detail min-h-screen flex flex-col">
       <Header variant="public" active="catalog" />
 
-      {!ownerCheckout&&event.id==='bakhrom-kodir-kvartirnik-2027'&&<OwnerTicketLink/>}
       {floating&&!shareOpen&&<button type="button" className="j-floating" onClick={()=>document.querySelector('.detail-actions .ticket-jump')?.click()}>{document.querySelector('.detail-actions .ticket-jump')?.textContent}</button>}
       <section className="premium-detail-wrap">
         <nav className="premium-detail-breadcrumb" aria-label={t('Навигационная цепочка')}>
@@ -210,7 +207,7 @@ export default function EventDetail() {
             </div>
             <EventCountdown event={event}/>
             <div className="detail-actions flex gap-2.5 sm:gap-3 shrink-0">
-              {ownerCheckout ? <Link className="ticket-jump" to="/account/owner-ticket">{buyText}</Link> :
+              {concertCheckout ? <Link className="ticket-jump" to="/account/concert-ticket">{buyText}</Link> :
                event.status==='active'&&event.rawDate>=dateKey()&&(event.freeRegistrationEnabled||event.priceFrom>0)&&
                <button type="button" className="ticket-jump" onClick={()=>{
                 const target=document.getElementById('event-booking')||document.getElementById('event-access')
@@ -299,10 +296,10 @@ export default function EventDetail() {
           </div>
         </div>
 
-        {ownerCheckout ? <section id="event-access" className="rsvp-panel lg:sticky lg:top-6">
-          <h2>{lang==='tg'?'Хариди шахсӣ':'Закрытая покупка'}</h2>
-          <p>{lang==='tg'?'Як чипта барои соҳиби чорабинӣ. Интиқол дар барномаи бонк.':'Один билет для владельца. Перевод по СБП выполняется в приложении банка.'}</p>
-          <Link className="primary-action" to="/account/owner-ticket">{buyText}</Link>
+        {concertCheckout ? <section id="event-access" className="rsvp-panel lg:sticky lg:top-6">
+          <h2>{lang==='tg'?'Чиптаҳо':'Билеты'}</h2>
+          <p>{lang==='tg'?'Пардохт тавассути СБП. Тасдиқи дастии пардохт.':'Перевод по СБП в приложении банка. Организатор проверяет поступление вручную.'}</p>
+          <Link className="primary-action" to="/account/concert-ticket">{buyText}</Link>
         </section> : <FreeRegistration key={event.dbId + ':' + (user?.id || 'guest')} event={event}/>}
         {user&&!user.is_anonymous&&user.id!==event.organizerId&&event.status==="active"&&<ReportEvent key={event.dbId+user.id} event={event.dbId}/>}
       </div>
