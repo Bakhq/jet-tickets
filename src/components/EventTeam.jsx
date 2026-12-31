@@ -14,7 +14,7 @@ function useWords(){
  return {t,labels:{
   owner:t('Владелец','Соҳиб'),admin:t('Администратор события','Маъмури чорабинӣ'),
   manager:t('Менеджер','Менеҷер'),gate:t('Контролёр','Назоратчӣ'),
-  remove:t('Доступ отозван','Дастрасӣ бекор шуд'),admit:t('Вход подтверждён','Вуруд тасдиқ шуд')
+  ticket_admit:t('Вход по билету','Вуруд бо чипта'),remove:t('Доступ отозван','Дастрасӣ бекор шуд'),admit:t('Вход подтверждён','Вуруд тасдиқ шуд')
  }}
 }
 export default function EventTeam({uid}){
@@ -70,13 +70,14 @@ function TeamPanel({event}){
   {data.guests!=null&&<div className="rounded-2xl p-4 bg-[#103f39] text-white flex gap-5 flex-wrap">
    <span>{t('В списке гостей','Дар рӯйхат')} · {data.guests}</span>
    <span>{t('Прошли','Ворид шуданд')} · {data.admitted}</span>
+   {data.tickets!=null&&<span>{t('Прошли по билетам','Бо чипта ворид шуданд')} · {data.entered} / {data.tickets}</span>}
    <button className="underline" onClick={refresh}>{t('Обновить','Нав кардан')}</button>
   </div>}
   {['owner','admin','gate'].includes(data.duty)&&<GuestPass event={{eventId:id}} onUsed={refresh}/>}
   {data.duty==='owner'&&<>
    <form className="culture-form" onSubmit={e=>{e.preventDefault();save('assign',member.trim())}}>
     <h2 className="font-bold">{t('Назначить или изменить роль','Таъин ё тағйири нақш')}</h2>
-    <p>{t('Контролёр проверяет QR приглашений. Менеджер видит число гостей и проходов. Администратор события получает обе возможности и журнал. Только владелец назначает роли.','Назоратчӣ QR-и даъватномаҳоро месанҷад. Менеҷер шумораи меҳмонон ва воридшудагонро мебинад. Маъмур ҳар ду имконият ва дафтари амалҳоро дорад. Танҳо соҳиб нақшҳоро таъин мекунад.')}</p>
+    <p>{t('Контролёр проверяет QR билетов и приглашений. Менеджер видит число гостей и проходов. Администратор события получает обе возможности и журнал. Только владелец назначает роли.','Назоратчӣ QR-и чиптаҳо ва даъватномаҳоро месанҷад. Менеҷер шумораи меҳмонон ва воридшудагонро мебинад. Маъмур ҳар ду имконият ва дафтари амалҳоро дорад. Танҳо соҳиб нақшҳоро таъин мекунад.')}</p>
     <label>{t('ID сотрудника','ID-и корманд')}<input required value={member} onChange={e=>identify(e.target.value.trim())} pattern="[0-9A-Fa-f]{8}(-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}"/></label>
     <label>{t('Роль','Нақш')}<select aria-label={t('Роль','Нақш')} value={duty} onChange={e=>choose(e.target.value)}>{['gate','manager','admin'].map(k=><option value={k} key={k}>{labels[k]}</option>)}</select></label>
     <button disabled={busy} className="primary-action">{t('Сохранить роль','Сабти нақш')}</button>
@@ -90,7 +91,7 @@ function TeamPanel({event}){
   {data.log&&<details><summary className="font-bold cursor-pointer">{t('Журнал действий','Дафтари амалҳо')} · {data.log.length}/50</summary>
    {data.log.map((r,i)=><div className="py-2 border-b text-sm break-words" key={i}>
     <strong>{labels[r.action]}</strong> · {new Date(r.at_time).toLocaleString('ru-RU',{timeZone:'Europe/Moscow'})} МСК
-    <p className="break-all">ID · {r.actor} → {r.subject}</p>
+    <p className="break-all">ID · {r.actor}{r.subject&&' → '+r.subject}</p>
    </div>)}
   </details>}
  </div>

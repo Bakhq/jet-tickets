@@ -55,7 +55,7 @@ export default function GuestPass({event,row,onUsed}){
   inactive:t('Событие недоступно или завершено.','Чорабинӣ дастнорас ё анҷом ёфтааст.'),
   invalid:t('Код не подходит для этого события.','Рамз барои ин чорабинӣ мувофиқ нест.'),
   used:t('Повторный вход запрещён.','Вуруди такрорӣ манъ аст.'),
-  valid:t('Код действителен. Сверьте имя.','Рамз эътибор дорад. Номро санҷед.'),
+  valid:result?.ticket?t('Билет действителен. Сверьте номер.','Чипта эътибор дорад. Рақамро санҷед.'):t('Код действителен. Сверьте имя.','Рамз эътибор дорад. Номро санҷед.'),
   accepted:t('Вход подтверждён.','Вуруд тасдиқ шуд.'),
   error:t('Нет подтверждения. Проверьте код ещё раз.','Тасдиқ нест. Рамзро такроран санҷед.'),
   unreadable:t('QR не распознан. Выберите чёткое фото до 12 МБ.','QR хонда нашуд. Акси равшан то 12 МБ интихоб кунед.')
@@ -70,7 +70,7 @@ export default function GuestPass({event,row,onUsed}){
    const {data,error}=await supabase.rpc('guest_pass',{event_arg:event.eventId,action_arg:action,key_arg:key})
    if(error||!data)throw Error()
    if(data.state==='issued')data.png=await makePass(event,data,t('Именное приглашение','Даъватномаи шахсӣ'))
-   if(['used','accepted'].includes(data.state))onUsed()
+   if(['used','accepted'].includes(data.state))onUsed?.()
    set({...data,key})
   }catch{set({state:'error'})}
   finally{lock(false)}
@@ -78,7 +78,7 @@ export default function GuestPass({event,row,onUsed}){
  return <div className="min-w-0 my-2">
   {row?<button className="secondary-action" disabled={busy} onClick={()=>run('issue',row.id)}>
     {t('Получить QR','Гирифтани QR')}</button>:
-   <label className="block p-3 border rounded-xl">{t('Проверить QR по фото','Санҷиши QR аз рӯи акс')}
+   <label className="block p-3 border rounded-xl">{t('Проверить QR билета или приглашения по фото','Санҷиши QR-и чипта ё даъватнома аз рӯи акс')}
     <input className="block w-full mt-2" type="file" accept="image/*" disabled={busy}
      onChange={e=>{const file=e.target.files[0];e.target.value='';if(file)run('inspect',file)}}/>
    </label>}
@@ -87,7 +87,7 @@ export default function GuestPass({event,row,onUsed}){
    {result.png?<><img src={result.png} alt={result.label} width="230"/>
     <a className="inline-action" href={result.png} download="Jetuna-invite.png">{t('Скачать приглашение','Боргирии даъватнома')}</a></>:
     <strong>{messages[result.state]} {result.label}</strong>}
-   {result.state==='valid'&&<button className="primary-action" onClick={()=>run('admit',result.key)}>{t('Подтвердить вход','Тасдиқи вуруд')}</button>}
+   {result.state==='valid'&&<button disabled={busy} className="primary-action" onClick={()=>run('admit',result.key)}>{t('Подтвердить вход','Тасдиқи вуруд')}</button>}
    <button className="secondary-action ml-2" onClick={()=>set(null)}>{t('Закрыть','Пӯшидан')}</button>
   </div>}
  </div>
