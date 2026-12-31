@@ -15,7 +15,8 @@ export async function requestInstall(){
 if(typeof window!=='undefined'){
  window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();deferred=event;notify()})
  window.addEventListener('appinstalled',()=>{installedThisVisit=true;deferred=null;notify()})
- displayMode?.addEventListener('change',notify)
+ if(displayMode?.addEventListener)displayMode.addEventListener('change',notify)
+ else displayMode?.addListener?.(notify)
  if(import.meta.env.VITE_NATIVE!=='1'&&import.meta.env.PROD&&'serviceWorker' in navigator){
   const register=()=>navigator.serviceWorker.register('/sw.js').catch(()=>{})
   if(document.readyState==='complete')register()

@@ -1,3 +1,18 @@
+;(function(){
+ const retry=document.querySelector('#retry')
+ const status=document.querySelector('#connection')
+ if(!retry)return
+ if(location.pathname!=='/offline.html'){
+  retry.addEventListener('click',event=>{
+   event.preventDefault()
+   location.reload()
+  })
+ }
+ window.addEventListener('online',()=>{
+  status.textContent='Сеть снова доступна. Можно повторить подключение.'
+ })
+ window.addEventListener('offline',()=>{status.textContent='Нет связи с сетью.'})
+})()
 ;(()=>{
  const key='jetuna-public-schedule-v1'
  let copy
@@ -15,7 +30,7 @@
  document.querySelector('#snapshot').hidden=false
  document.querySelector('#updated').textContent='Сохранено '+new Date(copy.at).toLocaleString('ru-RU')+'. Расписание могло измениться. Перед поездкой проверьте афишу онлайн.'
  function render(){
-  container.replaceChildren()
+  container.textContent=''
   for(const e of rows){
    const info=[e.day.split('-').reverse().join('.'),e.time,e.city,e.venue].filter(Boolean).join(' · ')
    if(!(e.title+' '+info).toLowerCase().includes(input.value.toLowerCase().trim()))continue
