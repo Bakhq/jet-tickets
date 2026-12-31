@@ -1,3 +1,4 @@
+import {useLanguage} from '../lib/language.js'
 import {reportRows,downloadReport} from '../lib/eventReport.js'
 import Participants from '../components/Participants.jsx'
 import OutreachDrafts from '../components/OutreachDrafts.jsx'
@@ -19,15 +20,19 @@ const STATUS_STYLE = {
 }
 
 function StatusBadge({ status }) {
+ const {t}=useLanguage()
+
   const s = STATUS_STYLE[status] || STATUS_STYLE.draft
   return (
     <span className={`text-[11px] font-semibold px-[9px] py-1 rounded-md ${s.text} ${s.bg}`}>
-      {s.label}
+      {t(s.label)}
     </span>
   )
 }
 
 export default function Organizer() {
+ const {t}=useLanguage()
+
   const { user } = useAuth()
   const [events, setEvents] = useState([])
   const [loading, setLoading] = useState(true)
@@ -73,28 +78,28 @@ export default function Organizer() {
 
   return (
     <OrganizerShell active="dashboard">
-      <Link className="secondary-action mb-4" to="/account/transfer-test">Прямой перевод · тест</Link>
+      <Link className="secondary-action mb-4" to="/account/transfer-test">{t("Прямой перевод · тест")}</Link>
       <div className="flex items-center justify-between gap-4 flex-wrap mb-6 sm:mb-8">
-        <div className="text-xl sm:text-[28px] font-bold tracking-tight text-ink-2">Мои мероприятия</div>
+        <div className="text-xl sm:text-[28px] font-bold tracking-tight text-ink-2">{t("Мои мероприятия")}</div>
         <Link
           to="/organizer/events/new"
           className="bg-teal text-ink font-semibold text-[12.5px] sm:text-sm px-3.5 sm:px-5 py-2.5 sm:py-3 rounded-[10px] hover:opacity-85 transition-opacity"
         >
-          + Создать событие
+          {t("+ Создать событие")}
         </Link>
       </div>
 
-      <div className="workspace-intro workspace-overview"><div><h2>Интерес к вашим событиям</h2><p>Просмотры за выбранный период, текущие сохранения и бесплатные регистрации.</p></div><Link to="/organizer/analytics" className="secondary-action">Открыть аналитику</Link></div>
-      <p className="text-sm text-muted mb-5">Продажи временно закрыты. Для настройки бесплатной регистрации откройте событие; количество записей видно на его странице.</p>
+      <div className="workspace-intro workspace-overview"><div><h2>{t("Интерес к вашим событиям")}</h2><p>{t("Просмотры за выбранный период, текущие сохранения и бесплатные регистрации.")}</p></div><Link to="/organizer/analytics" className="secondary-action">{t("Открыть аналитику")}</Link></div>
+      <p className="text-sm text-muted mb-5">{t("Продажи временно закрыты. Для настройки бесплатной регистрации откройте событие; количество записей видно на его странице.")}</p>
       {user?.id&&<Participants key={user.id}/>}
       <OutreachDrafts key={user?.id} events={events}/>
       {refundError&&<div role="alert" className="mb-5 p-4 bg-white rounded-xl">
-        Не удалось загрузить заявки на возврат. <button className="underline" onClick={()=>retryRefunds(n=>n+1)}>Повторить загрузку заявок</button>
+        {t("Не удалось загрузить заявки на возврат.")} <button className="underline" onClick={()=>retryRefunds(n=>n+1)}>{t("Повторить загрузку заявок")}</button>
       </div>}
       {refundRequests.length > 0 && (
         <div className="bg-white border border-amber-text/30 rounded-2xl overflow-hidden mb-6 sm:mb-7">
           <div className="px-5 sm:px-6 py-4 border-b border-border flex items-center gap-2.5">
-            <span className="text-[15px] font-semibold text-ink-2">Запросы на возврат</span>
+            <span className="text-[15px] font-semibold text-ink-2">{t("Запросы на возврат")}</span>
             <span className="text-[11px] font-semibold text-amber-text bg-amber-bg px-[9px] py-1 rounded-md">
               {refundRequests.length}
             </span>
@@ -106,8 +111,8 @@ export default function Organizer() {
       )}
 
       {loading ? (
-        <div className="text-sm text-muted py-8 text-center">Загружаем данные…</div>
-      ) : loadError ? <div role="alert" className="events-empty"><h2>Не удалось загрузить мероприятия</h2><button className="secondary-action" onClick={()=>setRetry(n=>n+1)}>Повторить</button></div> : (
+        <div className="text-sm text-muted py-8 text-center">{t("Загружаем данные…")}</div>
+      ) : loadError ? <div role="alert" className="events-empty"><h2>{t("Не удалось загрузить мероприятия")}</h2><button className="secondary-action" onClick={()=>setRetry(n=>n+1)}>{t("Повторить")}</button></div> : (
         <>
           {/* STAT CARDS — real numbers only. There used to be a "growth vs
               last period" percentage and a "view conversion" figure here;
@@ -116,49 +121,49 @@ export default function Organizer() {
               left showing a fake trend. */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-5 mb-6 sm:mb-7">
             <div className="bg-white border border-border rounded-[13px] sm:rounded-2xl p-3.5 sm:p-5">
-              <div className="text-[11.5px] sm:text-[13px] text-muted mb-2 sm:mb-2.5">Исторические продажи</div>
+              <div className="text-[11.5px] sm:text-[13px] text-muted mb-2 sm:mb-2.5">{t("Исторические продажи")}</div>
               <div className="text-xl sm:text-2xl font-bold text-ink-2">{totalSold.toLocaleString('ru-RU')}</div>
             </div>
             <div className="bg-white border border-border rounded-[13px] sm:rounded-2xl p-3.5 sm:p-5">
-              <div className="text-[11.5px] sm:text-[13px] text-muted mb-2 sm:mb-2.5">Продано по текущим ценам</div>
+              <div className="text-[11.5px] sm:text-[13px] text-muted mb-2 sm:mb-2.5">{t("Продано по текущим ценам")}</div>
               <div className="text-xl sm:text-2xl font-bold text-ink-2">
                 {totalRevenue.toLocaleString('ru-RU')} ₽
               </div>
             </div>
             <div className="bg-white border border-border rounded-[13px] sm:rounded-2xl p-3.5 sm:p-5">
-              <div className="text-[11.5px] sm:text-[13px] text-muted mb-2 sm:mb-2.5">Активных событий</div>
+              <div className="text-[11.5px] sm:text-[13px] text-muted mb-2 sm:mb-2.5">{t("Активных событий")}</div>
               <div className="text-xl sm:text-2xl font-bold text-ink-2">{activeCount}</div>
             </div>
           </div>
 
           {events.length>0&&<div className="bg-white border border-border rounded-2xl p-4 sm:p-5 mb-6">
             <div className="flex flex-wrap gap-2 mb-4 text-sm">
-              <button onClick={()=>setFilter('all')} aria-pressed={filter==='all'} className="secondary-action">Все: {events.length}</button>
-              <button onClick={()=>setFilter('draft')} aria-pressed={filter==='draft'} className="secondary-action">Черновики: {draftCount}</button>
-              {events.some(e=>e.status==='scheduled')&&<button aria-pressed={filter==='scheduled'} onClick={()=>setFilter('scheduled')} className="secondary-action">Запланировано: {events.filter(e=>e.status==='scheduled').length}</button>}
-              <button aria-pressed={filter==='pending_review'} onClick={()=>setFilter('pending_review')} className="secondary-action">На модерации: {pendingCount}</button>
-              <button aria-pressed={filter==='rejected'} onClick={()=>setFilter('rejected')} className="secondary-action">На доработку: {rejectedCount}</button>
+              <button onClick={()=>setFilter('all')} aria-pressed={filter==='all'} className="secondary-action">{t("Все:")} {events.length}</button>
+              <button onClick={()=>setFilter('draft')} aria-pressed={filter==='draft'} className="secondary-action">{t("Черновики:")} {draftCount}</button>
+              {events.some(e=>e.status==='scheduled')&&<button aria-pressed={filter==='scheduled'} onClick={()=>setFilter('scheduled')} className="secondary-action">{t("Запланировано:")} {events.filter(e=>e.status==='scheduled').length}</button>}
+              <button aria-pressed={filter==='pending_review'} onClick={()=>setFilter('pending_review')} className="secondary-action">{t("На модерации:")} {pendingCount}</button>
+              <button aria-pressed={filter==='rejected'} onClick={()=>setFilter('rejected')} className="secondary-action">{t("На доработку:")} {rejectedCount}</button>
             </div>
-            <div className="grid gap-3 sm:grid-cols-2"><label className="community-search">Поиск по названию<input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Название мероприятия"/></label><label className="community-search">Статус<select className="w-full border border-border-2 rounded-xl p-3 bg-white" value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">Все события</option><option value="active">Опубликованные</option><option value="low">Мало мест</option><option value="scheduled">Запланировано</option><option value="pending_review">На модерации</option><option value="rejected">На доработку</option><option value="draft">Черновики</option><option value="completed">Завершённые</option><option value="cancelled">Отменённые</option></select></label></div>
+            <div className="grid gap-3 sm:grid-cols-2"><label className="community-search">{t("Поиск по названию")}<input value={query} onChange={e=>setQuery(e.target.value)} placeholder={t("Название мероприятия")}/></label><label className="community-search">{t("Статус")}<select className="w-full border border-border-2 rounded-xl p-3 bg-white" value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">{t("Все события")}</option><option value="active">{t("Опубликованные")}</option><option value="low">{t("Мало мест")}</option><option value="scheduled">{t("Запланировано")}</option><option value="pending_review">{t("На модерации")}</option><option value="rejected">{t("На доработку")}</option><option value="draft">{t("Черновики")}</option><option value="completed">{t("Завершённые")}</option><option value="cancelled">{t("Отменённые")}</option></select></label></div>
             <div className="flex flex-wrap gap-3 items-center mt-4">
-              <select aria-label="Сортировка событий" className="max-w-full border border-border rounded-xl p-3 bg-white text-ink-2" value={sort} onChange={e=>setSort(e.target.value)}>
-                <option value="date">По дате</option><option value="sold">Сначала больше продаж</option><option value="remaining">Сначала меньше мест</option>
+              <select aria-label={t("Сортировка событий")} className="max-w-full border border-border rounded-xl p-3 bg-white text-ink-2" value={sort} onChange={e=>setSort(e.target.value)}>
+                <option value="date">{t("По дате")}</option><option value="sold">{t("Сначала больше продаж")}</option><option value="remaining">{t("Сначала меньше мест")}</option>
               </select>
-              <button className="secondary-action" onClick={()=>{setRetry(n=>n+1);retryRefunds(n=>n+1)}}>Обновить</button>
-              <button disabled={!shown.length} className="secondary-action disabled:opacity-50" onClick={()=>downloadReport(shown,STATUS_STYLE)}>Скачать CSV</button>
+              <button className="secondary-action" onClick={()=>{setRetry(n=>n+1);retryRefunds(n=>n+1)}}>{t("Обновить")}</button>
+              <button disabled={!shown.length} className="secondary-action disabled:opacity-50" onClick={()=>downloadReport(shown,STATUS_STYLE)}>{t("Скачать CSV")}</button>
             </div>
-            <p role="status" className="mt-4 font-semibold">Событий — {shown.length} · Продано билетов — {selectedSold} · По текущим ценам — {selectedValue.toLocaleString('ru-RU')} ₽</p>
-            <p className="text-sm text-muted mt-1">В отчёт входят события по выбранным фильтрам. Остаток мест рассчитан без временных резервов. Сумма может отличаться от фактических поступлений.</p>
+            <p role="status" className="mt-4 font-semibold">{t("Событий —")} {shown.length} · Продано билетов — {selectedSold} · По текущим ценам — {selectedValue.toLocaleString('ru-RU')} ₽</p>
+            <p className="text-sm text-muted mt-1">{t("В отчёт входят события по выбранным фильтрам. Остаток мест рассчитан без временных резервов. Сумма может отличаться от фактических поступлений.")}</p>
           </div>}
-          {(query||filter!=='all')&&<div className="flex flex-wrap gap-3 mb-4 items-center"><span role="status">Найдено: {shown.length}</span>{shown.length>0&&<button className="inline-action" onClick={()=>{setFilter('all');setQuery('')}}>Сбросить фильтры</button>}</div>}
+          {(query||filter!=='all')&&<div className="flex flex-wrap gap-3 mb-4 items-center"><span role="status">{t("Найдено:")} {shown.length}</span>{shown.length>0&&<button className="inline-action" onClick={()=>{setFilter('all');setQuery('')}}>{t("Сбросить фильтры")}</button>}</div>}
           {events.length === 0 ? (
             <div className="bg-white border border-border rounded-2xl p-8 text-center text-sm text-muted">
-              У вас пока нет событий.{' '}
+              {t("У вас пока нет событий.")}{' '}
               <Link to="/organizer/events/new" className="text-teal-deep font-semibold">
-                Создать первое →
+                {t("Создать первое →")}
               </Link>
             </div>
-          ) : !shown.length ? <div className="events-empty"><h3>Нет событий по выбранным фильтрам</h3><button className="secondary-action" onClick={()=>{setFilter('all');setQuery('')}}>Сбросить фильтры</button></div> : (
+          ) : !shown.length ? <div className="events-empty"><h3>{t("Нет событий по выбранным фильтрам")}</h3><button className="secondary-action" onClick={()=>{setFilter('all');setQuery('')}}>{t("Сбросить фильтры")}</button></div> : (
             <>
               {/* EVENTS: table on desktop, cards on mobile */}
               <div className="bg-white border border-border rounded-2xl overflow-hidden hidden lg:block">
@@ -170,7 +175,7 @@ export default function Organizer() {
                   <div>Дата</div>
                   <div>Продано</div>
                   <div>Выручка</div>
-                  <div>Статус</div>
+                  <div>{t("Статус")}</div>
                   <div />
                 </div>
                 {shown.map((ev) => (
@@ -241,8 +246,12 @@ export default function Organizer() {
 
 
 function CopyEvent({event}){
- return <Link className="block text-sm underline py-2" to={'/organizer/events/new?copy='+event.eventId}>Создать копию</Link>
+ const {t}=useLanguage()
+
+ return <Link className="block text-sm underline py-2" to={'/organizer/events/new?copy='+event.eventId}>{t("Создать копию")}</Link>
 }
 function Publication({event}){
- return event.publishAt&&<p className="text-xs text-teal-deep">Публикация · {new Date(event.publishAt).toLocaleString('ru-RU',{timeZone:'Europe/Moscow',dateStyle:'short',timeStyle:'short'})} МСК</p>
+ const {t}=useLanguage()
+
+ return event.publishAt&&<p className="text-xs text-teal-deep">{t("Публикация")} · {new Date(event.publishAt).toLocaleString('ru-RU',{timeZone:'Europe/Moscow',dateStyle:'short',timeStyle:'short'})} МСК</p>
 }
