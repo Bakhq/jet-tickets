@@ -1,3 +1,4 @@
+import {useConcertSale} from '../lib/useConcertSale.js'
 import BandSlide from '../components/BandSlide.jsx'
 import './PremiumPlus.css'
 import {useLanguage,eventDate} from '../lib/language.js'
@@ -56,6 +57,7 @@ export default function Home() {
   const [paused,pause]=useState(false)
   const index=slide%Math.max(1,lineup.length)
   const lead=lineup[index]
+  const salesOpen=useConcertSale(lead?.id)
   const visibleEvents=lineup.filter(e=>e!==lead)
   const step=dir=>{pause(true);select((index+dir+lineup.length)%lineup.length)}
   useEffect(()=>{
@@ -93,7 +95,7 @@ export default function Home() {
               </div>
               <div className="plus-action"><span className="hero-link">{t('Подробнее')} <span aria-hidden="true">→</span></span>
                 <div className="flex flex-col"><strong>{lead.freeRegistrationEnabled?t('Бесплатная регистрация'):lead.priceFrom>0?(lead.tiers.length>1?(lang==='tg'?'аз ':'от '):'')+lead.priceFrom.toLocaleString('ru-RU')+' ₽':''}</strong>
-                  {!lead.freeRegistrationEnabled && lead.priceFrom>0 && <span className="text-sm text-white">{lead.id==='bakhrom-kodir-kvartirnik-2027'&&lead.priceFrom===2000?(lang==='tg'?'Харидани чипта':'Купить билет'):(lang==='tg'?'Фурӯш ҳанӯз оғоз нашудааст':'Продажи ещё не открыты')}</span>}
+                  {!lead.freeRegistrationEnabled && lead.priceFrom>0 && <span className="text-sm text-white">{salesOpen&&lead.priceFrom===2000?(lang==='tg'?'Харидани чипта':'Купить билет'):(lang==='tg'?'Фурӯш муваққатан баста аст':'Продажи временно закрыты')}</span>}
                 </div>
               </div>
             </div>

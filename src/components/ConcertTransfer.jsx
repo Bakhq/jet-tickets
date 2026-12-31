@@ -103,7 +103,7 @@ export default function Transfer({admin=false}){
  {!trial&&data&&<section aria-live="polite" className="space-y-4">
  {data.code&&<p>Заказ <strong>{data.code}</strong></p>}
  {held&&<>
- <div ref={panel}><h2 className="font-bold text-xl">Место зарезервировано · перевод вручную</h2><Clock until={data.until}/></div>
+ <div ref={panel}><h2 className="font-bold text-xl">{data.phone?"Место зарезервировано · перевод вручную":"Продажи приостановлены. Не переводите деньги."}</h2>{data.phone?<Clock until={data.until}/>:<p>Если уже отправили деньги, сообщите о переводе ниже или свяжитесь с организатором.</p>}</div>
  {data.phone&&data.until>Date.now()&&<><p>Откройте приложение банка, с которого отправляете деньги. Выберите перевод по СБП по номеру телефона. Банк получателя — {banks[data.bank]}. Укажите код заказа в сообщении.</p>
  <div className="rounded-xl border p-4"><strong>{banks[data.bank]} · 2 000 ₽</strong><p className="text-2xl font-bold select-all">+{data.phone}</p><button type="button" className="underline" onClick={()=>copy('+'+data.phone)}>Скопировать номер</button><p className="mt-4 select-all">Сообщение: {data.code}</p><button type="button" className="underline" onClick={()=>copy(data.code)}>Скопировать код</button><p role="status">{copied}</p></div>
  <p>Проверьте получателя и комиссию банка. Если нельзя указать код, свяжитесь с организатором до перевода. Не платите повторно.</p></>}
