@@ -1,4 +1,5 @@
 import SeatMap from '../components/SeatMap.jsx'
+import AdminTelegram from '../components/AdminTelegram.jsx'
 import AdminPro from '../components/AdminPro.jsx'
 import {useEffect,useState} from 'react'
 import {Link} from 'react-router-dom'
@@ -39,6 +40,7 @@ function AdminWorkspace(){
  if(queueOrder==='newest')queue.reverse()
  return <div className="jet-discovery min-h-screen flex flex-col"><Header/><main className="discovery-section catalog-main flex-1 platform-admin">
  <section className="community-hero"><div><h1>Управление Jetūna</h1><p>Афиша, модерация и статистика культурной платформы. Продажи отключены.</p></div><div className="flex flex-wrap gap-2"><a href="#ticket-prices" className="primary-action">Цены билетов</a><Link to="/admin/moderation" className="primary-action">Артисты и организаторы ↗</Link></div></section>
+ <AdminTelegram/>
  {error&&<p role="alert" className="mt-4">{error} <button className="inline-action" onClick={()=>{setError('');setRetry(x=>x+1)}}>Обновить</button></p>}
  {notice&&<p role="status" className="mt-4">{notice}</p>}
  {!state&&!error?<p role="status" className="mt-6">Загрузка…</p>:state&&<>
