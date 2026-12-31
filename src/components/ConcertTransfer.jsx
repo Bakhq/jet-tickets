@@ -125,7 +125,7 @@ export default function Transfer({admin=false}){
  }}>2. Получить реквизиты</button>
  {hint&&<p role="alert" className="font-bold">{hint}</p>}
  <p>Место будет зарезервировано на 15 минут. Затем выполните перевод в банковском приложении.</p>
- </>:<p>Новые заказы сейчас недоступны.</p>)}
+ </>:<p>Продажи временно закрыты. Новые заказы не принимаются.</p>)}
  </section>}
  <Link className="inline-block underline" to="/contacts">Связаться с организатором</Link>
  </div></main>

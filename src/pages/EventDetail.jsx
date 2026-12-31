@@ -59,6 +59,7 @@ export default function EventDetail() {
   const salesOpen=useConcertSale(event?.id)
   const concertCheckout = Boolean(salesOpen && event?.id==='bakhrom-kodir-kvartirnik-2027' && event.status==='active' && !event.freeRegistrationEnabled &&
     event.priceFrom===2000 && event.rawDate>=dateKey())
+  const paused=event?.id==='bakhrom-kodir-kvartirnik-2027'&&!salesOpen&&!event.freeRegistrationEnabled&&event.status==='active'&&event.rawDate>=dateKey()
   const buyText=lang==='tg'?'Харидани чипта · 2 000 ₽':'Купить билет · 2 000 ₽'
   const [dates,setDates]=useState([])
   const [similar, setSimilar] = useState([])
@@ -194,7 +195,7 @@ export default function EventDetail() {
     <div className="jet-discovery premium-detail min-h-screen flex flex-col">
       <Header variant="public" active="catalog" />
 
-      {floating&&!shareOpen&&<button type="button" className="j-floating" onClick={()=>document.querySelector('.detail-actions .ticket-jump')?.click()}>{document.querySelector('.detail-actions .ticket-jump')?.textContent}</button>}
+      {floating&&!paused&&!shareOpen&&<button type="button" className="j-floating" onClick={()=>document.querySelector('.detail-actions .ticket-jump')?.click()}>{document.querySelector('.detail-actions .ticket-jump')?.textContent}</button>}
       <section className="premium-detail-wrap">
         <nav className="premium-detail-breadcrumb" aria-label={t('Навигационная цепочка')}>
           <Link to="/">{t('Главная')}</Link><span aria-hidden="true">/</span><Link to="/catalog">{t('Афиша')}</Link><span aria-hidden="true">/</span><span>{t(event.category)}</span>
@@ -209,7 +210,7 @@ export default function EventDetail() {
             </div>
             <EventCountdown event={event}/>
             <div className="detail-actions flex gap-2.5 sm:gap-3 shrink-0">
-              {concertCheckout ? <Link className="ticket-jump" to="/account/concert-ticket">{buyText}</Link> :
+              {paused ? <span role="status" style={{background:'#073f36',color:'#b8ffeb',borderRadius:12,padding:'12px 16px',fontWeight:600,lineHeight:1.3}}>{lang==='tg'?'Фурӯш муваққатан баста аст':'Продажи временно закрыты'}</span> : concertCheckout ? <Link className="ticket-jump" to="/account/concert-ticket">{buyText}</Link> :
                event.status==='active'&&event.rawDate>=dateKey()&&(event.freeRegistrationEnabled||event.priceFrom>0)&&
                <button type="button" className="ticket-jump" onClick={()=>{
                 const target=document.getElementById('event-booking')||document.getElementById('event-access')
@@ -302,7 +303,7 @@ export default function EventDetail() {
           <h2>{lang==='tg'?'Чиптаҳо':'Билеты'}</h2>
           <p>{lang==='tg'?'Пардохт тавассути СБП. Тасдиқи дастии пардохт.':'Перевод по СБП в приложении банка. Организатор проверяет поступление вручную.'}</p>
           <Link className="primary-action" to="/account/concert-ticket">{buyText}</Link>
-        </section> : <FreeRegistration key={event.dbId + ':' + (user?.id || 'guest')} event={event}/>}
+        </section> : <FreeRegistration paused={paused} key={event.dbId + ':' + (user?.id || 'guest')} event={event}/>}
         {user&&!user.is_anonymous&&user.id!==event.organizerId&&event.status==="active"&&<ReportEvent key={event.dbId+user.id} event={event.dbId}/>}
       </div>
 

@@ -1,3 +1,4 @@
+import {useConcertSale} from '../lib/useConcertSale.js'
 import {useState} from 'react'
 import {Link} from 'react-router-dom'
 import {dateKey} from '../lib/discovery.js'
@@ -56,6 +57,8 @@ export function ProgramTools({events,date,change,schedule,lang}) {
   </section>
 }
 export function Schedule({events,lang,t}) {
+  const concert='bakhrom-kodir-kvartirnik-2027'
+  const open=useConcertSale(events.some(e=>e.id===concert)?concert:null)
   return <div className="jp-list">{Array.from(byDay(events),([day,rows])=>
     <section key={day}><h2>{format(day,lang,longDay)}</h2>
       {rows.map(e=><Link className="jp-row" key={e.id} to={'/events/'+e.id}>
@@ -63,7 +66,7 @@ export function Schedule({events,lang,t}) {
         <div><strong>{e.title}</strong><small>{[e.city,e.venue].filter(Boolean).join(' · ')}</small></div>
         <div>{e.freeRegistrationEnabled?t('Бесплатная регистрация'):e.priceFrom>0?
           <>{e.tiers?.length>1?(lang==='tg'?'аз ':'от '):''}{e.priceFrom.toLocaleString('ru-RU')} ₽
-          {remaining(e)!==0&&<small>{lang==='tg'?'Фурӯш ҳанӯз оғоз нашудааст':'Продажи ещё не открыты'}</small>}
+          {remaining(e)!==0&&<small>{e.id===concert?(open?(lang==='tg'?'Харидани чипта':'Купить билет'):(lang==='tg'?'Фурӯш муваққатан баста аст':'Продажи временно закрыты')):(lang==='tg'?'Фурӯш ҳанӯз оғоз нашудааст':'Продажи ещё не открыты')}</small>}
           <Stock event={e} lang={lang}/></>:t('Подробнее о событии')}</div>
         <span aria-hidden="true">↗</span>
       </Link>)}
