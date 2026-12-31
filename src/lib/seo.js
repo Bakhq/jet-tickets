@@ -10,6 +10,7 @@ const ROUTES={
  '/help':['Помощь зрителям — Jetūna','Билеты, регистрация и вопросы по заказам.'],
  '/venues':['Площадки — Jetūna','Расписание событий по площадкам и городам.'],
  '/community':['Сообщество — Jetūna','Организаторы культурных мероприятий.'],
+ '/delete-account':['Удаление аккаунта Jetūna — Jetūna','Как запросить удаление аккаунта без входа.'],
  '/install':['Установить Jetūna — Jetūna','Добавьте афишу на главный экран смартфона.'],
  '/organizers':['Организаторам — Jetūna','Как разместить афишу, настроить билеты и отслеживать интерес к событию.'],
  '/about':['О нас — Jetūna',aboutCopy.ru.lead],'/contacts':['Контакты — Jetūna',DEFAULT_DESC],'/privacy':['Политика конфиденциальности — Jetūna',DEFAULT_DESC],'/terms':['Условия использования — Jetūna',DEFAULT_DESC],'/careers':['Вакансии — Jetūna',DEFAULT_DESC],'/pricing':['Тарифы — Jetūna',DEFAULT_DESC],'/refund':['Возврат билета — Jetūna',DEFAULT_DESC]
