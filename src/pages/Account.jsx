@@ -1,3 +1,4 @@
+import TelegramLink from '../components/TelegramLink.jsx'
 import NotificationCenter from '../components/NotificationCenter.jsx'
 import {LoyaltyCards} from '../components/Loyalty.jsx'
 import VisitorConsent from '../components/VisitorConsent.jsx'
@@ -538,7 +539,7 @@ export default function Account() {
           {section==='recommendations' && user && <Audience key={user.id+section} uid={user.id} mode={section}/>}
           {section === 'security' && user && <AccountSecurity key={user.id}/>}
           {section==='team' && user && <EventTeam key={user.id} uid={user.id}/>}
-          {section === 'profile' && <ProfileSection />}
+          {section === 'profile' && <>{user && <TelegramLink key={user.id} lang={lang}/>}<ProfileSection /></>}
           {section === 'payments' && <PaymentsSection />}
         </div>
       </div>
