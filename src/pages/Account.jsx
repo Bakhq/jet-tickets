@@ -129,7 +129,7 @@ function RefundModal({ ticket, onClose, onSubmitted }) {
             type="button"
             onClick={handleConfirm}
             disabled={submitting}
-            className="flex-1 bg-ink text-cream rounded-[10px] py-2.5 text-sm font-semibold hover:opacity-85 transition-opacity disabled:opacity-60"
+            className="flex-1 bg-ink text-white rounded-[10px] py-2.5 text-sm font-semibold hover:opacity-85 transition-opacity disabled:opacity-60"
           >
             {submitting ? t('Отправляем…') : t('Отправить запрос')}
           </button>
@@ -229,7 +229,7 @@ function TicketCard({ ticket, onRefundRequested }) {
                   type="button"
                   onClick={handleDownload}
                   disabled={downloading}
-                  className="bg-ink text-cream rounded-[9px] px-3.5 sm:px-4 py-2.5 text-[12.5px] sm:text-[13px] font-semibold hover:opacity-85 transition-opacity disabled:opacity-60"
+                  className="bg-ink text-white rounded-[9px] px-3.5 sm:px-4 py-2.5 text-[12.5px] sm:text-[13px] font-semibold hover:opacity-85 transition-opacity disabled:opacity-60"
                 >
                   {downloading ? t('Формируем…') : t('Скачать PDF')}
                 </button>
