@@ -4,16 +4,17 @@ import {Link,useLocation} from 'react-router-dom'
 import {supabase} from '../lib/supabaseClient.js'
 
 const banks={sber:'Сбербанк',tbank:'Т-Банк'}
+const amount=n=>((n||1)*2000).toLocaleString('ru-RU')+' ₽'
 function Review({row,run,busy}){
  const [ref,set]=useState('')
  const [verified,check]=useState(false)
  return <article className="p-4 border border-border rounded-xl space-y-3">
- <strong>{row.code} · 2 000 ₽ · {banks[row.bank]}</strong>
+ <strong>{row.code} · Билетов — {row.quantity} · {amount(row.quantity)} · {banks[row.bank]}</strong>
  <p>{new Date(row.sent).toLocaleString('ru-RU',{timeZone:'Europe/Moscow'})} МСК</p>
  <p>Проверьте поступление в выписке. Сопоставьте код заказа в сообщении. При сомнении уточните данные у покупателя до выдачи.</p>
  <label>Идентификатор операции из выписки (6–80 латинских букв, цифр или дефисов, без данных карты)<input className="w-full border rounded-xl p-3 bg-transparent" value={ref} maxLength={80} onChange={e=>{set(e.target.value.trim());check(false)}}/></label>
- <label className="block"><input type="checkbox" checked={verified} onChange={e=>check(e.target.checked)}/> Зачисление 2 000 ₽ по этому заказу проверено</label>
- <button className="primary-action disabled:opacity-40" disabled={busy||!verified||!/^[a-zA-Z0-9-]{6,80}$/.test(ref)} onClick={()=>run('accept',row.id,ref)}>Выдать билет</button>
+ <label className="block"><input type="checkbox" checked={verified} onChange={e=>check(e.target.checked)}/> Зачисление {amount(row.quantity)} по этому заказу проверено</label>
+ <button className="primary-action disabled:opacity-40" disabled={busy||!verified||!/^[a-zA-Z0-9-]{6,80}$/.test(ref)} onClick={()=>run(row.quantity>1?'accept_group':'accept',row.id,ref)}>Выдать билеты</button>
  <button className="underline ml-2" disabled={busy||verified} onClick={()=>{if(window.confirm('Перевод не поступил? Снять резерв '+row.code+' без выдачи билета?'))run('decline',row.id)}}>Отклонить</button>
  </article>
 }
@@ -23,20 +24,22 @@ function Clock({until}){
  const s=Math.max(0,Math.floor((until-now)/1000))
  return <strong>{s?'Резерв '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0'):'Время вышло. Не переводите деньги. Обновите статус.'}</strong>
 }
-function TrialTicket({code}){
+function TrialTicket({code,quantity}){
  const [image,show]=useState('')
  function simulate(){
+   show(Array.from({length:quantity||1},(_,i)=>{
    const qr=qrcode(0,'M')
-   qr.addData('JETUNA:TEST:NOT-VALID:'+code,'Byte')
+   qr.addData('JETUNA:TEST:NOT-VALID:'+code+':'+i,'Byte')
    qr.make()
-   show(qr.createDataURL(6,24))
+   return qr.createDataURL(6,24)
+   }))
  }
  return <section className="p-5 rounded-2xl space-y-3" style={{background:'#063f36',color:'white'}}>
    <strong>ТЕСТ · Без списания денег</strong>
-   <p>Заказ {code} · Сумма для проверки 2 000 ₽</p>
+   <p>Заказ {code} · Сумма для проверки {amount(quantity)}</p>
    {image?<div role="status">
      <h2 className="text-xl font-bold">Тест пройден · QR сформирован</h2>
-     <img className="my-3" src={image} alt="Тестовый QR, недействителен для входа"/>
+     {image.map((src,i)=><img key={i} className="my-3" src={src} alt={'Тестовый QR '+(i+1)+', недействителен для входа'}/>)}
      <p>Тестовый билет не даёт права на вход. Реальный заказ не изменён.</p>
      <button type="button" className="underline mt-3" onClick={()=>show('')}>Повторить тест</button>
    </div>:<>
@@ -51,6 +54,7 @@ export default function Transfer({admin=false}){
  const trial=new URLSearchParams(useLocation().search).get('test')==='1'
  const [data,set]=useState(null),[busy,lock]=useState(false),[error,fail]=useState(''),[agreed,agree]=useState(false)
  const [bank,pick]=useState(''),[hint,warn]=useState(''),[copied,mark]=useState('')
+ const [count,setCount]=useState(1)
  const panel=useRef(null)
  const pending=useRef(false)
  async function copy(value){
@@ -92,27 +96,33 @@ export default function Transfer({admin=false}){
  {data.rows.map(row=><Review key={row.id} row={row} busy={busy} run={run}/>)}</>}
  </section>
  const held=data?.stage==='held', sent=data?.stage==='sent'
+ const limit=Math.min(10,data?.remaining??1)
+ const qty=held||sent?data.quantity:Math.min(count,limit||1)
  return <main className="jet-discovery min-h-screen"><div className="max-w-xl mx-auto px-5 py-10 space-y-5">
  <Link className="underline" to="/events/bakhrom-kodir-kvartirnik-2027">← К мероприятию</Link>
  <section className="rounded-2xl p-6 space-y-3" style={{background:'#063f36',color:'white'}}>
  <p>Jetūna · Москва · 12+</p><h1 className="text-2xl font-bold">Бахром Кодир — «Квартирник»</h1>
  <p>2 мая 2027 · 18:00 МСК · Большой Овчинниковский переулок, 24с4</p>
- <strong>1 билет · Свободная рассадка · 2 000 ₽</strong></section>
+ <strong>Свободная рассадка · 2 000 ₽ за билет</strong></section>
  {controls}
- {trial&&data&&(sent?<TrialTicket key={data.id} code={data.code}/>:<p>Для теста войдите в аккаунт, из которого отправлена заявка на проверку перевода. <Link className="underline" to="/account/concert-ticket">Проверить реальный заказ</Link></p>)}
+ {trial&&data&&(sent?<TrialTicket key={data.id} code={data.code} quantity={data.quantity}/>:<p>Для теста войдите в аккаунт, из которого отправлена заявка на проверку перевода. <Link className="underline" to="/account/concert-ticket">Проверить реальный заказ</Link></p>)}
  {!trial&&data&&<section aria-live="polite" className="space-y-4">
  {data.code&&<p>Заказ <strong>{data.code}</strong></p>}
  {held&&<>
- <div ref={panel}><h2 className="font-bold text-xl">{data.phone?"Место зарезервировано · перевод вручную":"Продажи приостановлены. Не переводите деньги."}</h2>{data.phone?<Clock until={data.until}/>:<p>Если уже отправили деньги, сообщите о переводе ниже или свяжитесь с организатором.</p>}</div>
+ <div ref={panel}><h2 className="font-bold text-xl">{data.phone?"Резерв оформлен · перевод вручную":"Продажи приостановлены. Не переводите деньги."}</h2>{data.phone?<Clock until={data.until}/>:<p>Если уже отправили деньги, сообщите о переводе ниже или свяжитесь с организатором.</p>}</div>
  {data.phone&&data.until>Date.now()&&<><p>Откройте приложение банка, с которого отправляете деньги. Выберите перевод по СБП по номеру телефона. Банк получателя — {banks[data.bank]}. Укажите код заказа в сообщении.</p>
- <div className="rounded-xl border p-4"><strong>{banks[data.bank]} · 2 000 ₽</strong><p className="text-2xl font-bold select-all">+{data.phone}</p><button type="button" className="underline" onClick={()=>copy('+'+data.phone)}>Скопировать номер</button><p className="mt-4 select-all">Сообщение: {data.code}</p><button type="button" className="underline" onClick={()=>copy(data.code)}>Скопировать код</button><p role="status">{copied}</p></div>
+ <div className="rounded-xl border p-4"><strong>{banks[data.bank]} · {qty} × 2 000 ₽ = {amount(qty)}</strong><p className="text-2xl font-bold select-all">+{data.phone}</p><button type="button" className="underline" onClick={()=>copy('+'+data.phone)}>Скопировать номер</button><p className="mt-4 select-all">Сообщение: {data.code}</p><button type="button" className="underline" onClick={()=>copy(data.code)}>Скопировать код</button><p role="status">{copied}</p></div>
  <p>Проверьте получателя и комиссию банка. Если нельзя указать код, свяжитесь с организатором до перевода. Не платите повторно.</p></>}
- <button disabled={busy} className="primary-action" onClick={()=>{if(window.confirm('Вы уже отправили 2 000 ₽ в приложении банка? Эта кнопка только уведомит организатора. Деньги с сайта не списываются.'))run('sent',data.id)}}>Я уже перевёл 2 000 ₽</button>
+ <button disabled={busy} className="primary-action" onClick={()=>{if(window.confirm('Вы уже отправили '+amount(qty)+' в приложении банка? Эта кнопка только уведомит организатора. Деньги с сайта не списываются.'))run('sent',data.id)}}>Я уже перевёл {amount(qty)}</button>
  <button className="underline ml-3" disabled={busy} onClick={()=>{if(window.confirm('Деньги не отправлены? Снять резерв?'))run('cancel',data.id)}}>Отменить резерв</button></>}
- {sent&&<p>Вы отметили перевод в {banks[data.bank]} как отправленный. Сайт не списывал деньги. Организатор проверяет поступление. Если отметили по ошибке, сообщите код заказа организатору. Ваше место сохранено. Не переводите повторно. После подтверждения билет появится в личном кабинете.</p>}
- {data.stage==='paid'&&<p>Билет оформлен. <Link className="underline" to="/account?section=tickets">Открыть QR-билет →</Link></p>}
+ {sent&&<p>Вы отметили перевод в {banks[data.bank]} как отправленный. Сайт не списывал деньги. Организатор проверяет поступление. Если отметили по ошибке, сообщите код заказа организатору. В резерве билетов — {qty}, сумма — {amount(qty)}. Не переводите повторно. После подтверждения билеты появятся в личном кабинете.</p>}
+ {data.stage==='paid'&&<p>Оформлено билетов — {data.quantity} на {amount(data.quantity)}. <Link className="underline" to="/account?section=tickets">Открыть билеты →</Link></p>}
  {['declined','expired','cancelled'].includes(data.stage)&&<p>Резерв закрыт. Если вы уже перевели деньги, сообщите код заказа в поддержку. Не переводите повторно.</p>}
- {!held&&!sent&&(data.open?<><p>Перевод по номеру телефона напрямую организатору. Банк не отправляет подтверждение сайту. Билет выдаётся после ручной сверки. Один заказ — один билет.</p>
+ {!held&&!sent&&(data.open?<><p>Перевод по номеру телефона напрямую организатору. Банк не отправляет подтверждение сайту. После ручной сверки одного перевода вы получите отдельный QR-код на каждый билет.</p>
+ <label className="block font-semibold">Количество билетов
+ <select className="ml-3 border rounded-xl p-3 bg-cream text-ink-2" value={qty} disabled={busy} onChange={e=>{setCount(Number(e.target.value));agree(false)}}>
+ {Array.from({length:limit},(_,i)=><option key={i} value={i+1}>{i+1}</option>)}</select></label>
+ <p className="text-xl font-bold">Итого за {qty} шт. — {amount(qty)}</p>
  <h2 className="font-bold">1. Выберите банк получателя</h2>
  <p>Приложение банка автоматически не откроется. Реквизиты появятся после резервирования.</p>
  <div className="flex flex-wrap gap-3">{Object.entries(banks).map(([v,name])=><button type="button" key={v} disabled={busy} aria-pressed={bank===v} style={{padding:'12px 20px',border:'1px solid #108673',borderRadius:12,...(bank===v?{background:'#06483e',color:'white'}:{})}} onClick={()=>{pick(v);warn('')}}>{bank===v?'✓ ':''}{name}</button>)}</div>
@@ -121,10 +131,10 @@ export default function Transfer({admin=false}){
  <button type="button" disabled={busy} className="primary-action" onClick={()=>{
    if(!bank)return warn('Выберите Сбербанк или Т-Банк.')
    if(!agreed)return warn('Поставьте галочку рядом с условиями заказа, чтобы продолжить.')
-   run('reserve',null,bank)
+   run('reserve',null,bank+':'+qty)
  }}>2. Получить реквизиты</button>
  {hint&&<p role="alert" className="font-bold">{hint}</p>}
- <p>Место будет зарезервировано на 15 минут. Затем выполните перевод в банковском приложении.</p>
+ <p>Резерв действует 15 минут. Выполните один перевод до окончания резерва.</p>
  </>:<p>Продажи временно закрыты. Новые заказы не принимаются.</p>)}
  </section>}
  <Link className="inline-block underline" to="/contacts">Связаться с организатором</Link>
