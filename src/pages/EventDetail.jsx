@@ -52,9 +52,13 @@ const SHARE_TARGETS = [
 export default function EventDetail() {
   const { id } = useParams()
   const {t,lang} = useLanguage()
-  const { user } = useAuth()
+  const { user, isAdmin } = useAuth()
 
   const [event, setEvent] = useState(null)
+  const ownerCheckout = Boolean(isAdmin && user?.id && !user.is_anonymous && event?.organizerId===user.id &&
+    event.id==='bakhrom-kodir-kvartirnik-2027' && event.status==='active' && !event.freeRegistrationEnabled &&
+    event.priceFrom===2000 && event.rawDate>=dateKey())
+  const buyText=lang==='tg'?'Харидани чипта · 2 000 ₽':'Купить билет · 2 000 ₽'
   const [dates,setDates]=useState([])
   const [similar, setSimilar] = useState([])
   const [loading, setLoading] = useState(true)
@@ -204,7 +208,8 @@ export default function EventDetail() {
             </div>
             <EventCountdown event={event}/>
             <div className="detail-actions flex gap-2.5 sm:gap-3 shrink-0">
-              {event.status==='active'&&event.rawDate>=dateKey()&&(event.freeRegistrationEnabled||event.priceFrom>0)&&
+              {ownerCheckout ? <Link className="ticket-jump" to="/account/owner-ticket">{buyText}</Link> :
+               event.status==='active'&&event.rawDate>=dateKey()&&(event.freeRegistrationEnabled||event.priceFrom>0)&&
                <button type="button" className="ticket-jump" onClick={()=>{
                 const target=document.getElementById('event-booking')||document.getElementById('event-access')
                 target?.focus({preventScroll:true})
@@ -292,7 +297,11 @@ export default function EventDetail() {
           </div>
         </div>
 
-        <FreeRegistration key={event.dbId + ':' + (user?.id || 'guest')} event={event}/>
+        {ownerCheckout ? <section id="event-access" className="rsvp-panel lg:sticky lg:top-6">
+          <h2>{lang==='tg'?'Хариди шахсӣ':'Закрытая покупка'}</h2>
+          <p>{lang==='tg'?'Як чипта барои соҳиби чорабинӣ. Интиқол дар барномаи бонк.':'Один билет для владельца. Перевод по СБП выполняется в приложении банка.'}</p>
+          <Link className="primary-action" to="/account/owner-ticket">{buyText}</Link>
+        </section> : <FreeRegistration key={event.dbId + ':' + (user?.id || 'guest')} event={event}/>}
         {user&&!user.is_anonymous&&user.id!==event.organizerId&&event.status==="active"&&<ReportEvent key={event.dbId+user.id} event={event.dbId}/>}
       </div>
 

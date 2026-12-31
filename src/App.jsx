@@ -8,6 +8,7 @@ import {routeSeo} from './lib/seo.js'
 import Home from './pages/Home.jsx'
 const Community=lazy(()=>import('./pages/Community.jsx'))
 const Favorites=lazy(()=>import('./pages/Favorites.jsx'))
+const OwnerPass=lazy(()=>import('./components/OwnerPass.jsx'))
 const PlatformAdmin=lazy(()=>import('./pages/PlatformAdmin.jsx'))
 const Install=lazy(()=>import('./pages/Install.jsx'))
 const Venues=lazy(()=>import('./pages/Venues.jsx'))
@@ -144,6 +145,7 @@ export default function App() {
         <Route path="/artists/:slug" element={<Artists/>}/>
         <Route path="/organizer/analytics" element={<RequireOrganizer><OrganizerAnalytics/></RequireOrganizer>}/>
         <Route path="/organizer/review" element={<RequireOrganizer><OrganizerReview/></RequireOrganizer>}/>
+        <Route path="/account/owner-ticket" element={<RequireAdmin><OwnerPass standalone/></RequireAdmin>}/>
         <Route path="/admin/moderation" element={<RequireAdmin><CultureAdmin/></RequireAdmin>}/>
         <Route path="/community" element={<Community/>}/>
         <Route path="/favorites" element={<Favorites/>}/>
