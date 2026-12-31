@@ -10,7 +10,10 @@ function launch(){
   const lang=params.get('mini')
   if(lang!=='ru'&&lang!=='tj')return
   const slug=params.get('event')||''
-  const path=/^[a-z0-9][a-z0-9-]{0,159}$/i.test(slug)?'/events/'+slug:'/'
+  const manage=params.get('manage')||''
+  const path=/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(manage)
+    ?'/organizer/events/'+manage+'/edit'
+    :/^[a-z0-9][a-z0-9-]{0,159}$/i.test(slug)?'/events/'+slug:'/'
   launchData=new URLSearchParams(window.location.hash.slice(1)).get("tgWebAppData")||""
   window.history.replaceState(null,'',path)
   return lang
