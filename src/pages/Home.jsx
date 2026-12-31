@@ -54,7 +54,13 @@ export default function Home() {
   const categories=[...new Set([...CATEGORIES,...events.map(e=>e.category)])]
   const lineup=[...events].sort((a,b)=>a.rawDate.localeCompare(b.rawDate)||(a.time||'').localeCompare(b.time||'')).slice(0,7)
   const [slide,select]=useState(0)
-  const [paused,pause]=useState(false)
+  const [paused,pause]=useState(()=>typeof window!=='undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
+  useEffect(()=>{
+    const motion=window.matchMedia?.('(prefers-reduced-motion: reduce)')
+    const respectMotion=()=>{if(motion.matches)pause(true)}
+    motion?.addEventListener?.('change',respectMotion)
+    return ()=>motion?.removeEventListener?.('change',respectMotion)
+  },[])
   const index=slide%Math.max(1,lineup.length)
   const lead=lineup[index]
   const salesOpen=useConcertSale(lead?.id)
