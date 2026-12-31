@@ -1,3 +1,4 @@
+import OwnerTicketLink from '../components/OwnerTicketLink.jsx'
 import BandSlide from '../components/BandSlide.jsx'
 import './PremiumPlus.css'
 import {useLanguage,eventDate} from '../lib/language.js'
@@ -72,6 +73,7 @@ export default function Home() {
   return (
     <div className="jet-discovery premium-home min-h-screen">
       <Header variant="public"/>
+      <OwnerTicketLink/>
       <main lang={lang}>
         <section className="hero-wrap">
           {loading||error?<ScheduleStatus loading={loading} retry={retry}/>:lead?<><Link key={lead.id}

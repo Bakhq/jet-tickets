@@ -1,3 +1,4 @@
+import OwnerTicketLink from '../components/OwnerTicketLink.jsx'
 import TelegramLink from '../components/TelegramLink.jsx'
 import NotificationCenter from '../components/NotificationCenter.jsx'
 import {LoyaltyCards} from '../components/Loyalty.jsx'
@@ -436,6 +437,7 @@ export default function Account() {
   return (
     <div className="jet-account min-h-screen flex flex-col">
       <Header variant="account" />
+      <OwnerTicketLink/>
 
       <div className="max-w-[1200px] mx-auto w-full px-5 sm:px-12 py-6 sm:py-10 flex flex-col lg:flex-row items-start gap-6 lg:gap-10">
         {/* SIDEBAR */}

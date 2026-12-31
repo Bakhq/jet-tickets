@@ -1,3 +1,4 @@
+import OwnerTicketLink from '../components/OwnerTicketLink.jsx'
 import BandSlide from '../components/BandSlide.jsx'
 import EventLineup from '../components/EventLineup.jsx'
 import {sessions} from '../lib/lineup.js'
@@ -193,6 +194,7 @@ export default function EventDetail() {
     <div className="jet-discovery premium-detail min-h-screen flex flex-col">
       <Header variant="public" active="catalog" />
 
+      {!ownerCheckout&&event.id==='bakhrom-kodir-kvartirnik-2027'&&<OwnerTicketLink/>}
       {floating&&!shareOpen&&<button type="button" className="j-floating" onClick={()=>document.querySelector('.detail-actions .ticket-jump')?.click()}>{document.querySelector('.detail-actions .ticket-jump')?.textContent}</button>}
       <section className="premium-detail-wrap">
         <nav className="premium-detail-breadcrumb" aria-label={t('Навигационная цепочка')}>
