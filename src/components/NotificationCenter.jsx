@@ -1,3 +1,4 @@
+import {useLanguage} from '../lib/language.js'
 import {useEffect,useState} from 'react'
 import {Link} from 'react-router-dom'
 import {supabase} from '../lib/supabaseClient.js'
@@ -11,6 +12,8 @@ function read(key){
  try{return JSON.parse(localStorage.getItem(key))||{}}catch{return {}}
 }
 export default function NotificationCenter({uid}){
+ const {t}=useLanguage()
+
  const key='jetuna:notifications:1:'+uid
  const [reviews,setReviews]=useState([])
  const [prefs,setPrefs]=useState(()=>read(key))
@@ -61,32 +64,32 @@ export default function NotificationCenter({uid}){
   save({...prefs,balances,seen:[...seen].slice(-1000)})
  }
  return <>
- <section aria-label="События и баллы" className="grid gap-3 mb-6 min-w-0">
+ <section aria-label={t("События и баллы")} className="grid gap-3 mb-6 min-w-0">
   <div className="flex flex-wrap gap-3 items-center justify-between">
-   <h3 className="font-bold text-lg">События и баллы{data?' · '+rows.filter(unread).length+' новых':''}</h3>
-   <button className="inline-action" onClick={()=>reload(v=>v+1)}>Проверить сейчас</button>
+   <h3 className="font-bold text-lg">{t("События и баллы")}{data?' · '+rows.filter(unread).length+' новых':''}</h3>
+   <button className="inline-action" onClick={()=>reload(v=>v+1)}>{t("Проверить сейчас")}</button>
   </div>
   <p className="text-sm text-muted">Напоминания для избранного, регистраций и оплаченных заказов. Изменения за 30 дней и разница баллов с последней отметки. События и баллы обновляются каждую минуту, подписки — каждые пять минут, пока открыт раздел.</p>
   <details className="rounded-xl border bg-white p-4">
-   <summary className="cursor-pointer font-semibold">Настроить уведомления</summary>
+   <summary className="cursor-pointer font-semibold">{t("Настроить уведомления")}</summary>
    <div className="grid sm:grid-cols-2 gap-3 my-4">{Object.entries(categories).map(([id,title])=>
-    <label key={id}><input type="checkbox" checked={!prefs.off?.[id]} onChange={e=>save({...prefs,off:{...prefs.off,[id]:!e.target.checked}})}/> {title}</label>)}</div>
-   <p className="text-sm">Настройки и отметки для событий и баллов сохраняются в этом браузере. Продажи и приглашения настраиваются отдельно ниже.</p>
+    <label key={id}><input type="checkbox" checked={!prefs.off?.[id]} onChange={e=>save({...prefs,off:{...prefs.off,[id]:!e.target.checked}})}/> {t(title)}</label>)}</div>
+   <p className="text-sm">{t("Настройки и отметки для событий и баллов сохраняются в этом браузере. Продажи и приглашения настраиваются отдельно ниже.")}</p>
   </details>
-  {temporary&&<p>Браузер не сохранил настройки. Они действуют до обновления страницы.</p>}
-  {failed?<p role="alert">Не удалось обновить уведомления. Повторите проверку.</p>:!data?<p>Проверяем события…</p>:!rows.length?<p>Новых изменений и напоминаний нет.</p>:null}
-  {rows.filter(unread).length>1&&<button className="secondary-action" onClick={()=>mark(rows)}>Отметить все прочитанными</button>}
+  {temporary&&<p>{t("Браузер не сохранил настройки. Они действуют до обновления страницы.")}</p>}
+  {failed?<p role="alert">{t("Не удалось обновить уведомления. Повторите проверку.")}</p>:!data?<p>{t("Проверяем события…")}</p>:!rows.length?<p>{t("Новых изменений и напоминаний нет.")}</p>:null}
+  {rows.filter(unread).length>1&&<button className="secondary-action" onClick={()=>mark(rows)}>{t("Отметить все прочитанными")}</button>}
   {rows.map(r=><article key={r.id} className={'rounded-2xl p-4 border break-words '+(unread(r)?'bg-teal/10':'bg-white')}>
-   <div className="text-xs tracking-wide font-semibold mb-2">Jetūna · Уведомления</div>
-   {r.slug&&<Link className="underline mr-3" to={'/events/'+encodeURIComponent(r.slug)}>К отзывам</Link>}
-   <strong className={r.event?.kind==='cancel'?'text-danger':''}>{r.title}</strong>
+   <div className="text-xs tracking-wide font-semibold mb-2">{t("Jetūna · Уведомления")}</div>
+   {r.slug&&<Link className="underline mr-3" to={'/events/'+encodeURIComponent(r.slug)}>{t("К отзывам")}</Link>}
+   <strong className={r.event?.kind==='cancel'?'text-danger':''}>{t(r.title)}</strong>
    <p className="my-1">{r.body}</p>
    {r.event&&<>
-    {r.title==='Афиша обновлена'&&r.event.previous&&schedule(r.event.previous)!==schedule(r.event.schedule)&&<p className="text-muted text-sm">Было · {schedule(r.event.previous)}</p>}
+    {r.title==='Афиша обновлена'&&r.event.previous&&schedule(r.event.previous)!==schedule(r.event.schedule)&&<p className="text-muted text-sm">{t("Было ·")} {schedule(r.event.previous)}</p>}
     <p>{schedule(r.event.schedule)}</p>
-    {r.event.slug&&<Link className="inline-action mr-4" to={'/events/'+encodeURIComponent(r.event.slug)}>К афише ↗</Link>}
+    {r.event.slug&&<Link className="inline-action mr-4" to={'/events/'+encodeURIComponent(r.event.slug)}>{t("К афише ↗")}</Link>}
    </>}
-   {unread(r)?<button className="underline text-sm mt-2" onClick={()=>mark([r])}>Отметить прочитанным</button>:<span className="text-sm text-muted">Прочитано</span>}
+   {unread(r)?<button className="underline text-sm mt-2" onClick={()=>mark([r])}>{t("Отметить прочитанным")}</button>:<span className="text-sm text-muted">{t("Прочитано")}</span>}
   </article>)}
  </section>
  {!prefs.off?.feed&&<Audience uid={uid} mode="notifications"/>}

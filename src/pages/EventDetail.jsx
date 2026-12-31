@@ -31,6 +31,7 @@ import { getOrganizerProfile } from '../lib/community.js'
 // "Share as?" menu targets — deep-linking to each service's own share/compose
 // URL, so no SDK or app registration is needed for any of them.
 const SHARE_TARGETS = [
+  {key:'facebook',label:'Facebook',color:'#1877F2',href:url=>'https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(url)},
   {
     key: 'telegram',
     label: 'Telegram',
@@ -135,8 +136,10 @@ export default function EventDetail() {
   const notes = publicNotes(event?.notes)
   const publicUrl = event ? 'https://jetona.ru/events/'+encodeURIComponent(event.id)+'/' : ''
   const openShare = () => {if(event?.status==='active')setShareOpen(true)}
+  const caption=event?[t(event.title),[eventDate(event,lang),event.time,event.city,event.venue].filter(Boolean).join(' · '),publicUrl+'?utm_source=instagram','#Jetuna'].join('\n'):''
   const shareToTarget = (target) => {
-    window.open(target.href(publicUrl, `${t(event.title)} — ${eventDate(event,lang)}, ${event.time} · ${event.city}`), '_blank', 'noopener,noreferrer')
+    const link=target.key==='facebook'?publicUrl:publicUrl+'?utm_source='+target.key
+    window.open(target.href(link, `${t(event.title)} — ${eventDate(event,lang)}, ${event.time} · ${event.city}`), '_blank', 'noopener,noreferrer')
     setShareOpen(false)
   }
   useEffect(()=>{
@@ -398,6 +401,11 @@ export default function EventDetail() {
                 {t('Скопировать ссылку')}
               </button>
               <input aria-label={t('Ссылка на событие')} className="w-full min-w-0 rounded-lg border p-3 text-sm" readOnly value={publicUrl} onFocus={e => e.target.select()} />
+              <details className="my-2">
+                <summary className="cursor-pointer font-semibold">{t('Текст для Instagram')}</summary>
+                <textarea className="w-full p-3 border rounded-xl my-2" rows={6} readOnly aria-label={t('Текст для Instagram')} value={caption} onFocus={e=>e.target.select()}/>
+                <button className="secondary-action" onClick={async()=>{try{await navigator.clipboard.writeText(caption);setToast('Текст скопирован');setShareOpen(false)}catch{setToast('Выделите ссылку и скопируйте её вручную')}}}>{t('Копировать текст')}</button>
+              </details>
               <PosterDownload key={event.id} event={event}/>
             </div>
             <button

@@ -2,7 +2,7 @@ name: Android store candidate
 on:
   workflow_dispatch:
   push:
-    branches: [android-store-73]
+    branches: [android-store-74]
 permissions:
   contents: read
 jobs:

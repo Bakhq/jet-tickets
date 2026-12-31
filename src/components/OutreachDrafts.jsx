@@ -95,21 +95,21 @@ function DraftList({id,event}){
     onClick={()=>{toggle(!!i);filter('');report('')}}>{t(title)}</button>)}</div>
   {!guest&&active&&info?.slug&&<CampaignLetter event={event} slug={info.slug}/>}
   {!guest&&<div className="my-4 space-y-3">
-    <select className="w-full rounded-xl p-3 border" aria-label="Вид предложения" value={mode} onChange={e=>{choose(e.target.value);report('')}}>
-     <option value="promo">Обычная скидка</option><option value="gift">Подарочный сертификат на скидку</option><option value="partner">Партнёрский код</option>
+    <select className="w-full rounded-xl p-3 border" aria-label={t("Вид предложения")} value={mode} onChange={e=>{choose(e.target.value);report('')}}>
+     <option value="promo">{t("Обычная скидка")}</option><option value="gift">{t("Подарочный сертификат на скидку")}</option><option value="partner">{t("Партнёрский код")}</option>
     </select>
-    {mode==='gift'&&<p>Одно применение на всю бронь. После создания включите код и передайте сертификат лично. Остаток не переносится.</p>}
-    {mode==='partner'&&<p>Назначьте каждому партнёру отдельный код. После активации откройте ссылку под кодом. Скидка учитывается при применении к брони.</p>}
-    {info&&!info.holds_enabled&&<p role="status">Бронирование с промокодами для этого события отключено. Подготовленные коды пока нельзя применить.</p>}
+    {mode==='gift'&&<p>{t("Одно применение на всю бронь. После создания включите код и передайте сертификат лично. Остаток не переносится.")}</p>}
+    {mode==='partner'&&<p>{t("Назначьте каждому партнёру отдельный код. После активации откройте ссылку под кодом. Скидка учитывается при применении к брони.")}</p>}
+    {info&&!info.holds_enabled&&<p role="status">{t("Бронирование с промокодами для этого события отключено. Подготовленные коды пока нельзя применить.")}</p>}
   </div>}
   {!guest&&<PromoReport eventId={id}/>}
   {guest&&(active?<GuestPass event={event} onUsed={refresh}/>:<p>{t('QR доступен после публикации события.')}</p>)}
   <form key={String(guest)+mode} onSubmit={save} className="culture-form my-4">
    <fieldset disabled={busy} className="min-w-0 grid gap-3 sm:grid-cols-2">
-    {(guest||mode!=='gift')&&<label>{guest?t('Имя гостя'):mode==='partner'?'Код партнёра':t('Промокод')}<input name="label" required maxLength={guest?80:30} placeholder={guest?t('Имя и фамилия'):'JETUNA10'}/></label>}
-    {!guest&&<><label>{mode==='gift'?'Номинал в рублях':t('Размер скидки')}<input name="amount" type="number" min="1" max="1000000" required/></label>
+    {(guest||mode!=='gift')&&<label>{guest?t('Имя гостя'):mode==='partner'?t('Код партнёра'):t('Промокод')}<input name="label" required maxLength={guest?80:30} placeholder={guest?t('Имя и фамилия'):'JETUNA10'}/></label>}
+    {!guest&&<><label>{mode==='gift'?t('Номинал в рублях'):t('Размер скидки')}<input name="amount" type="number" min="1" max="1000000" required/></label>
      {mode!=='gift'&&<label>{t('Единица скидки')}<select name="kind"><option value="percent">{t('Проценты')}</option><option value="rub">{t('Рубли')}</option></select></label>}</>}
-    <button className="primary-action">{guest?t('Добавить гостя'):mode==='gift'?'Создать сертификат':t('Сохранить промокод')}</button>
+    <button className="primary-action">{guest?t('Добавить гостя'):mode==='gift'?t('Создать сертификат'):t('Сохранить промокод')}</button>
    </fieldset>
   </form>
   <div role="status">{t(notice)}</div>

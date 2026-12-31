@@ -15,7 +15,7 @@ try {
   assert.equal(await page.locator('.premium-category-grid a').count(),1)
   assert.equal(await page.locator('.premium-featured-event img').evaluate(e=>getComputedStyle(e).objectFit),'contain')
   const animation=await page.locator('.hero-copy').evaluate(e=>getComputedStyle(e).animationName)
-  assert.equal(animation,reduced==='reduce'?'none':'premium-arrive')
+  assert.equal(animation,reduced==='reduce'?'none':'jet-programme-in')
   if(w!==1440){await page.getByRole('button',{name:'Меню'}).click();await page.getByRole('navigation',{name:'Мобильная навигация'}).waitFor();await page.keyboard.press('Escape');assert.equal(await page.getByRole('navigation',{name:'Мобильная навигация'}).count(),0);assert.equal(await page.getByRole('button',{name:'Меню'}).evaluate(el=>document.activeElement===el),true)}
   if(w!==320){await page.locator('.premium-category-grid').scrollIntoViewIfNeeded();await page.waitForFunction(()=>[...document.querySelectorAll('.premium-category-grid img')].every(i=>i.complete&&i.naturalWidth>0));await page.evaluate(()=>Promise.all([...document.querySelectorAll('.premium-category-grid img')].map(i=>i.decode())));await page.locator('.premium-category-grid').screenshot({path:'/tmp/jet60-category-'+w+'.png'});await page.evaluate(()=>window.scrollTo(0,0));await page.waitForTimeout(500);await page.screenshot({path:'/tmp/jet60-home-'+w+'.png',fullPage:true,animations:'disabled'})}
   await page.locator('.premium-featured-event').click();await page.getByRole('heading',{name:event.title}).waitFor();await noOverflow()
@@ -23,7 +23,7 @@ try {
   await page.getByRole('heading',{name:'Билеты',exact:true}).waitFor()
   const detail = (await page.locator("body").innerText()).replace(/\s/g,"")
   assert.ok(detail.includes("2000₽") && !detail.includes("1500₽") && detail.includes("Началов18:00."))
-  await page.getByRole('button',{name:'Поделиться'}).click();await page.getByRole('button',{name:'Скопировать ссылку'}).waitFor();await page.keyboard.press('Escape');assert.equal(await page.getByRole('button',{name:'Скопировать ссылку'}).count(),0)
+  await page.getByRole('button',{name:'Поделиться'}).click();await page.getByRole('button',{name:'Скопировать ссылку'}).waitFor();await page.getByRole('button',{name:'Facebook'}).waitFor();await page.getByText('Текст для Instagram',{exact:true}).waitFor();await page.keyboard.press('Escape');assert.equal(await page.getByRole('button',{name:'Скопировать ссылку'}).count(),0)
   if(w!==320)await page.screenshot({path:'/tmp/jet60-event-'+w+'.png',fullPage:true,animations:'disabled'})
   await page.goto(host+'/catalog');await page.locator('.premium-featured-event').waitFor();await noOverflow()
   if(w===1440)await page.screenshot({path:'/tmp/jet60-catalog.png',fullPage:true,animations:'disabled'})
