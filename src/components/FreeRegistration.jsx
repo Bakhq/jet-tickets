@@ -6,8 +6,8 @@ import { useAuth } from '../context/AuthContext.jsx'
 import { getFreeRegistration, registerFreeEvent, cancelFreeRegistration, countEventRegistrations } from '../lib/api.js'
 import { dateKey } from '../lib/discovery.js'
 
-export default function FreeRegistration({ event }) {
-  const {t} = useLanguage()
+export default function FreeRegistration({ event, paused=false }) {
+  const {t,lang} = useLanguage()
   const { user, loading } = useAuth()
   const location = useLocation()
   const uid = user?.is_anonymous ? null : user?.id
@@ -62,10 +62,11 @@ export default function FreeRegistration({ event }) {
     {registered && <Link className="rsvp-account" to="/account?section=registrations">{t('Мои регистрации ↗')}</Link>}
     {isOwner && <div className="rsvp-owner"><p>{t('Записалось:')} {count ?? '—'}</p><Link to={`/organizer/events/${event.dbId}/edit`}>{t('Настройки события ↗')}</Link></div>}
     {(open || registered) && <small>{t('Регистрация не является билетом и не гарантирует место. Условия посещения уточняйте у организатора.')}</small>}
+    {paused&&<p className="font-bold">{lang==='tg'?'Фурӯш муваққатан баста аст':'Продажи временно закрыты'}</p>}
     {!open && event.priceFrom > 0 && <div className="rsvp-owner"><p>{t('Стоимость билета:')} <strong>{event.tiers?.length > 1 ? t('от ') : ''}{event.priceFrom.toLocaleString('ru-RU')} ₽</strong></p></div>}
     {!event.freeRegistrationEnabled&&event.tiers?.length>1&&<ul className="my-3">{event.tiers.map(t=><li className="flex justify-between gap-3 py-2" key={t.id}><span className="min-w-0 break-words">{t.name}</span><strong className="whitespace-nowrap">{t.price.toLocaleString('ru-RU')} ₽</strong></li>)}</ul>}
     {paid && !past && !isOwner && !loading && event.status==='active' ? <SaleAlerts event={event} uid={uid}/> :
-    <small>{t('Продажа билетов временно недоступна.')}</small>}
+    !paused&&<small>{t('Продажа билетов временно недоступна.')}</small>}
   </section>
 }
 

@@ -436,7 +436,7 @@ export default function Account() {
   return (
     <div className="jet-account min-h-screen flex flex-col">
       <Header variant="account" />
-      <div className="text-center p-4"><Link className="primary-action" to="/account/concert-ticket">{lang==='tg'?'Консерти хонагӣ · Фармоиши ман':'Квартирник · Проверить заказ'}</Link></div>
+      <div className="text-center p-4"><Link className="underline" to="/account/concert-ticket">{lang==='tg'?'Консерти хонагӣ · Фармоиши ман':'Квартирник · Проверить заказ'}</Link></div>
 
       <div className="max-w-[1200px] mx-auto w-full px-5 sm:px-12 py-6 sm:py-10 flex flex-col lg:flex-row items-start gap-6 lg:gap-10">
         {/* SIDEBAR */}
@@ -541,7 +541,7 @@ export default function Account() {
           {section === 'security' && user && <AccountSecurity key={user.id}/>}
           {section==='team' && user && <EventTeam key={user.id} uid={user.id}/>}
           {section === 'profile' && <>{user && <TelegramLink key={user.id} lang={lang} organizer={profile?.role==='organizer'}/>}<ProfileSection /></>}
-          {section === 'payments' && <><Link className="secondary-action mb-4" to="/account/transfer-test">Прямой перевод · тест</Link><PaymentsSection /></>}
+          {section === 'payments' && <PaymentsSection />}
         </div>
       </div>
 
