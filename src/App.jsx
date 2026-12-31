@@ -8,7 +8,7 @@ import {routeSeo} from './lib/seo.js'
 import Home from './pages/Home.jsx'
 const Community=lazy(()=>import('./pages/Community.jsx'))
 const Favorites=lazy(()=>import('./pages/Favorites.jsx'))
-const OwnerPass=lazy(()=>import('./components/OwnerPass.jsx'))
+const ConcertTransfer=lazy(()=>import('./components/ConcertTransfer.jsx'))
 const PlatformAdmin=lazy(()=>import('./pages/PlatformAdmin.jsx'))
 const Install=lazy(()=>import('./pages/Install.jsx'))
 const Venues=lazy(()=>import('./pages/Venues.jsx'))
@@ -122,14 +122,7 @@ function RequireAdmin({ children }) {
   if (!session || session.user?.is_anonymous) return <Navigate to="/auth" replace state={{ from: location }} />
   if (profileLoading) return <FullPageLoading />
   if (profileError) return <ProfileRetry />
-  if ((!profile || !isAdmin) && location.pathname.replace(/\/$/,'')==='/account/owner-ticket') {
-    return <main className="jet-discovery min-h-screen"><Header/><section className="p-6 mx-auto max-w-xl">
-      <h1 className="text-2xl font-bold">Войдите как владелец мероприятия</h1>
-      <p className="my-4">У текущего аккаунта нет доступа к закрытой покупке. Выйдите из него в личном кабинете и войдите под аккаунтом администратора Jetūna.</p>
-      <Link to="/account" className="underline">Личный кабинет</Link>
-    </section></main>
-  }
-    if (!profile || !isAdmin || session.user?.is_anonymous) return <Navigate to="/" replace />
+  if (!profile || !isAdmin || session.user?.is_anonymous) return <Navigate to="/" replace />
   return <AdminMfaGate key={session.user.id} session={session}>{children}</AdminMfaGate>
 }
 
@@ -152,7 +145,8 @@ export default function App() {
         <Route path="/artists/:slug" element={<Artists/>}/>
         <Route path="/organizer/analytics" element={<RequireOrganizer><OrganizerAnalytics/></RequireOrganizer>}/>
         <Route path="/organizer/review" element={<RequireOrganizer><OrganizerReview/></RequireOrganizer>}/>
-        <Route path="/account/owner-ticket" element={<RequireAdmin><OwnerPass standalone/></RequireAdmin>}/>
+        <Route path="/account/concert-ticket" element={<RequireAuth><ConcertTransfer/></RequireAuth>}/>
+        <Route path="/account/owner-ticket" element={<Navigate replace to="/account/concert-ticket"/>}/>
         <Route path="/admin/moderation" element={<RequireAdmin><CultureAdmin/></RequireAdmin>}/>
         <Route path="/community" element={<Community/>}/>
         <Route path="/favorites" element={<Favorites/>}/>
