@@ -86,6 +86,8 @@ async function mockPage(admin,existing=false,failUser=false){
    ev.moderation_revision++
    return send({id:ev.ticket_tiers[0].id,price:payload.p_price,revision:ev.moderation_revision})
   }
+  if(u.pathname==='/rest/v1/rpc/audience_feedback')return send([])
+  if(u.pathname==='/rest/v1/rpc/concert_transfer_step')return send({enabled:false,rows:[]})
   if(u.pathname.startsWith('/rest/v1/rpc/')){
    if(u.pathname.includes('admin')||u.pathname.includes('workspace'))adminCalls++
    return send(u.pathname.includes('analytics')?{days:30,events:[],daily:[]}:{active_events:0,pending_events:0,artists:0,pending_organizers:0,favorites:0,registrations:0,views_30d:0,top_events:[]})
@@ -111,6 +113,9 @@ try{
  await a.page.getByRole('button',{name:'Подтвердить код'}).click()
  await a.page.getByRole('heading',{name:'Управление Jetūna'}).waitFor()
  await checkWidth(a.page,'admin dashboard')
+ await a.page.getByLabel('Только без обложки').check()
+ await a.page.getByRole('button',{name:'Сбросить фильтры',exact:true}).first().click()
+ assert.equal(await a.page.getByLabel('Только без обложки').isChecked(),false)
  const prices=a.page.locator('#ticket-prices')
  await prices.getByRole('heading',{name:'Цены билетов'}).waitFor()
  const priceInput=prices.getByLabel('Цена билета, ₽')

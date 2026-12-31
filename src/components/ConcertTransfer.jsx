@@ -72,6 +72,8 @@ export default function Transfer({admin=false}){
    try{
      const {data:r,error:e}=await supabase.rpc('concert_transfer_step',{op,request_id,value})
      if(e||!r)throw e
+     if(admin&&(!Array.isArray(r.rows)||typeof r.enabled!=='boolean'))throw Error('queue')
+     if(!admin&&typeof r.open!=='boolean')throw Error('status')
      set({...r,until:Date.now()+Date.parse(r.deadline)-Date.parse(r.now)})
      agree(false);pick('');warn('');mark('')
    }catch(e){

@@ -5,6 +5,7 @@ import {supabase} from '../lib/supabaseClient.js'
 async function request(action,target=null,rating=null,message=null){
  const {data,error}=await supabase.rpc('audience_feedback',{action,target,rating,message})
  if(error)throw error
+ if((action==='queue'||action==='published')&&!Array.isArray(data))throw Error('queue')
  return data
 }
 function useList(action,id,member=false){
