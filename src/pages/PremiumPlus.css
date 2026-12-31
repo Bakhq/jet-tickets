@@ -145,3 +145,77 @@
 @media(min-width:380px) and (max-width:760px){
  .premium-home .plus-shortcuts a:last-child{flex-grow:1.28}
 }
+
+/* Jetūna — concert programme */
+.jet-discovery.premium-home .plus-lead.premium-hero,
+.jet-discovery.premium-detail .premium-detail-hero {
+  background: radial-gradient(ellipse at 2% 0%, #185950, transparent 62%),
+              linear-gradient(125deg,#092f2e,#061e22 80%);
+  box-shadow: 0 16px 38px -20px #001c23a6, inset 0 0 0 1px #bcffe520;
+}
+.jet-discovery .plus-lead .hero-copy,
+.jet-discovery .premium-detail-hero .premium-detail-copy {
+  position:relative;
+  isolation:isolate;
+}
+.jet-discovery .plus-lead .hero-copy::after,
+.jet-discovery .premium-detail-hero .premium-detail-copy::after {
+  content:"";
+  position:absolute;
+  pointer-events:none;
+  inset:0;
+  z-index:-1;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'%3E%3Cpath fill='none' stroke='%237df2d5' d='M24 0 48 24 24 48 0 24Z M24 8 40 24 24 40 8 24Z M24 19 29 24 24 29 19 24Z'/%3E%3C/svg%3E") right top repeat-y;
+  opacity:.11;
+}
+.jet-discovery .plus-lead .hero-copy h1,
+.jet-discovery .premium-detail-copy h1 {text-wrap:balance;line-height:1.09;color:#fff}
+.jet-discovery .plus-lead .hero-copy .hero-kicker {
+  color:#a0f4dd;letter-spacing:.105em;font-weight:600;line-height:1.5
+}
+.jet-discovery .plus-lead .lead-when svg {
+  background:#96ffda16;border:1px solid #96ffda38;border-radius:12px;
+  padding:9px;width:42px;height:42px;margin-top:1px
+}
+.jet-discovery .plus-lead .plus-action {
+  border-top:1px dashed #b6ffe24d;padding-top:clamp(14px,1.6vw,24px)
+}
+.jet-discovery .plus-action strong {font-variant-numeric:tabular-nums;color:white}
+.jet-discovery .plus-lead .plus-action .hero-link,
+.jet-discovery .premium-detail-copy .ticket-jump {
+  background:linear-gradient(115deg,#abf6d8,#66dfcb);
+  color:#082f2b;box-shadow:0 6px 18px #011b2333;min-height:44px
+}
+.jet-discovery .editorial-event .event-bottom {border-top:1px dashed currentColor;border-color:color-mix(in srgb,currentColor 22%,transparent);padding-top:14px}
+.jet-discovery .editorial-event h3 {text-wrap:balance;letter-spacing:-.025em}
+.jet-discovery :is(a,button):focus-visible,.jet-header :is(a,button):focus-visible {
+  outline:3px solid #10b79d;outline-offset:3px;box-shadow:0 0 0 3px #fff
+}
+@keyframes jet-programme-in {
+  from {opacity:.55;transform:translateY(9px)}
+  to {opacity:1;transform:translateY(0)}
+}
+@media (prefers-reduced-motion:no-preference) {
+  .jet-discovery .plus-lead .hero-copy,.jet-discovery .premium-detail-copy {
+    animation:jet-programme-in .44s cubic-bezier(.2,.8,.25,1)
+  }
+  .jet-discovery :is(.editorial-event,.plus-list a,.hero-link,.ticket-jump),
+  .jet-header :is(.jet-header-cta,.jet-header-icon) {
+    transition:transform .23s ease,box-shadow .23s ease,background-color .2s ease
+  }
+  .jet-discovery :is(.hero-link span,.event-arrow) {display:inline-flex;transition:transform .24s ease}
+  @media (hover:hover) and (pointer:fine) {
+    .jet-discovery :is(.editorial-event,.plus-list a):hover {
+      transform:translateY(-3px);box-shadow:0 14px 28px -16px #042c3466
+    }
+    .jet-discovery .plus-lead:hover .hero-link span,
+    .jet-discovery .editorial-event:hover .event-arrow {transform:translateX(4px)}
+    .jet-header :is(.jet-header-cta,.jet-header-icon):hover,
+    .jet-discovery .ticket-jump:hover {transform:translateY(-2px)}
+  }
+}
+@media (prefers-reduced-motion:reduce) {
+  .jet-discovery :is(.plus-lead,.premium-detail-hero,.editorial-event,.plus-list,.plus-lead *,.premium-detail-hero *,.editorial-event *,.plus-list *),
+  .jet-header :is(a,button) {animation:none!important;transition:none!important}
+  .jet-discovery :is(.editorial-event,.plus-list a):hover {transform:none!important}
+}
