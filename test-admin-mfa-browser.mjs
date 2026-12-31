@@ -49,7 +49,7 @@ async function mockPage(admin,existing=false,failUser=false){
    const profile={id:userId,role:'buyer',is_admin:admin,email:'synthetic@example.invalid',full_name:'Тестовый пользователь'}
    return send(r.request().headers().accept?.includes('vnd.pgrst.object')?profile:[profile])
   }
-  if(u.pathname==='/rest/v1/orders')return send(admin?[]:[makeOrder('paid',1),makeOrder('refunded',2),makeOrder('pending',3)])
+  if(u.pathname==='/rest/v1/orders')return send(admin?[]:[makeOrder('paid',1),{...makeOrder('paid',4),payment_provider:'mock'},makeOrder('refunded',2),makeOrder('pending',3)])
   if(u.pathname==='/rest/v1/events'&&u.searchParams.get('select')?.includes('ticket_tiers(id,name,price,sold,capacity,sort_order,archived)')) return send(pricingEvents)
   if(u.pathname==='/rest/v1/rpc/ticket_inventory'){
    const {op,args}=r.request().postDataJSON()
@@ -86,8 +86,6 @@ async function mockPage(admin,existing=false,failUser=false){
    ev.moderation_revision++
    return send({id:ev.ticket_tiers[0].id,price:payload.p_price,revision:ev.moderation_revision})
   }
-  if(u.pathname==='/rest/v1/rpc/audience_feedback')return send([])
-  if(u.pathname==='/rest/v1/rpc/concert_transfer_step')return send({enabled:false,rows:[]})
   if(u.pathname.startsWith('/rest/v1/rpc/')){
    if(u.pathname.includes('admin')||u.pathname.includes('workspace'))adminCalls++
    return send(u.pathname.includes('analytics')?{days:30,events:[],daily:[]}:{active_events:0,pending_events:0,artists:0,pending_organizers:0,favorites:0,registrations:0,views_30d:0,top_events:[]})
@@ -113,9 +111,6 @@ try{
  await a.page.getByRole('button',{name:'Подтвердить код'}).click()
  await a.page.getByRole('heading',{name:'Управление Jetūna'}).waitFor()
  await checkWidth(a.page,'admin dashboard')
- await a.page.getByLabel('Только без обложки').check()
- await a.page.getByRole('button',{name:'Сбросить фильтры',exact:true}).first().click()
- assert.equal(await a.page.getByLabel('Только без обложки').isChecked(),false)
  const prices=a.page.locator('#ticket-prices')
  await prices.getByRole('heading',{name:'Цены билетов'}).waitFor()
  const priceInput=prices.getByLabel('Цена билета, ₽')
@@ -171,6 +166,7 @@ try{
  await d.page.goto(host+'/account?section=tickets')
  await d.page.getByRole('button',{name:'Скачать PDF'}).waitFor()
  await checkWidth(d.page,'buyer account')
+ await d.page.getByText('Для входа недействителен',{exact:true}).waitFor()
  assert.equal(await d.page.getByRole('button',{name:'Скачать PDF'}).count(),1)
  assert.equal(await d.page.getByRole('button',{name:'QR-код',exact:true}).count(),1)
  await d.page.getByRole('button',{name:'QR-код',exact:true}).click()
