@@ -1,3 +1,5 @@
+import {miniLang} from './lib/mini.js'
+import MiniControls from './components/MiniControls.jsx'
 import {useLanguage} from './lib/language.js'
 import {CITY_PAGES} from './lib/discovery.js'
 import { Fragment, useLayoutEffect, lazy, Suspense } from 'react'
@@ -125,6 +127,7 @@ function RequireAdmin({ children }) {
 export default function App() {
   return (
     <>
+      {miniLang&&<MiniControls/>}
       <Suspense fallback={<FullPageLoading/>}>
       <ScrollToTop />
       <Routes>
