@@ -1,3 +1,4 @@
+import {useConcertSale} from '../lib/useConcertSale.js'
 import BandSlide from '../components/BandSlide.jsx'
 import EventLineup from '../components/EventLineup.jsx'
 import {sessions} from '../lib/lineup.js'
@@ -55,7 +56,8 @@ export default function EventDetail() {
   const { user } = useAuth()
 
   const [event, setEvent] = useState(null)
-  const concertCheckout = Boolean(event?.id==='bakhrom-kodir-kvartirnik-2027' && event.status==='active' && !event.freeRegistrationEnabled &&
+  const salesOpen=useConcertSale(event?.id)
+  const concertCheckout = Boolean(salesOpen && event?.id==='bakhrom-kodir-kvartirnik-2027' && event.status==='active' && !event.freeRegistrationEnabled &&
     event.priceFrom===2000 && event.rawDate>=dateKey())
   const buyText=lang==='tg'?'Харидани чипта · 2 000 ₽':'Купить билет · 2 000 ₽'
   const [dates,setDates]=useState([])

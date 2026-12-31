@@ -436,7 +436,7 @@ export default function Account() {
   return (
     <div className="jet-account min-h-screen flex flex-col">
       <Header variant="account" />
-      <div className="text-center p-4"><Link className="primary-action" to="/account/concert-ticket">{lang==='tg'?'Консерти хонагӣ · Фармоиши ман':'Квартирник · Купить билет или проверить заказ'}</Link></div>
+      <div className="text-center p-4"><Link className="primary-action" to="/account/concert-ticket">{lang==='tg'?'Консерти хонагӣ · Фармоиши ман':'Квартирник · Проверить заказ'}</Link></div>
 
       <div className="max-w-[1200px] mx-auto w-full px-5 sm:px-12 py-6 sm:py-10 flex flex-col lg:flex-row items-start gap-6 lg:gap-10">
         {/* SIDEBAR */}
