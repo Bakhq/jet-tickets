@@ -184,6 +184,17 @@ try{
  assert.ok(raw.includes('/Subtype /Image'),'QR embedded in PDF')
  assert.ok(d.requests.includes('/fonts/PT_Sans-Web-Regular.ttf')&&d.requests.includes('/fonts/PT_Sans-Web-Bold.ttf'))
  assert.deepEqual(d.external,[]);assert.deepEqual(d.errors,[])
+ const panel=d.page.locator('section[aria-label="События и баллы"]')
+ const selectSection=label=>d.page.locator('.jet-account-nav button').filter({hasText:label}).first().click()
+ for(const label of ['Избранное','Мои билеты','Подписки']){
+  await selectSection('Уведомления')
+  await panel.first().waitFor({timeout:5000})
+  assert.equal(await panel.count(),1,'only one notification center')
+  await selectSection(label)
+  await panel.first().waitFor({state:'detached',timeout:5000})
+  assert.equal(await panel.count(),0,'notifications removed on switch to '+label)
+ }
+ console.log('PASS repeated notification navigation without reload')
  await d.page.close()
  console.log('PASS browser MFA enrollment, incorrect OTP rejection, AAL2 access, fail-closed auth, PDF and local Cyrillic fonts')
 }finally{await browser.close()}
