@@ -1,3 +1,4 @@
+import {walletRows} from '../lib/ticketWallet.js'
 import TelegramLink from '../components/TelegramLink.jsx'
 import NotificationCenter from '../components/NotificationCenter.jsx'
 import {LoyaltyCards} from '../components/Loyalty.jsx'
@@ -8,7 +9,7 @@ import SaleAlerts from '../components/SaleAlerts.jsx'
 import "./Account.css"
 import { useLanguage } from '../lib/language.js'
 import { ticketQrDataUrl } from '../lib/ticketQr.js'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import Header from '../components/Header.jsx'
 import { Footer } from '../components/Footer.jsx'
@@ -139,10 +140,25 @@ function RefundModal({ ticket, onClose, onSubmitted }) {
   )
 }
 
-function TicketCard({ ticket, onRefundRequested }) {
-  const {t} = useLanguage()
+function TicketCard({ ticket, group, onRefundRequested }) {
+  const {t,lang} = useLanguage()
 
-  const [showQR, setShowQR] = useState(false)
+  const [selected, select] = useState(null)
+  const dialog=useRef(null)
+  const available=group.filter(item=>!item.checkedIn)
+  const current=available.find(item=>item.id===selected)
+  const index=available.indexOf(current)
+  const number=item=>(lang==='tg'?'Чипта ':'Билет ')+(group.indexOf(item)+1)+(lang==='tg'?' аз ':' из ')+group.length
+  const showQR=Boolean(current)
+  useEffect(()=>{
+    if(!showQR)return
+    const node=dialog.current
+    if(node.showModal)node.showModal()
+    else node.setAttribute('open','')
+    const escape=e=>{if(e.key==='Escape')select(null)}
+    document.addEventListener('keydown',escape)
+    return ()=>{document.removeEventListener('keydown',escape);node.close?.()}
+  },[showQR])
   const [showRefund, setShowRefund] = useState(false)
   const [downloading, setDownloading] = useState(false)
 
@@ -171,7 +187,7 @@ function TicketCard({ ticket, onRefundRequested }) {
     }
   }
   // Generate the ticket QR locally; never transmit its identifier.
-  const qrUrl = canShowTicket && showQR ? ticketQrDataUrl(ticket.id) : null
+  const qrUrl = canShowTicket && showQR ? ticketQrDataUrl(current.id) : null
   const badgeClass = STATUS_BADGE_STYLE[ticket.status] || 'text-teal-deep bg-teal/[0.12]'
 
   return (
@@ -190,7 +206,7 @@ function TicketCard({ ticket, onRefundRequested }) {
               {ticket.date} · {ticket.venue}
             </div>
             <div className="text-[13px] text-muted-2">
-              {ticket.tier} × {ticket.qty} {t('· Заказ №')}{ticket.orderNumber}
+              {group.length>1&&canShowTicket&&<strong>{number(ticket)} · </strong>}{ticket.tier} × {ticket.qty} {t('· Заказ №')}{ticket.orderNumber}
             </div>
           </div>
         </div>
@@ -200,12 +216,12 @@ function TicketCard({ ticket, onRefundRequested }) {
             {ticket.date} · {ticket.venue}
           </div>
           <div className="text-[13px] text-muted-2">
-            {ticket.tier} × {ticket.qty} {t('· Заказ №')}{ticket.orderNumber}
+            {group.length>1&&canShowTicket&&<strong>{number(ticket)} · </strong>}{ticket.tier} × {ticket.qty} {t('· Заказ №')}{ticket.orderNumber}
           </div>
         </div>
         <div className="jet-ticket-actions flex items-center justify-between sm:contents">
           <span className={`inline-block text-[11px] font-semibold tracking-wide uppercase px-[11px] py-[5px] rounded-md shrink-0 ${badgeClass}`}>
-            {t(ticket.status)}
+            {ticket.checkedIn&&canShowTicket?(lang==='tg'?'Ворид шуд':'Вход отмечен'):t(ticket.status)}
           </span>
           <div className="jet-ticket-action-group flex gap-2.5 shrink-0">
             {/* A pending manual-payment order has no ticket yet — the QR and PDF
@@ -217,14 +233,13 @@ function TicketCard({ ticket, onRefundRequested }) {
               </span>
             ) : (
               <>
-                {ticket.canRequestRefund && <Link to="/help?topic=payment" className="border border-border-2 rounded-[9px] px-3 py-2.5 text-[12px] font-semibold">{t('Вопрос по заказу')}</Link>}
-                <button
-                  type="button"
-                  onClick={() => setShowQR(true)}
+                {!ticket.checkedIn && ticket.canRequestRefund && <Link to="/help?topic=payment" className="border border-border-2 rounded-[9px] px-3 py-2.5 text-[12px] font-semibold">{t('Вопрос по заказу')}</Link>}
+                {!ticket.checkedIn&&<button
+                  type="button" onClick={()=>select(ticket.id)}
                   className="border border-border-2 rounded-[9px] px-3.5 sm:px-4 py-2.5 text-[12.5px] sm:text-[13px] font-semibold text-ink-2 hover:bg-[#F0EEE6] transition-colors"
                 >
                   {t('QR-код')}
-                </button>
+                </button>}
                 <button
                   type="button"
                   onClick={handleDownload}
@@ -240,32 +255,20 @@ function TicketCard({ ticket, onRefundRequested }) {
       </div>
 
       {canShowTicket && showQR && (
-        <div
-          className="fixed inset-0 bg-ink/60 flex items-center justify-center z-50 px-5"
-          onClick={() => setShowQR(false)}
-        >
-          <div
-            className="j-qr bg-white rounded-2xl p-6 max-w-[320px] w-full text-center"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="text-base font-semibold text-ink-2 mb-1">{ticket.eventTitle}</div>
-            <div className="text-[13px] text-muted mb-4">{t('Заказ №')}{ticket.orderNumber}</div>
-            {qrUrl ? (<img
-              src={qrUrl}
-              alt={t('QR-код билета')}
-              width={240}
-              height={240}
-              className="mx-auto rounded-xl border border-border"
-            />) : <p role="status">{t('QR-код билета недоступен')}</p>}
-            <button
-              type="button"
-              onClick={() => setShowQR(false)}
-              className="mt-5 w-full border border-border-2 rounded-[10px] py-2.5 text-sm font-semibold text-ink-2 hover:bg-[#F0EEE6] transition-colors"
-            >
-              {t('Закрыть')}
-            </button>
+        <dialog ref={dialog} aria-label={t('QR-код билета')} className="j-qr bg-white rounded-2xl p-5 text-center backdrop:bg-black/70"
+          style={{position:'fixed',margin:'auto',width:'min(92vw,360px)',maxHeight:'90vh',overflowY:'auto',zIndex:9999}}
+          onClick={e=>{if(e.target===e.currentTarget)select(null)}}>
+          <div>
+            <h2 className="font-semibold text-ink-2">{current.eventTitle}</h2>
+            <p aria-live="polite" className="text-sm my-2 text-ink-2">{number(current)} · {t('Заказ №')}{current.orderNumber}</p>
+            {qrUrl?<img src={qrUrl} width="240" height="240" className="mx-auto bg-white" alt={t('QR-код билета')+' '+current.orderNumber}/>:<p role="status">{t('QR-код билета недоступен')}</p>}
+            {available.length>1&&<div className="flex gap-2 mt-3">
+              <button className="flex-1 border rounded-xl py-3 disabled:opacity-40 text-ink-2" disabled={index===0} onClick={()=>select(available[index-1].id)}>← {lang==='tg'?'Қаблӣ':'Назад'}</button>
+              <button className="flex-1 border rounded-xl py-3 disabled:opacity-40 text-ink-2" disabled={index===available.length-1} onClick={()=>select(available[index+1].id)}>{lang==='tg'?'Баъдӣ':'Далее'} →</button>
+            </div>}
+            <button type="button" onClick={()=>select(null)} className="mt-3 w-full rounded-xl py-3 font-semibold" style={{background:'#83ecd6',color:'#07362e'}}>{t('Закрыть')}</button>
           </div>
-        </div>
+        </dialog>
       )}
 
       {showRefund && (
@@ -422,7 +425,9 @@ export default function Account() {
     }
   }, [user?.id,ticketAttempt,section])
 
+  const [query,search]=useState('')
   const list = tab === 'upcoming' ? tickets.upcoming : tickets.past
+  const rows=walletRows(list,query)
   const initials = (profile?.full_name || user?.email || '?')[0].toUpperCase()
   const fullName = profile?.full_name || user?.email || t('Аккаунт')
 
@@ -508,6 +513,10 @@ export default function Account() {
                 </button>
               </div>
 
+              {!loading&&!ticketError&&<div className="flex flex-wrap gap-3 items-center my-4">
+                <input type="search" value={query} onChange={e=>search(e.target.value)} aria-label={lang==='tg'?'Ҷустуҷӯи чипта':'Поиск билетов'} placeholder={lang==='tg'?'Чорабинӣ ё рақами фармоиш':'Событие, место или № заказа'} className="min-w-0 flex-1 border border-border rounded-xl p-3 text-base bg-transparent text-ink-2"/>
+                <button className="underline py-3 text-sm" onClick={loadTickets}>{lang==='tg'?'Навсозӣ':'Обновить'}</button>
+              </div>}
               {loading ? (
                 <div className="text-sm text-muted py-8 text-center">{t('Загружаем билеты…')}</div>
               ) : ticketError ? (
@@ -521,8 +530,9 @@ export default function Account() {
                 </div>
               ) : (
                 <div className="flex flex-col gap-3.5 sm:gap-4">
-                  {list.map((ticket) => (
-                    <TicketCard key={ticket.orderNumber} ticket={ticket} onRefundRequested={loadTickets} />
+                  {!rows.length&&<p role="status">{lang==='tg'?'Чипта ёфт нашуд':'Билеты не найдены'} · <button className="underline py-3" onClick={()=>search('')}>{lang==='tg'?'Тоза кардан':'Сбросить поиск'}</button></p>}
+                  {rows.map(({ticket,group}) => (
+                    <TicketCard key={ticket.id} ticket={ticket} group={group} onRefundRequested={loadTickets} />
                   ))}
                 </div>
               )}

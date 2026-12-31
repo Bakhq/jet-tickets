@@ -278,6 +278,8 @@ export async function listUserTickets(userId) {
     const isUpcoming = ev ? ev.event_date >= todayIso : true
     const shaped = {
       id: o.id,
+      eventId: o.event_id,
+      checkedIn: Boolean(o.checked_in_at),
       orderNumber: o.order_number,
       eventTitle: ev?.title || 'Событие',
       date: ev ? `${formatEventDate(ev.event_date)}, ${formatEventTime(ev.event_time)}` : '',
