@@ -1,0 +1,11 @@
+.ph{background:#fcfbf6;color:#0a3431;border:1px solid #90bcb6;border-radius:22px;margin:20px auto;padding:clamp(16px,3vw,30px);line-height:1.55;overflow-wrap:anywhere;max-width:100%;color-scheme:light}
+.ph summary,.ph h3{font-weight:750;font-size:1.14rem;cursor:pointer}
+.ph label,.ph small{display:block;margin:8px 0}
+.ph p,.ph h3{margin:12px 0}
+.ph input,.ph select{display:block;width:100%;font:inherit;background:white;color:#092f2e;border:1px solid #759b99;box-sizing:border-box;border-radius:10px;padding:10px}
+.ph button{background:#074c44;color:white;font:inherit;font-weight:650;border-radius:14px;padding:11px 16px;border:0;margin:6px 6px 6px 0;cursor:pointer}
+.ph .ph-alt{background:#e2eeea;color:#073831}
+.ph button:disabled{opacity:.55}
+.ph article{border-top:1px solid #b5ceca;padding:15px 0}
+.ph .ph-box{padding:16px;background:#d3fbef;color:#052f2c;border-radius:16px;margin:12px 0}
+.ph small{font-size:.87rem}
