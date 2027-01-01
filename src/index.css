@@ -645,3 +645,10 @@ body {
   background-color: #23453f;
   color: var(--jet-copy);
 }
+
+/* The footer stays dark in both themes, while --color-cream changes. */
+footer.premium-footer a[href]:not([href="/"]):is(:hover, :focus-visible) {
+  color: #73f5df;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
