@@ -9,9 +9,29 @@ create table auth.users(id uuid primary key);insert into auth.users values ('${a
 create function auth.uid() returns uuid language sql as $$select current_setting('app.uid')::uuid$$;
 create function auth.jwt() returns jsonb language sql as $$select jsonb_build_object('is_anonymous',false)$$;
 grant usage on schema auth to authenticated;`)
+await run(`create table artists(slug text primary key,published boolean,display_name text,description text);
+grant select on artists to authenticated;
+insert into artists values('one',true,'artist','bio'),('two',false,'test','');
+create table artist_follows(artist_slug text);`)
+await run(readFileSync('supabase/migrations/20270101000100_artist_cities.sql','utf8'))
+await run(`insert into artist_managers values('one','${b}'); set role authenticated;set app.uid='${a}';`)
+const add=slug=>run(`insert into artist_cities values('${slug}','${a}','Москва')`)
+await add('one')
+await assert.rejects(add('one'))
+await assert.rejects(add('two'))
+await run("update artist_cities set city='Казань'")
+const stats=async()=> (await db.query('select my_artist_dashboard() as d')).rows[0].d
+assert.deepEqual(await stats(),[])
+await assert.rejects(run("select * from artist_managers"))
+await run(`set app.uid='${b}';delete from artist_cities`)
+assert.deepEqual((await stats())[0].cities,[{city:'Казань',total:1}])
+await run(`set app.uid='${a}';delete from artist_cities;set app.uid='${b}'`)
+assert.deepEqual((await stats())[0].cities,[])
+await run("reset role")
 await run(`create schema jetuna_private;
 create table events(id uuid primary key,organizer_id uuid,status text,event_date date,event_time time,venue text,city text,address text,title text,slug text);
-create table orders(id uuid primary key,user_id uuid,event_id uuid,status text,checked_in_at timestamptz);
+create table orders(id uuid primary key,user_id uuid,event_id uuid,status text,checked_in_at timestamptz,payment_provider text default 'manual_sbp');
+create table event_registrations(user_id uuid,event_id uuid);
 create table event_outreach_drafts(id uuid primary key,owner_id uuid,event_id uuid,label text,kind text);
 create table jetuna_private.promo_uses(order_id uuid,promo_id uuid,buyer uuid);
 insert into events values('${a}','${a}','active',current_date+1,'18:00','Hall','City','Address','Show','show');
@@ -53,7 +73,16 @@ assert.equal((await plan('clear')).total,0)
 await run("reset role;update events set event_date=current_date-1;insert into jetuna_private.audience_reviews(event_id,author,stars,note,state) values("+id+",'"+b+"',5,'Great','published')")
 const list=()=>rpc("audience_feedback('list',"+id+")")
 assert.equal((await list()).rows[0].scanned,true)
-await run("update orders set status='refunded'")
+await run("update orders set payment_provider='mock'")
+assert.equal((await list()).rows[0].scanned,false)
+await login(b)
+assert.equal((await rpc("audience_feedback('mine',"+id+")")).eligible,false)
+await login(a)
+assert.equal((await rpc('partner_estimate('+id+')')).rows[0].estimate,0)
+await run("reset role;update orders set payment_provider='manual_sbp',status='refund_requested'")
+await login(a)
+assert.equal((await rpc('partner_estimate('+id+')')).rows[0].estimate,0)
+await run("reset role;update orders set status='refunded'")
 assert.equal((await list()).rows[0].scanned,false)
 await login(a)
 assert.equal((await rpc('partner_estimate('+id+')')).rows[0].estimate,0)

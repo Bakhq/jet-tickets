@@ -74,7 +74,7 @@ begin
  select coalesce(jsonb_agg(jsonb_build_object('code',label,'buyers',buyers,'estimate',(buyers/n)*amount) order by buyers desc,label),'[]'::jsonb)
  from (select d.id,d.label,count(distinct o.user_id) buyers from public.event_outreach_drafts d
  left join jetuna_private.promo_uses p on p.promo_id=d.id
- left join public.orders o on o.id=p.order_id and o.event_id=target and o.user_id=p.buyer and o.status='paid' and o.user_id<>u
+ left join public.orders o on o.id=p.order_id and o.event_id=target and o.user_id=p.buyer and o.status='paid' and o.payment_provider='manual_sbp' and o.user_id<>u
  where d.event_id=target and d.owner_id=u and d.label like 'REF-%' and d.kind in ('rub','percent') group by d.id,d.label) q));
 end $$;
 revoke all on function public.event_plan(uuid,text), public.venue_desk(uuid,integer,boolean), public.partner_estimate(uuid,integer,integer) from public,anon;
@@ -85,7 +85,7 @@ declare u uuid:=auth.uid(); eligible boolean; result jsonb;
 begin
  if action='list' then
   return (select jsonb_build_object('count',count(*),'average',round(avg(stars),1),'rows',coalesce(jsonb_agg(jsonb_build_object('stars',stars,'note',note,'scanned',scanned) order by created desc) filter(where rn<=30),'[]'::jsonb))
-  from (select r.*,exists(select from public.orders o where o.event_id=r.event_id and o.user_id=r.author and o.status='paid' and o.checked_in_at is not null) scanned,row_number() over(order by r.created desc) rn from jetuna_private.audience_reviews r join public.events e on e.id=r.event_id where r.event_id=target and e.status='active' and e.event_date<(now() at time zone 'Europe/Moscow')::date and r.state='published') v);
+  from (select r.*,exists(select from public.orders o where o.event_id=r.event_id and o.user_id=r.author and o.status='paid' and o.payment_provider='manual_sbp' and o.checked_in_at is not null) scanned,row_number() over(order by r.created desc) rn from jetuna_private.audience_reviews r join public.events e on e.id=r.event_id where r.event_id=target and e.status='active' and e.event_date<(now() at time zone 'Europe/Moscow')::date and r.state='published') v);
  end if;
  if u is null or auth.jwt()->>'is_anonymous' is distinct from 'false' then raise insufficient_privilege;end if;
  if action='updates' then
@@ -100,7 +100,7 @@ begin
   if not found then raise exception 'refresh';end if;return 'true';
  end if;
  select exists(select from public.events e where e.id=target and e.status='active' and e.organizer_id<>u and e.event_date<(now() at time zone 'Europe/Moscow')::date and
- (exists(select from public.orders o where o.user_id=u and o.event_id=e.id and o.status='paid') or exists(select from public.event_registrations a where a.user_id=u and a.event_id=e.id))) into eligible;
+ (exists(select from public.orders o where o.user_id=u and o.event_id=e.id and o.status='paid' and o.payment_provider='manual_sbp') or exists(select from public.event_registrations a where a.user_id=u and a.event_id=e.id))) into eligible;
  if action='mine' then
   return jsonb_build_object('eligible',eligible,'state',(select state from jetuna_private.audience_reviews where author=u and event_id=target));
  end if;
