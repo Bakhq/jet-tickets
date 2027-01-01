@@ -1,3 +1,4 @@
+import PaymentHub from '../components/PaymentHub.jsx'
 import {useLanguage} from '../lib/language.js'
 import {reportRows,downloadReport} from '../lib/eventReport.js'
 import Participants from '../components/Participants.jsx'
@@ -93,6 +94,7 @@ export default function Organizer() {
       <p className="text-sm text-muted mb-5">{t("Продажи временно закрыты. Для настройки бесплатной регистрации откройте событие; количество записей видно на его странице.")}</p>
       {user?.id&&<Participants key={user.id}/>}
       <OutreachDrafts key={user?.id} events={events}/>
+      {import.meta.env.VITE_PAYMENT_HUB_SANDBOX==="true"&&user?.id&&<PaymentHub key={user.id} events={events.map(e=>({id:e.eventId,title:e.title,event_date:e.rawDate}))}/>}
       {refundError&&<div role="alert" className="mb-5 p-4 bg-white rounded-xl">
         {t("Не удалось загрузить заявки на возврат.")} <button className="underline" onClick={()=>retryRefunds(n=>n+1)}>{t("Повторить загрузку заявок")}</button>
       </div>}
