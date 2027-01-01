@@ -1,3 +1,4 @@
+import PaymentHub from '../components/PaymentHub.jsx'
 import {useLanguage} from '../lib/language.js'
 import {FeedbackQueue} from '../components/AudienceFeedback.jsx'
 import ConcertTransfer from '../components/ConcertTransfer.jsx'
@@ -59,6 +60,7 @@ function AdminWorkspace(){
  <div className="section-heading mt-8"><div><h2>{t("Состояние платформы")}</h2><p>Фактические данные; просмотры приблизительные, без идентификации посетителей.</p></div><button className="secondary-action" disabled={busy} onClick={()=>setRetry(x=>x+1)}>{t("Обновить")}</button></div>
  <div className="platform-metrics">{METRICS.map(([key,label])=><div key={key}><span>{t(label)}</span><strong>{Number(state.stats?.[key]||0).toLocaleString('ru-RU')}</strong></div>)}</div>
  <AdminPro events={state.priceEvents} busy={busy} setBusy={setBusy} refresh={()=>setRetry(x=>x+1)} revision={retry}/>
+ {import.meta.env.VITE_PAYMENT_HUB_SANDBOX==="true"&&<PaymentHub admin events={state.priceEvents}/>}
  <div id="moderation-queue" className="section-heading mt-10"><div><h2>{t("Афиши на модерации")}</h2><p>{t("События появляются в публичной афише только после одобрения.")}</p></div></div>
  <div className="workspace-filters"><label className="workspace-field">{t("Поиск по заявкам")}<input placeholder={t("Название, город или категория")} value={queueQuery} onChange={e=>setQueueQuery(e.target.value)}/></label><label className="workspace-field">{t("Порядок")}<select value={queueOrder} onChange={e=>setQueueOrder(e.target.value)}><option value="oldest">{t("Сначала ранние")}</option><option value="newest">{t("Сначала новые")}</option><option value="soon">{t("Ближайшие по дате")}</option></select></label>
  <label className="workspace-field">{t("Город")}<select value={city} onChange={e=>setCity(e.target.value)}><option value="">{t("Все города")}</option>{[...new Set(candidates.map(e=>e.city).filter(Boolean))].sort().map(v=><option key={v}>{v}</option>)}</select></label>
@@ -74,4 +76,3 @@ function AdminWorkspace(){
  <div className="mt-10"><WorkspaceAnalytics admin revision={retry}/></div>
  </main><Footer/></div>
 }
-
