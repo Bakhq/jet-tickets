@@ -22,6 +22,7 @@ export default function Venues(){
  return <StaticPage lang={lang} title={title} lead={address||(tj?'Маконҳои чорабиниҳои наздик':'Где пройдут ближайшие события')}>
   <div className="flex flex-wrap gap-3">
    <Link className="secondary-action" to="/catalog">{t('Афиша')}</Link>
+   <Link className="secondary-action" to="/venue-desk">{tj?'Утоқи макон':'Кабинет площадки'}</Link>
    {key&&<Link className="secondary-action" to={'/venues'+(q?'?'+new URLSearchParams({q}):'')}>{tj?'Ҳамаи маконҳо':'Все площадки'}</Link>}
    {place&&<a className="secondary-action" target="_blank" rel="noopener noreferrer" href={'https://yandex.ru/maps/?text='+encodeURIComponent([place.city,place.address||place.name].join(', '))}>{tj?'Дар харита':'На карте'} ↗</a>}
   </div>

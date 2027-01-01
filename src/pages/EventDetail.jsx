@@ -1,3 +1,4 @@
+import {EventPlan} from '../components/CommunityTools.jsx'
 import {Feedback} from '../components/AudienceFeedback.jsx'
 import {useConcertSale} from '../lib/useConcertSale.js'
 import BandSlide from '../components/BandSlide.jsx'
@@ -308,6 +309,7 @@ export default function EventDetail() {
           <p>{lang==='tg'?'Пардохт тавассути СБП. Тасдиқи дастии пардохт.':'Перевод по СБП в приложении банка. Организатор проверяет поступление вручную.'}</p>
           <Link className="primary-action" to="/account/concert-ticket">{buyText}</Link>
         </section> : <FreeRegistration paused={paused} key={event.dbId + ':' + (user?.id || 'guest')} event={event}/>}
+        {event.status==='active'&&event.rawDate>=dateKey()&&<EventPlan key={event.dbId+user?.id} id={event.dbId}/>}
         {event.status==='active'&&event.rawDate<dateKey()&&<Feedback key={event.dbId+user?.id} id={event.dbId} member={Boolean(user&&!user.is_anonymous)}/>}
         {user&&!user.is_anonymous&&user.id!==event.organizerId&&event.status==="active"&&<ReportEvent key={event.dbId+user.id} event={event.dbId}/>}
       </div>
@@ -421,4 +423,3 @@ export default function EventDetail() {
     </div>
   )
 }
-

@@ -21,7 +21,7 @@ function useList(action,id,member=false){
  return [state,()=>reload(v=>v+1)]
 }
 export function Feedback({id,member}){
- const {t}=useLanguage()
+ const {t,lang}=useLanguage()
 
  const [state,refresh]=useList('list',id,member)
  const [busy,lock]=useState(false),[error,fail]=useState(false)
@@ -37,7 +37,7 @@ export function Feedback({id,member}){
  return <section className="my-6 rounded-2xl border border-border p-5 space-y-3">
   <h2 className="text-xl font-bold">{t("Отзывы зрителей")}</h2>
   <p>{items.count?'★ '+items.average+' / 5 · '+items.count:t('Пока нет опубликованных отзывов.')}</p>
-  {items.rows.map((r,i)=><article key={i} className="border-t py-3 break-words"><strong>{'★'.repeat(r.stars)}</strong><p>{r.note}</p></article>)}
+  {items.rows.map((r,i)=><article key={i} className="border-t py-3 break-words"><strong>{'★'.repeat(r.stars)}</strong>{r.scanned&&<span className="ml-3 text-sm font-semibold">{lang==='tg'?'✓ Чипта дар даромад санҷида шуд':'✓ Билет проверен на входе'}</span>}<p>{r.note}</p></article>)}
   {mine?.state==='pending'&&<p role="status">{t("Ваш отзыв на модерации")}</p>}
   {mine?.state==='published'&&<p>{t("Ваш отзыв опубликован")}</p>}
   {!member&&<p>{t("Войдите в аккаунт, с которого оформляли билет или регистрацию, чтобы оставить отзыв.")}</p>}

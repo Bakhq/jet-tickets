@@ -1,3 +1,4 @@
+import {Partners} from './CommunityTools.jsx'
 import {useState} from 'react'
 import {useLanguage} from '../lib/language.js'
 import {supabase} from '../lib/supabaseClient.js'
@@ -25,6 +26,7 @@ export default function PromoReport({eventId}){
  const titles=[t('Код','Рамз'),t('Статус','Ҳолат'),t('Скидка','Тахфиф'),t('Брони','Бандҳо'),t('Заказы','Фармоишҳо'),t('Скидки, ₽','Тахфифҳо, ₽'),t('Остаток','Боқимонда'),t('Лимит','Ҳадд'),t('На покупателя','Барои харидор'),t('Начало (МСК)','Оғоз (Москва)'),t('Конец (МСК)','Анҷом (Москва)')]
  const body=rows.map(r=>[r.code,states[r.state],r.amount+(r.kind==='rub'?' ₽':' %'),r.held,r.used,r.saved,r.cap==null?'∞':Math.max(0,r.cap-r.used-r.held),r.cap,r.per,date(r.starts),date(r.ends)])
  return <section className="my-4 min-w-0">
+  <Partners key={eventId} id={eventId}/>
   <button type="button" className="secondary-action" disabled={busy} onClick={refresh}>
    {busy?t('Загрузка…','Боргирӣ…'):data?t('Обновить отчёт','Нав кардани ҳисобот'):t('Отчёт по промокодам','Ҳисоботи рамзҳои тахфиф')}
   </button>
