@@ -221,7 +221,7 @@ function TicketCard({ ticket, group, onRefundRequested }) {
         </div>
         <div className="jet-ticket-actions flex items-center justify-between sm:contents">
           <span className={`inline-block text-[11px] font-semibold tracking-wide uppercase px-[11px] py-[5px] rounded-md shrink-0 ${badgeClass}`}>
-            {ticket.checkedIn&&canShowTicket?(lang==='tg'?'Ворид шуд':'Вход отмечен'):t(ticket.status)}
+            {ticket.rawStatus==='test'?(lang==='tg'?'Озмоишӣ':'Тестовый'):ticket.checkedIn&&canShowTicket?(lang==='tg'?'Ворид шуд':'Вход отмечен'):t(ticket.status)}
           </span>
           <div className="jet-ticket-action-group flex gap-2.5 shrink-0">
             {/* A pending manual-payment order has no ticket yet — the QR and PDF
@@ -229,7 +229,7 @@ function TicketCard({ ticket, group, onRefundRequested }) {
                 order has a trusted server-side paid status. */}
             {!canShowTicket ? (
               <span className="text-[12.5px] sm:text-[13px] text-muted-light italic">
-                {ticket.rawStatus === 'pending' ? t('Билет откроется после подтверждения оплаты') : t('QR-код и PDF недоступны для этого статуса')}
+                {ticket.rawStatus==='test'?(lang==='tg'?'Барои вуруд эътибор надорад':'Для входа недействителен'):ticket.rawStatus === 'pending' ? t('Билет откроется после подтверждения оплаты') : t('QR-код и PDF недоступны для этого статуса')}
               </span>
             ) : (
               <>

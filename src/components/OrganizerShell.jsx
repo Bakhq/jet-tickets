@@ -1,3 +1,4 @@
+import {useLanguage} from '../lib/language.js'
 import { Link, useNavigate } from 'react-router-dom'
 import JetLogo from './JetLogo.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
@@ -29,12 +30,14 @@ const NAV_ITEMS = [
   },
   {key:'review',label:'Проверка организатора',to:'/organizer/review',icon:c=><span style={{color:c}} aria-hidden="true">✓</span>},
   {key:'public-profile',label:'Публичная страница',to:'/organizer/profile',icon:c=><span style={{color:c}} aria-hidden="true">↗</span>},
-  {key:'gate',label:'Проверка приглашений',to:'/account?section=team',icon:c=><span style={{color:c}} aria-hidden="true">◎</span>},
+  {key:'gate',label:'Билеты и приглашения',to:'/account?section=team',icon:c=><span style={{color:c}} aria-hidden="true">◎</span>},
   {key:'settings',label:'Настройки аккаунта',to:'/account?section=profile',icon:c=><span style={{color:c}} aria-hidden="true">⚙</span>},
   {key:'catalog',label:'На сайт',to:'/catalog',icon:c=><span style={{color:c}} aria-hidden="true">↗</span>},
 ]
 
 export default function OrganizerShell({ active, children }) {
+  const {lang}=useLanguage()
+  const labels={dashboard:'Шарҳи умумӣ',analytics:'Омор',events:'Сохтани афиша',review:'Санҷиши ташкилкунанда','public-profile':'Саҳифаи оммавӣ',gate:'Чиптаҳо ва даъватномаҳо',settings:'Танзимоти ҳисоб',catalog:'Ба сомона'}
   const { profile, session, signOut } = useAuth()
   const navigate = useNavigate()
   const name = profile?.full_name || session?.user?.email || 'Организатор'
@@ -78,7 +81,7 @@ export default function OrganizerShell({ active, children }) {
                     isActive ? 'text-teal' : 'text-muted-light'
                   }`}
                 >
-                  {item.label}
+                  {lang==='tg'?(labels[item.key]||item.label):item.label}
                 </span>
               </>
             )
