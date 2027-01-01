@@ -1,0 +1,103 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jetūna · Тест покупки</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f4ed;color:#092c2b;font:16px/1.45 system-ui,sans-serif}
+main{width:min(980px,94%);margin:auto;padding:20px 0 70px}
+header,nav,.row{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap}
+b.brand{font-size:30px;letter-spacing:-1px}small{font-size:13px;font-weight:650}header small{background:#ffdfaf;padding:7px 12px;border-radius:20px}
+nav{justify-content:start;margin:20px 0}button,select{cursor:pointer;border:none;font:inherit;font-weight:650;color:inherit;background:#e3eae4;padding:12px 16px;border-radius:15px}
+button:hover{filter:brightness(.93)}button:disabled{opacity:.5;cursor:default}
+.primary{background:#58edcc}.active,.dark{background:#092c2b;color:white}section,article{background:white;border-radius:24px;padding:24px;margin:14px 0}
+.grid{display:grid;grid-template-columns:1.15fr 1fr;gap:16px}h1,h2,p{margin:0 0 14px}h1{font-size:clamp(29px,4vw,48px);line-height:1.05;letter-spacing:-1px}h2{font-size:22px}
+.cover{background-color:#092c2b;background-image: linear-gradient(0deg,#031d1efc,#031d1e00 80%),url(data:image/jpeg;base64,POSTER);background-position:35% center;background-size:cover;display:flex;flex-direction:column;justify-content:end;min-height:380px;color:white}
+.amount{font-size:30px;font-weight:750}.full{width:100%;margin:12px 0 0}.muted{color:#516462;font-size:14px}hr{border:0;border-top:1px solid #dfe9e6;margin:20px 0}
+.ticket{display:inline-grid;text-align:center;margin:5px;padding:14px;border:1px dashed #499;border-radius:18px}.ticket img{width:148px}
+#error{color:#a12713}aside{font-size:14px;color:#516462} @media(max-width:720px){.grid{display:block}.cover{min-height:285px}section,article{padding:18px}nav button{font-size:14px;padding:11px 9px}nav{gap:5px}header small{font-size:11px}}
+</style>
+<main><header><b class="brand">◈ Jetūna</b><small>ТЕСТ · Без списания денег</small></header>
+<nav id="tabs"></nav><div role="alert" id="error"></div><div id="app"></div>
+<aside>Только для проверки. Никаких переводов, писем или сообщений в Telegram. Тестовые билеты не дают права входа. <span id="mode"></span></aside></main>
+<script>/*PDF*/</script>
+<script>
+/*QR*/
+;(()=>{
+/*MODEL*/
+const local=LOCAL_MODE, key='jetuna.demo.kvartirnik.v1'
+const $=id=>document.getElementById(id)
+let db=fresh(),tab=0,qty=1,busy=false,plan='Start',memory=false
+const money=n=>n.toLocaleString('ru-RU')+' ₽'
+const status={held:'Резерв',paid:'Тестовая оплата',cancelled:'Отменён',expired:'Время истекло',failed:'Платёж отклонён',refunded:'Возврат'}
+const button=(text,action,style='')=>'<button class="'+style+'" data-action="'+action+'">'+text+'</button>'
+const find=id=>db.orders.find(o=>o.id===id)
+const makeQR=value=>{const code=qrcode(0,'M');code.addData(value,'Byte');code.make();return code}
+function download(o){
+ const doc=new jspdf.jsPDF({unit:'pt',format:[360,540]})
+ o.tickets.forEach((v,i)=>{
+  if(i)doc.addPage()
+  const canvas=document.createElement('canvas');canvas.width=1080;canvas.height=1620
+  const p=canvas.getContext('2d');p.fillStyle='#092c2b';p.fillRect(0,0,1080,1620);p.textAlign='center'
+  function line(text,y,size,color='#fff'){p.fillStyle=color;p.font='bold '+size+'px Arial';p.fillText(text,540,y,990)}
+  line('JETŪNA    /    ТЕСТ',130,66,'#58edcc');line('Бахром Кодир',275,75);line('«Квартирник»',370,76)
+  line('Москва   ·   2 мая 2027   ·   18:00',480,46)
+  const qr=makeQR(v),n=qr.getModuleCount(),m=Math.floor(650/(n+8)),x=540-n*m/2
+  p.fillStyle='white';p.fillRect(205,550,670,670);p.fillStyle='black'
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(qr.isDark(r,c))p.fillRect(x+c*m,885-n*m/2+r*m,m,m)
+  line('Билет '+(i+1)+' из '+o.qty+'    ·    '+v.slice(-8),1320,48)
+  line('НЕ ДЛЯ ВХОДА',1490,70,'#ffdda5')
+  doc.addImage(canvas.toDataURL(),'PNG',0,0,360,540)
+ })
+ doc.save('Jetuna-TEST-'+o.id.slice(0,8)+'.pdf')
+}
+function render(){
+ $('mode').textContent=local?(memory?'Хранение до закрытия страницы.':'Данные хранятся в этом браузере. Откройте одну вкладку.'):'Локальный сервер · тестовая база'
+ $('tabs').innerHTML=['Афиша','Мои билеты','Организатор'].map((s,i)=>button(s,'tab:'+i,tab===i?'active':'')).join('')
+ const paid=db.orders.filter(o=>o.status==='paid'),sold=paid.reduce((n,o)=>n+o.qty,0)
+ const held=db.orders.find(o=>o.status==='held')
+ const setup='<h2>Подготовьте тестовую продажу</h2><p>Выберите пробный тариф. Вместо личных реквизитов используется кошелёк «ЮMoney · ТЕСТ».</p><select id="plan"><option>Start</option><option>Light</option></select>'+button('Подключить тестовый кошелёк','setup','primary full')
+ const select='<h2>Свободная рассадка</h2><p>Доступно '+left(db)+' из 40 мест</p><div class="row">'+button('−','minus')+'<b>'+qty+' × 2 000 ₽</b>'+button('+','plus')+'</div><hr><div class="row">Итого <span class="amount">'+money(qty*2000)+'</span></div>'+button('Зарезервировать на 10 минут','hold','primary full')
+ const checkout=held?'<h2>Ваш резерв · <span id="timer"></span></h2><p>'+held.qty+' × 2 000 ₽</p><div class="amount">'+money(held.total)+'</div><p>ЮMoney · ТЕСТ</p>'+button('Оплатить в тестовом режиме','pay:'+held.id,'full primary')+button('Проверить отказ оплаты','fail:'+held.id,'full')+button('Снять резерв','cancel:'+held.id,'full'):select
+ if(tab===0)$('app').innerHTML='<div class="grid"><section class="cover"><p>Бахром Кодир · 12+</p><h1>Квартирник</h1><b>2 мая 2027 · 18:00 · Москва</b><small>Большой Овчинниковский пер., 24с4</small></section><section>'+(!db.wallet?setup:left(db)||held?checkout:'Все места заняты')+'</section></div>'
+ else if(tab===2)$('app').innerHTML='<section>'+(db.wallet?'<h2>ЮMoney · ТЕСТ</h2><p>Пробный тариф '+db.plan+' · без подписания договора и списаний</p><div class="row"><b>Продано '+sold+'</b><b>В резерве '+(40-left(db)-sold)+'</b><b>Свободно '+left(db)+'</b></div><hr>Тестовая выручка<div class="amount">'+money(sold*2000)+'</div>':setup)+'</section>'+[...db.orders].reverse().map(o=>'<article class="row"><b>№ '+o.id.slice(0,8)+' · '+o.qty+' шт.</b>'+money(o.total)+' · '+status[o.status]+(o.status==='paid'?button('Вернуть весь заказ','refund:'+o.id):'')+'</article>').join('')
+ else $('app').innerHTML=(!db.orders.length?'<section>Здесь появятся тестовые заказы.</section>':'')+[...db.orders].reverse().map(o=>'<article><h2>'+status[o.status]+' · '+money(o.total)+'</h2><p>№ '+o.id.slice(0,8)+' · Билетов '+o.qty+'</p>'+(o.status==='paid'?button('Скачать PDF','pdf:'+o.id,'primary')+'<hr>'+o.tickets.map((v,i)=>'<div class="ticket"><b>ТЕСТ · '+(i+1)+' / '+o.qty+'</b>'+makeQR(v).createImgTag(5,20)+'<small>'+v.slice(-8)+' · Не для входа</small></div>').join(''):o.status==='held'?button('К оплате','tab:0'):'')+db.notifications.filter(n=>n.id===o.id).slice(-1).map(n=>'<p class="muted">Уведомление · '+n.text+'</p>').join('')+'</article>').join('')
+ if($('plan'))$('plan').value=plan
+ tick()
+}
+function tick(){
+ const o=db.orders.find(x=>x.status==='held')
+ if(!o)return
+ const seconds=Math.ceil((o.until-Date.now())/1000)
+ if(seconds<=0&&!busy)run('view')
+ if($('timer'))$('timer').textContent=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')
+}
+async function run(command){
+ if(busy)return
+ busy=true;$('error').textContent=''
+ try{
+  let [type,id]=command.split(':')
+  if(type==='tab'){tab=Number(id);type='view'}
+  if(type==='plus'||type==='minus'){qty=Math.max(1,Math.min(left(db),qty+(type==='plus'?1:-1)));return}
+  if(type==='pdf'){if(find(id)?.status==='paid')download(find(id));return}
+  if(type==='refund'&&!confirm('Вернуть всю тестовую сумму и аннулировать билеты?'))return
+  if(type==='hold')id=crypto.randomUUID()
+  const action={type,id,qty,plan}
+  if(local){
+   try{db=JSON.parse(localStorage.getItem(key))||db}catch{memory=true}
+   expire(db,Date.now())
+   if(type!=='view')apply(db,action)
+   try{localStorage.setItem(key,JSON.stringify(db))}catch{memory=true}
+  }else{
+   const r=await fetch('/lab',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(action)})
+   if(!r.ok)throw Error(await r.text())
+   db=await r.json()
+  }
+  if(['pay','cancel','fail'].includes(type)){tab=1;qty=1}
+  if(type==='setup')tab=0
+  qty=Math.max(1,Math.min(qty,left(db)))
+ }catch(e){$('error').textContent=e.message}
+ finally{render();busy=false}
+}
+document.addEventListener('change',e=>{if(e.target.id==='plan')plan=e.target.value})
+document.addEventListener('click',e=>{if(e.target.dataset.action)run(e.target.dataset.action)})
+setInterval(tick,1000);run('view')
+})()
+</script></html>
