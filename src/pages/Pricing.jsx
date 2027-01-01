@@ -1,3 +1,4 @@
+import {budget} from '../lib/budget.mjs'
 import {useEffect,useState} from 'react'
 import {Link} from 'react-router-dom'
 import StaticPage from '../components/StaticPage.jsx'
@@ -19,6 +20,8 @@ export default function Pricing(){
  useEffect(()=>{setSeo('/pricing',title+' — Jetūna',lead)},[title,lead])
  const ok=rows.every(r=>valid(r.price)&&valid(r.qty))
  const gross=rows.reduce((sum,r)=>sum+Number(r.price)*Number(r.qty),0)
+ const [costs,changeCosts]=useState(['0','0','0','0'])
+ const plan=ok&&costs.every(valid)?budget(rows,costs,percent):null
  const fee=gross*percent
  const fields=[['price',tj?'Нарх, ₽':'Цена, ₽'],['qty',tj?'Шумораи чиптаҳо':'Количество билетов']]
  const labels=tj?['Даромад','Ҳаққи хизмат','Пас аз пардохти ҳаққи хизмат']:['Выручка','Комиссия','После комиссии']
@@ -54,6 +57,16 @@ export default function Pricing(){
     </div>)}
    </dl>
    <p className="text-sm text-muted-2 mt-3">{tj?'Ҳисоб тахминӣ аст. Андоз, баргардонидани маблағ ва хароҷоти шумо ба ҳисоб гирифта нашудаанд.':'Это примерный расчёт без налогов, возвратов и ваших расходов на мероприятие.'}</p>
+  </section>
+  <section className="p-5 bg-white border border-border rounded-3xl">
+   <h2 className="text-xl font-semibold">{tj?'Буҷети чорабинӣ':'Бюджет мероприятия'}</h2>
+   <div className="grid sm:grid-cols-2 gap-3 my-4">
+    {(tj?['Иҷора','Даста','Реклама','Дигар']:['Аренда','Команда','Реклама','Другие расходы']).map((label,i)=>
+     <label key={i}>{label}, ₽<input className="block rounded-xl p-3 border w-full bg-transparent" inputMode="numeric" value={costs[i]} aria-invalid={!valid(costs[i])} onChange={e=>changeCosts(costs.map((v,k)=>k===i?e.target.value:v))}/></label>)}
+   </div>
+   <div aria-live="polite">{plan?<><strong>{tj?'Бақия пеш аз андоз':'Остаток до налогов'} · {money(plan.balance)}</strong>
+   <p>{tj?'Барои пӯшонидани хароҷот чипта лозим аст':'Билетов для покрытия затрат'} · {plan.needed??(tj?'Ҷойҳо кофӣ нестанд':'Не хватит мест при этих ценах')}</p>
+   <p className="text-sm mt-2">{tj?'Ҳисоби тахминӣ бо нархи миёна ва ҳаққи хизмат, бе бозгашт.':'Оценка по средней цене с учётом количества мест в каждом тарифе и комиссии. Возвраты не учтены.'}</p></>:tj?'Адади бутун аз 0 то 1 000 000 ворид кунед':'Введите целые числа от 0 до 1 000 000'}</div>
   </section>
   <p>{tj?'Шартҳои ниҳоиро пеш аз нашри аввал тасдиқ мекунем. Пардохт ба суратҳисоби баргузоркунанда пас аз чорабинӣ пешбинӣ шудааст.':'Итоговые условия подтверждаем до первой публикации. После запуска продаж выплаты планируются на реквизиты организатора после события.'}</p>
   <div className="flex flex-wrap items-center gap-5">

@@ -11,8 +11,11 @@ const Favorites=lazy(()=>import('./pages/Favorites.jsx'))
 const ConcertTransfer=lazy(()=>import('./components/ConcertTransfer.jsx'))
 const PlatformAdmin=lazy(()=>import('./pages/PlatformAdmin.jsx'))
 const Install=lazy(()=>import('./pages/Install.jsx'))
+const VenueDesk=lazy(()=>import('./components/CommunityTools.jsx'))
 const Venues=lazy(()=>import('./pages/Venues.jsx'))
 const Calendar = lazy(()=>import('./pages/Calendar.jsx'))
+const Why = lazy(()=>import('./pages/Why.jsx'))
+const Studio = lazy(()=>import('./pages/Studio.jsx'))
 const Artists = lazy(()=>import('./pages/Artists.jsx'))
 const CultureAdmin = lazy(()=>import('./pages/CultureAdmin.jsx'))
 const OrganizerReview = lazy(()=>import('./pages/OrganizerReview.jsx'))
@@ -138,10 +141,13 @@ export default function App() {
         {CITY_PAGES.map(region=><Route key={region.path} path={region.path} element={<Catalog region={region}/>}/>)}
         <Route path="/catalog" element={<Catalog />} />
         <Route path="/install" element={<Install/>}/>
-        <Route path="/venues" element={<Venues/>}/>
+        <Route path="/venue-desk" element={<VenueDesk/>}/>
+        <Route path="/venues"  element={<Venues/>}/>
         <Route path="/calendar" element={<Calendar/>}/>
         <Route path="/archive" element={<Archive/>}/>
-        <Route path="/artists" element={<Artists/>}/>
+        <Route path="/why" element={<Why/>}/>
+        <Route path="/artist-studio" element={<Studio/>}/>
+        <Route path="/artists"  element={<Artists/>}/>
         <Route path="/artists/:slug" element={<Artists/>}/>
         <Route path="/organizer/analytics" element={<RequireOrganizer><OrganizerAnalytics/></RequireOrganizer>}/>
         <Route path="/organizer/review" element={<RequireOrganizer><OrganizerReview/></RequireOrganizer>}/>
@@ -218,4 +224,3 @@ export default function App() {
     </>
   )
 }
-

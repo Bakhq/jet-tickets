@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 const host = process.env.TEST_SITE_URL || 'http://127.0.0.1:4179'
 const browser = await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE || undefined,args:['--no-sandbox']})
 const destinations = {
+  '/why':'Почему Jetūna?', '/venues':'Площадки',
   '/':'', '/about':'О нас', '/contacts':'Контакты', '/help':'Помощь зрителям', '/careers':'Вакансии',
   '/install':'Jetūna всегда под рукой', '/catalog':'Афиша событий',
   '/catalog?free=1':'Афиша событий', '/community':'Люди, которые нас объединяют.',

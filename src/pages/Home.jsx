@@ -164,8 +164,8 @@ export default function Home() {
 
         <section className="discovery-section organizer-section">
           <div className="organizer-editorial">
-            <div><h2>{t('Соберите своих людей.')}</h2><p>{t('Организуете концерт, культурный вечер или турнир? Разместите событие, чтобы о нём узнали.')}</p><Link className="primary-action" to="/organizer">{t('Разместить мероприятие')} <span aria-hidden="true">↗</span></Link></div>
-            <div className="organizer-mark" aria-hidden="true"><JetLogo dark size={66} textClass="text-5xl" /></div>
+            <div><h2>{t('Соберите своих людей.')}</h2><p>{t('Организуете концерт, культурный вечер или турнир? Разместите событие, чтобы о нём узнали.')}</p><Link className="primary-action" to="/organizer">{t('Разместить мероприятие')} <span aria-hidden="true">↗</span></Link><Link className="block mt-4 underline font-semibold" to="/why">{lang==='tg'?'Чаро Jetūna?':'Почему Jetūna?'} ↗</Link></div>
+            <div className="organizer-mark"  aria-hidden="true"><JetLogo dark size={66} textClass="text-5xl" /></div>
           </div>
         </section>
       </main>

@@ -6,6 +6,7 @@ const COLUMNS = [
   {
     title: 'Компания',
     links: [
+      ['Почему Jetūna?', '/why'],
       ['О нас', '/about'],
       ['Вакансии', '/careers'],
       ['Контакты', '/contacts'],
@@ -21,6 +22,7 @@ const COLUMNS = [
       ['Сообщество', '/community'],
       ['Календарь', '/calendar'],
       ['Архив событий', '/archive'],
+      ['Площадки', '/venues'],
       ['Артисты', '/artists'],
       ['Избранное', '/favorites'],
       ['Возврат билета', '/refund'],
@@ -65,7 +67,7 @@ export function Footer({tagline}) {
                     to={to}
                     className="text-sm text-muted-light hover:text-cream transition-colors premium-footer-link"
                   >
-                    {to==='/help'&&lang==='tg'?'Кумак ба тамошобинон':t(label)}
+                    {to==='/venues'&&lang==='tg'?'Маконҳо':to==='/why'&&lang==='tg'?'Чаро Jetūna?':to==='/help'&&lang==='tg'?'Кумак ба тамошобинон':t(label)}
                   </Link>
                 ))}
               </div>
@@ -110,4 +112,3 @@ export function MinimalFooter() {
     </footer>
   )
 }
-
