@@ -51,7 +51,7 @@ export async function renderPoster(event,story,promotionLink){
   const [cover,mark]=await Promise.all([image(event.coverImageUrl),image('/favicon.svg'),document.fonts.ready])
   const canvas=document.createElement('canvas')
   canvas.width=1080
-  const height=canvas.height=story?1920:1350
+  const height=canvas.height=story==='banner'?608:story?1920:1350
   const ctx=canvas.getContext('2d')
   const ink='#0b0a0d',teal='#14cfbe',cream='#f5f3ef'
   const top=story?180:50, photo=top+100, bottom=height-(story?230:60)
@@ -65,6 +65,29 @@ export async function renderPoster(event,story,promotionLink){
   }
   ctx.fillStyle=ink
   ctx.fillRect(0,0,1080,height)
+  if(story==='banner'){
+    if(cover){
+      ctx.save()
+      ctx.beginPath()
+      ctx.roundRect(24,24,420,560,26)
+      ctx.clip()
+      const scale=Math.max(420/cover.width,560/cover.height)
+      ctx.drawImage(cover,234-cover.width*scale/2,304-cover.height*scale/2,cover.width*scale,cover.height*scale)
+      ctx.restore()
+    }else{
+      ctx.fillStyle='#103f39'
+      ctx.fillRect(24,24,420,560)
+      if(mark)ctx.drawImage(mark,114,184,240,240)
+    }
+    wordmark(ctx,480,42,0.75)
+    line([event.date,event.time].filter(Boolean).join(' · '),480,170,34,560,teal)
+    twoLines(event.title,247,48,32,560,cream,650)
+    line(event.city||'',480,410,36,350)
+    line(posterPrice(event),480,470,30,350,teal)
+    line('jetona.ru',480,548,30,350)
+    drawLink(ctx,promotionLink||'https://jetona.ru/events/'+encodeURIComponent(event.id)+'/',850,374,198)
+    return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error('PNG')),'image/png'))
+  }
   if(mark)ctx.drawImage(mark,56,top-5,80,80)
   wordmark(ctx,mark?150:60,top+5,0.82)
   line('jetona.ru',815,top+49,44,220,teal)
@@ -79,7 +102,30 @@ export async function renderPoster(event,story,promotionLink){
   }else{
     ctx.fillStyle='#103934'
     ctx.fillRect(48,photo,984,photoHeight)
-    if(mark)ctx.drawImage(mark,320,photo+(photoHeight-440)/2,440,440)
+    if(story==='banner'){
+    if(cover){
+      ctx.save()
+      ctx.beginPath()
+      ctx.roundRect(24,24,420,560,26)
+      ctx.clip()
+      const scale=Math.max(420/cover.width,560/cover.height)
+      ctx.drawImage(cover,234-cover.width*scale/2,304-cover.height*scale/2,cover.width*scale,cover.height*scale)
+      ctx.restore()
+    }else{
+      ctx.fillStyle='#103f39'
+      ctx.fillRect(24,24,420,560)
+      if(mark)ctx.drawImage(mark,114,184,240,240)
+    }
+    wordmark(ctx,480,42,0.75)
+    line([event.date,event.time].filter(Boolean).join(' · '),480,170,34,560,teal)
+    twoLines(event.title,247,48,32,560,cream,650)
+    line(event.city||'',480,410,36,350)
+    line(posterPrice(event),480,470,30,350,teal)
+    line('jetona.ru',480,548,30,350)
+    drawLink(ctx,promotionLink||'https://jetona.ru/events/'+encodeURIComponent(event.id)+'/',850,374,198)
+    return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error('PNG')),'image/png'))
+  }
+  if(mark)ctx.drawImage(mark,320,photo+(photoHeight-440)/2,440,440)
     else wordmark(ctx,315,photo+photoHeight/2-76,2)
   }
   ctx.restore()

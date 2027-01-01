@@ -35,13 +35,25 @@ export default function Organizers(){
     {(!signed||profile?.role==='organizer')&&<Link className="underline" to="/organizer">{t('Кабинет организатора')}</Link>}
    </div>}
   </section>
+  <section className="grid sm:grid-cols-2 gap-3">
+   {(tj?[
+    ['Пеш аз чорабинӣ','Шумораи ҷойҳоро муайян кунед ва барои меҳмонон сабти номи ройгон кушоед.','Ҳисоби буҷет','/pricing'],
+    ['Баъд аз нашр','Дар саҳифаи чорабинӣ аз бахши мубодила барои шабакаҳои иҷтимоӣ сурат созед.','Афиша','/catalog']
+   ]:[
+    ['Планируйте расходы','Сравните затраты на зал и команду с ожидаемой выручкой. Узнайте, сколько мест нужно заполнить.','Рассчитать бюджет','/pricing'],
+    ['Подготовьте анонс','После публикации откройте «Поделиться» на странице события. Там можно скачать афишу для поста, сторис или Telegram и скопировать текст.','Посмотреть афишу','/catalog']
+   ]).map(([name,body,cta,to])=><article key={to} className="rounded-2xl bg-white border border-border p-5 flex flex-col gap-3">
+    <h2 className="font-semibold text-lg">{name}</h2><p className="flex-1">{body}</p><Link className="underline" to={to}>{cta} →</Link>
+   </article>)}
+  </section>
+  <h2 className="font-bold text-2xl">{tj?'Чӣ тавр оғоз кунем?':'Как разместить событие'}</h2>
   <ol className="grid gap-5">
    {steps.map(([name,body],i)=><li className="flex gap-4" key={name}>
     <span className="text-teal-deep font-bold text-xl" aria-hidden="true">0{i+1}</span>
     <div><h2 className="font-semibold text-lg">{name}</h2><p className="text-muted-2">{body}</p></div>
    </li>)}
   </ol>
-  <Link className="flex justify-between gap-4 bg-white border border-border rounded-2xl p-5 text-teal-deep font-bold" to="/pricing">{t('Тарифы и калькулятор')} <span aria-hidden="true">→</span></Link>
+  <Link className="flex justify-between gap-4 bg-white border border-border rounded-2xl p-5 text-teal-deep font-bold" to="/why">{tj?'Чаро Jetūna?':'Почему Jetūna?'} <span aria-hidden="true">→</span></Link>
   <p>{tj?'Савол доред?':'Остались вопросы?'} <Link className="underline" to="/contacts">{t('Контакты')}</Link></p>
  </StaticPage>
 }

@@ -18,16 +18,17 @@ export default function PosterDownload({event,promotionLink}){
   useEffect(()=>{mounted.current=true;return ()=>{mounted.current=false}},[])
   if(event.status!=='active'||event.rawDate<dateKey())return null
   async function save(story){
+    const wide=story==="banner"
     setFile(null)
     setStatus('busy')
     try{
       const {renderPoster}=await import('../lib/socialPoster.js')
       const blob=await renderPoster(event,story,promotionLink)
       if(!mounted.current)return
-      const filename='jetuna-'+event.id+(story?'-story':'-post')+'.png'
+      const filename='jetuna-'+event.id+(wide?'-telegram':story?'-story':'-post')+'.png'
       if(preview){
         const attachment=typeof File==='function'?new File([blob],filename,{type:'image/png'}):null
-        setFile({attachment,url:URL.createObjectURL(blob),filename,height:story?1920:1350})
+        setFile({attachment,url:URL.createObjectURL(blob),filename,height:wide?608:story?1920:1350})
         setStatus('')
         return
       }
@@ -48,7 +49,7 @@ export default function PosterDownload({event,promotionLink}){
       {t("Сначала показать афишу")}
     </label>
     <div className="grid grid-cols-2 gap-2">
-      {['Пост 4:5','Сторис 9:16'].map((label,i)=><button type="button" className="bg-ink text-white rounded-xl py-3 text-sm font-medium disabled:opacity-60" key={label} disabled={status==='busy'} onClick={()=>save(i===1)}>{t(label)}</button>)}
+      {['Пост 4:5','Сторис 9:16','Telegram 16:9'].map((label,i)=><button type="button" className="bg-ink text-white rounded-xl py-3 text-sm font-medium disabled:opacity-60" key={label} disabled={status==='busy'} onClick={()=>save(i===2?'banner':i===1)}>{t(label)}</button>)}
     </div>
     {file&&<div ref={panel} className="mt-3">
       <img className="mx-auto max-h-[42dvh] max-w-full rounded-xl" src={file.url} alt={'Предпросмотр афиши «'+event.title+'»'} />
