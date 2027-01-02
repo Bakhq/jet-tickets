@@ -1,3 +1,4 @@
+import {dateKey,localDateOffset} from '../lib/discovery.js'
 import {useLanguage} from '../lib/language.js'
 import {reportRows,downloadReport} from '../lib/eventReport.js'
 import Participants from '../components/Participants.jsx'
@@ -31,7 +32,24 @@ function StatusBadge({ status }) {
 }
 
 export default function Organizer() {
- const {t}=useLanguage()
+ const {t,lang}=useLanguage()
+ const [period,setPeriod]=useState('all')
+ const today=dateKey()
+ const weekEnd=localDateOffset(6,today)
+ const periods=[
+   ['all',lang==='tg'?'Ҳамаи санаҳо':'Все даты'],
+   ['today',t('Сегодня')],
+   ['week',lang==='tg'?'7 рӯзи наздик':'Ближайшие 7 дней'],
+   ['future',lang==='tg'?'Дар пеш':'Предстоящие'],
+   ['past',lang==='tg'?'Гузашта':'Прошедшие']
+ ]
+ function inPeriod(event){
+   if(period==='all')return true
+   if(!event.date||!event.rawDate)return false
+   if(period==='past')return event.rawDate<today
+   if(period==='today')return event.rawDate===today
+   return event.rawDate>=today&&(period!=='week'||event.rawDate<=weekEnd)
+ }
 
   const { user } = useAuth()
   const [events, setEvents] = useState([])
@@ -72,7 +90,10 @@ export default function Organizer() {
   const pendingCount=events.filter(e=>e.status==='pending_review').length
   const rejectedCount=events.filter(e=>e.status==='rejected').length
   const [sort,setSort]=useState('date')
-  const shown=reportRows(events.filter(e=>(filter==='all'||(filter==='active'?['active','low'].includes(e.status):e.status===filter))&&e.title.toLowerCase().includes(query.trim().toLowerCase())),sort)
+  const shown=reportRows(events.filter(e=>inPeriod(e)&&(filter==='all'||(filter==='active'?['active','low'].includes(e.status):e.status===filter))&&e.title.toLowerCase().includes(query.trim().toLowerCase())),sort)
+  const published=shown.filter(e=>['active','low'].includes(e.status)&&Number(e.capacity)>0&&e.sold!=null)
+  const capacity=published.reduce((n,e)=>n+Number(e.capacity),0)
+  const sold=published.reduce((n,e)=>n+Number(e.sold),0)
   const selectedSold=shown.reduce((n,e)=>n+Number(e.sold||0),0)
   const selectedValue=shown.reduce((n,e)=>n+Number(e.revenue||0),0)
 
@@ -144,6 +165,14 @@ export default function Organizer() {
               <button aria-pressed={filter==='pending_review'} onClick={()=>setFilter('pending_review')} className="secondary-action">{t("На модерации:")} {pendingCount}</button>
               <button aria-pressed={filter==='rejected'} onClick={()=>setFilter('rejected')} className="secondary-action">{t("На доработку:")} {rejectedCount}</button>
             </div>
+            <fieldset className="mb-4 min-w-0">
+              <legend className="font-semibold mb-2">{lang==='tg'?'Санаи чорабинӣ':'Дата мероприятия'}</legend>
+              <div className="flex flex-wrap gap-2 text-sm">
+                {periods.map(([key,label])=><button type="button" className="secondary-action" key={key}
+                  aria-pressed={period===key} onClick={()=>setPeriod(key)}
+                  style={period===key?{background:'#07554b',color:'white'}:undefined}>{label}</button>)}
+              </div>
+            </fieldset>
             <div className="grid gap-3 sm:grid-cols-2"><label className="community-search">{t("Поиск по названию")}<input value={query} onChange={e=>setQuery(e.target.value)} placeholder={t("Название мероприятия")}/></label><label className="community-search">{t("Статус")}<select className="w-full border border-border-2 rounded-xl p-3 bg-white" value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">{t("Все события")}</option><option value="active">{t("Опубликованные")}</option><option value="low">{t("Мало мест")}</option><option value="scheduled">{t("Запланировано")}</option><option value="pending_review">{t("На модерации")}</option><option value="rejected">{t("На доработку")}</option><option value="draft">{t("Черновики")}</option><option value="completed">{t("Завершённые")}</option><option value="cancelled">{t("Отменённые")}</option></select></label></div>
             <div className="flex flex-wrap gap-3 items-center mt-4">
               <select aria-label={t("Сортировка событий")} className="max-w-full border border-border rounded-xl p-3 bg-white text-ink-2" value={sort} onChange={e=>setSort(e.target.value)}>
@@ -153,9 +182,15 @@ export default function Organizer() {
               <button disabled={!shown.length} className="secondary-action disabled:opacity-50" onClick={()=>downloadReport(shown,STATUS_STYLE)}>{t("Скачать CSV")}</button>
             </div>
             <p role="status" className="mt-4 font-semibold">{t("Событий —")} {shown.length} · Продано билетов — {selectedSold} · По текущим ценам — {selectedValue.toLocaleString('ru-RU')} ₽</p>
+            {capacity>0&&<div className="my-3">
+              <label className="block text-sm">
+                {lang==='tg'?'Ҳиссаи ҷойҳои фурӯхташуда дар чорабиниҳои нашршуда':'Доля проданных мест на опубликованных событиях'} · {sold} / {capacity} ({Math.round(100*sold/capacity)}%)
+                <progress className="block w-full mt-2 h-2" style={{accentColor:'#098274'}} value={sold} max={capacity}/>
+              </label>
+            </div>}
             <p className="text-sm text-muted mt-1">{t("В отчёт входят события по выбранным фильтрам. Остаток мест рассчитан без временных резервов. Сумма может отличаться от фактических поступлений.")}</p>
           </div>}
-          {(query||filter!=='all')&&<div className="flex flex-wrap gap-3 mb-4 items-center"><span role="status">{t("Найдено:")} {shown.length}</span>{shown.length>0&&<button className="inline-action" onClick={()=>{setFilter('all');setQuery('')}}>{t("Сбросить фильтры")}</button>}</div>}
+          {(query||filter!=='all'||period!=='all')&&<div className="flex flex-wrap gap-3 mb-4 items-center"><span role="status">{t("Найдено:")} {shown.length}</span>{shown.length>0&&<button className="inline-action" onClick={()=>{setFilter('all');setQuery('');setPeriod('all')}}>{t("Сбросить фильтры")}</button>}</div>}
           {events.length === 0 ? (
             <div className="bg-white border border-border rounded-2xl p-8 text-center text-sm text-muted">
               {t("У вас пока нет событий.")}{' '}
@@ -163,7 +198,7 @@ export default function Organizer() {
                 {t("Создать первое →")}
               </Link>
             </div>
-          ) : !shown.length ? <div className="events-empty"><h3>{t("Нет событий по выбранным фильтрам")}</h3><button className="secondary-action" onClick={()=>{setFilter('all');setQuery('')}}>{t("Сбросить фильтры")}</button></div> : (
+          ) : !shown.length ? <div className="events-empty"><h3>{t("Нет событий по выбранным фильтрам")}</h3><button className="secondary-action" onClick={()=>{setFilter('all');setQuery('');setPeriod('all')}}>{t("Сбросить фильтры")}</button></div> : (
             <>
               {/* EVENTS: table on desktop, cards on mobile */}
               <div className="bg-white border border-border rounded-2xl overflow-hidden hidden lg:block">
