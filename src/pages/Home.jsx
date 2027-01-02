@@ -13,7 +13,7 @@ import EventCard from '../components/EventCard.jsx'
 import DiscoverySearch from '../components/DiscoverySearch.jsx'
 import { useUpcomingEvents } from '../lib/useUpcomingEvents.js'
 import { supabase, isSupabaseConfigured } from '../lib/supabaseClient.js'
-import { CATEGORIES, INITIAL_CITIES, catalogUrl } from '../lib/discovery.js'
+import { CATEGORIES, INITIAL_CITIES, dateFilter, catalogUrl } from '../lib/discovery.js'
 import heroMobile from '../assets/editorial/hero-mobile.webp'
 import { hero, EDITORIAL_CATEGORIES } from '../lib/editorial.js'
 
@@ -64,6 +64,11 @@ export default function Home() {
   const index=slide%Math.max(1,lineup.length)
   const lead=lineup[index]
   const salesOpen=useConcertSale(lead?.id)
+  const quickDates=['today','weekend'].map(date=>{
+    const matches=dateFilter(date)
+    return {date,count:events.filter(e=>matches(e.rawDate)).length}
+  }).filter(item=>item.count)
+  const waiting=lead?.id==='bakhrom-kodir-kvartirnik-2027'&&!salesOpen&&!lead.freeRegistrationEnabled&&lead.priceFrom>0
   const visibleEvents=lineup.filter(e=>e!==lead)
   const step=dir=>{pause(true);select((index+dir+lineup.length)%lineup.length)}
   useEffect(()=>{
@@ -124,6 +129,10 @@ export default function Home() {
           <DiscoverySearch cities={cities} categories={categories}/>
         </section>
 
+        {!loading&&!error&&(waiting||quickDates.length>0)&&<div className="category-pills my-4">
+          {waiting&&<Link to={'/events/'+lead.id+'#event-access'}>{lang==='tg'?'Рӯйхати интизорӣ':'Лист ожидания'} · {t(lead.title)} ↗</Link>}
+          {quickDates.map(({date,count})=><Link key={date} to={catalogUrl({date})}>{t(date==='today'?'Сегодня':'Эти выходные')} · {count}</Link>)}
+        </div>}
         <div className="plus-shortcuts">
           <Link to="/catalog">{t('Вся афиша')} <span aria-hidden="true">↗</span></Link>
           <Link to="/calendar">{t('Календарь')} <span aria-hidden="true">↗</span></Link>
