@@ -3,14 +3,20 @@ import {eventDate,useLanguage} from '../lib/language.js'
 import {timing,placeKey,placeUrl} from '../lib/lineup.js'
 import {Stock} from './Program.jsx'
 
-export default function EventLineup({event,dates}){
+function duration(minutes,tj){
+ const h=Math.floor(minutes/60),m=minutes%60
+ const hour=tj?'соат':h===1||h===21?'час':[2,3,4,22,23].includes(h)?'часа':'часов'
+ return [h&&h+' '+hour,m&&m+(tj?' дақ':' мин')].filter(Boolean).join(' ')
+}
+
+export default function EventLineup({event,dates,paused}){
  const {lang,t}=useLanguage(),tj=lang==='tg'
  const info=timing(event)
  const multiple=dates.some(e=>e.id!==event.id)
  const details=[
   [tj?'Оғоз':'Начало',event.time],
   [tj?'Анҷом':'Окончание',info?.end],
-  [tj?'Давомнокӣ':'Длительность',info&&info.minutes+(tj?' дақ':' мин')],
+  [tj?'Давомнокӣ':'Длительность',info&&duration(info.minutes,tj)],
   [tj?'Синну сол':'Возраст',event.ageRating]
  ].filter(([,v])=>v)
  return <section className="mb-7 grid gap-4">
@@ -29,7 +35,7 @@ export default function EventLineup({event,dates}){
   {details.length>0&&<dl className="flex flex-wrap gap-x-6 gap-y-3 rounded-2xl bg-[#f2f7f4] p-4">
     {details.map(([label,value])=><div key={label}><dt className="text-sm text-muted-2">{label}</dt><dd className="font-semibold">{value}</dd></div>)}
   </dl>}
-  {!multiple&&<Stock event={event} lang={lang}/>}
+  {!multiple&&<Stock event={event} lang={lang} paused={paused}/>}
   {event.status==='active'&&placeKey(event)&&<Link className="inline-action" to={placeUrl(event)}>{tj?'Ҷадвали макон':'Расписание площадки'} ↗</Link>}
  </section>
 }

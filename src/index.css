@@ -652,3 +652,8 @@ footer.premium-footer a[href]:not([href="/"]):is(:hover, :focus-visible) {
   text-decoration: underline;
   text-underline-offset: 0.25em;
 }
+
+
+/* Keep small text legible on cream and white information panels. */
+:root:not([data-jtheme="dark"]) .jet-info-page .text-teal-deep {color:#006c61}
+:root:not([data-jtheme="dark"]) .jet-info-page .text-muted {color:#625e54}

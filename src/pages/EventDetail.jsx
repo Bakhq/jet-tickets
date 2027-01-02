@@ -255,7 +255,7 @@ export default function EventDetail() {
         {/* LEFT */}
         <div className="order-2 lg:order-1 min-w-0">
           {event.id==='bakhrom-kodir-kvartirnik-2027' && event.layout?.columns===0 && <p className="mb-4 font-bold">{t('Свободная рассадка')}</p>}
-          <EventLineup event={event} dates={dates}/>
+          <EventLineup event={event} dates={dates} paused={paused}/>
           {!event.freeRegistrationEnabled&&<div id={event.holdsEnabled&&event.organizerId!==user?.id?'event-booking':undefined} tabIndex={-1}><TicketHold key={event.dbId+user?.id} event={event} user={user}/></div>}
           <div className="text-lg sm:text-[22px] font-bold text-ink-2 mb-3 sm:mb-4">{t('О событии')}</div>
           <p className="text-sm sm:text-[15px] leading-[1.7] text-[#4A473F] mb-7 sm:mb-8">

@@ -1,7 +1,9 @@
+import {useLanguage} from '../lib/language.js'
 import {Link} from 'react-router-dom'
 import {supportEmail} from '../lib/help.js'
 import StaticPage from '../components/StaticPage.jsx'
 
+const descriptions=['Саволҳо дар бораи чиптаҳо, пардохт, бозгашти маблағ, нашри чорабиниҳо ва тарифҳо.','Агар занг задан қулайтар бошад.','Саволҳои кӯтоҳ ва вазъи фармоиш.','Ҳар вақт нависед.']
 const CHANNELS = [
   {
     title: 'Email',
@@ -30,14 +32,16 @@ const CHANNELS = [
 ]
 
 export default function Contacts() {
+  const {lang,t}=useLanguage()
+  const tj=lang==='tg'
   return (
-    <StaticPage title="Контакты" lead="Отвечаем в течение рабочего дня — на почту, в Telegram или WhatsApp.">
-      <Link to="/help" className="underline text-teal-deep">Помощь с билетами и регистрацией ↗</Link>
+    <StaticPage lang={lang} title={t('Контакты')} lead={tj?'Дар давоми як рӯзи корӣ ба почтаи электронӣ, Telegram ё WhatsApp ҷавоб медиҳем.':'Отвечаем в течение рабочего дня по почте, в Telegram или WhatsApp.'}>
+      <Link to="/help" className="underline text-teal-deep">{tj?'Кумак бо чипта ва сабти ном':'Помощь с билетами и регистрацией'} ↗</Link>
       <div className="grid sm:grid-cols-2 gap-4">
-        {CHANNELS.map((c) => (
+        {CHANNELS.map((c,i) => (
           <div key={c.title} className="bg-card border border-border rounded-2xl p-5">
             <div className="text-sm font-semibold text-ink-2 mb-1">{c.title}</div>
-            <p className="text-[13px] text-muted mb-3">{c.desc}</p>
+            <p className="text-[13px] text-muted mb-3">{tj?descriptions[i]:c.desc}</p>
             <a href={c.href} className="text-teal-deep font-medium hover:underline break-all">
               {c.value}
             </a>
@@ -45,8 +49,7 @@ export default function Contacts() {
         ))}
       </div>
       <p className="text-muted-2">
-        Если у вас проблема с конкретным заказом, укажите в письме номер заказа (например,
-        №JET-51004) — так мы разберёмся быстрее.
+        {tj?'Барои санҷиши фармоиш рақами онро нависед. Рамзи QR, маълумоти корт ва рамзҳои паёмакро нафиристед.':'Для проверки заказа укажите его номер. Не отправляйте QR-код билета, данные карты и коды из СМС.'}
       </p>
     </StaticPage>
   )

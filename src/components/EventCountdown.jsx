@@ -4,7 +4,13 @@ import JetMark from './JetMark.jsx'
 import './EventCountdown.css'
 
 function Clock({start}){
-  const {t} = useLanguage()
+  const {t,lang} = useLanguage()
+  const units=[['день','дня','дней'],['час','часа','часов'],['минута','минуты','минут'],['секунда','секунды','секунд']]
+  function label(n,i,unit){
+    if(lang==='tg')return t(unit)
+    const last=n%10
+    return units[i][n%100>=11&&n%100<=14?2:last===1?0:last>=2&&last<=4?1:2]
+  }
   const [now,setNow]=useState(Date.now)
   const remaining=Math.ceil((start-now)/1000)
   const running=remaining>0
@@ -21,7 +27,7 @@ function Clock({start}){
     <div className="jet-countdown-title"><JetMark size={24}/>{t('До начала события')}</div>
     <div className="jet-countdown-row" role="timer" aria-live="off">
       {['Дни','Часы','Минуты','Секунды'].map((unit,i)=><div key={unit}>
-        <strong>{String(values[i]).padStart(2,'0')}</strong>{t(unit)}
+        <strong>{String(values[i]).padStart(2,'0')}</strong>{label(values[i],i,unit)}
       </div>)}
     </div>
   </section>
