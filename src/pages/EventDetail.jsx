@@ -224,11 +224,11 @@ export default function EventDetail() {
               <p><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg><span>{[event.city, event.venue, event.address].filter(Boolean).join(' · ')}</span></p>
             </div>
             <EventCountdown event={event}/>
-            <div className="detail-actions flex gap-2.5 sm:gap-3 shrink-0">
-              {paused && <span role="status" style={{background:'#073f36',color:'#b8ffeb',borderRadius:12,padding:'12px 16px',fontWeight:600,lineHeight:1.3}}>{lang==='tg'?'Фурӯш муваққатан баста аст':'Продажи временно закрыты'}</span>}
+            <div className="detail-actions flex flex-wrap gap-2.5 sm:gap-3 shrink-0">
+              {paused && <span role="status" style={{flexBasis:"100%",background:'#073f36',color:'#b8ffeb',borderRadius:12,padding:'12px 16px',fontWeight:600,lineHeight:1.3}}>{lang==='tg'?'Фурӯш муваққатан баста аст':'Продажи временно закрыты'}</span>}
               {concertCheckout ? <Link className="ticket-jump" to="/account/concert-ticket">{buyText}</Link> :
                (!paused||event.organizerId!==user?.id)&&event.status==='active'&&event.rawDate>=dateKey()&&(event.freeRegistrationEnabled||event.priceFrom>0)&&
-               <button type="button" className="ticket-jump" onClick={()=>{
+               <button type="button" className="ticket-jump" style={{flex:"1 0 min(220px, 100%)",overflowWrap:"normal"}} onClick={()=>{
                 const target=(!paused&&document.getElementById('event-booking'))||document.getElementById('event-access')
                 target?.focus({preventScroll:true})
                 target?.scrollIntoView({block:'start',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
