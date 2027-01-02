@@ -25,5 +25,17 @@ export function setSeo(path,title,description,image,index=true){
  for(const [name,value] of Object.entries({description,robots:index?'index,follow':(/^\/(auth|account|organizer|admin|checkout)(\/|$)/.test(path)?'noindex,nofollow':'noindex,follow'),'twitter:title':title,'twitter:description':description,'twitter:image':img,'twitter:card':image?'summary_large_image':'summary'}))set('meta[name="'+name+'"]','content',value)
  for(const [name,value] of Object.entries({'og:title':title,'og:description':description,'og:url':canonical,'og:image':img,'og:image:alt':title}))set('meta[property="'+name+'"]','content',value)
 }
-export function routeSeo(path){const clean=path.replace(/\/$/,'')||'/',data=ROUTES[clean];setSeo(clean,...(data||(clean==='/favorites'?['Избранное — Jetūna',DEFAULT_DESC]:['Jetūna',DEFAULT_DESC])),null,!!data)}
-
+const localized={
+ '/contacts':['Контакты','Тамос'], '/careers':['Вакансии','Ҷойҳои кори холӣ'],
+ '/terms':['Условия использования','Шартҳои истифода'], '/privacy':['Политика конфиденциальности','Сиёсати махфият'],
+ '/refund':['Возврат билета','Баргардонидани чипта'], '/install':['Установить приложение','Насби барнома'],
+ '/artist-studio':['Кабинет артиста','Утоқи ҳунарманд'], '/venue-desk':['Кабинет площадки','Утоқи макон'],
+ '/auth':['Вход','Воридшавӣ']
+}
+export function routeSeo(path,lang='ru'){
+ const route=path.replace(/\/$/,'')
+ if(localized[route]){
+  const title=localized[route][lang==='tg'?1:0]
+  return setSeo(route,title+' — Jetūna',lang==='tg'?title+' дар Jetūna':ROUTES[route]?.[1]||title,null,Boolean(ROUTES[route]))
+ }
+ const clean=path.replace(/\/$/,'')||'/',data=ROUTES[clean];setSeo(clean,...(data||(clean==='/favorites'?['Избранное — Jetūna',DEFAULT_DESC]:['Jetūna',DEFAULT_DESC])),null,!!data)}

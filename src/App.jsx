@@ -49,10 +49,14 @@ import { useAuth } from './context/AuthContext.jsx'
 
 function ScrollToTop() {
   const { pathname, state, key } = useLocation()
+  const {lang}=useLanguage()
+  useLayoutEffect(()=>{
+    if(!/^\/(events|artists|organizers)\//.test(pathname))routeSeo(pathname,lang)
+  },[pathname,lang])
   // Footer links can change only the query or point to the current page.
   const footerVisit = state?.fromFooter ? key : null
   useLayoutEffect(() => {
-    routeSeo(pathname)
+    if(/^\/(events|artists|organizers)\//.test(pathname))routeSeo(pathname)
     window.scrollTo(0, 0)
   }, [pathname])
   useLayoutEffect(() => {

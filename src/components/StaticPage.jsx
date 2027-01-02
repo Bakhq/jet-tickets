@@ -1,3 +1,4 @@
+import {useLanguage} from '../lib/language.js'
 import { Link } from 'react-router-dom'
 import Header from './Header.jsx'
 import { Footer } from './Footer.jsx'
@@ -6,13 +7,15 @@ import { Footer } from './Footer.jsx'
 // pricing, refund, terms, privacy) — same breadcrumb + prose container as
 // the rest of the site, so these don't feel like a bolted-on afterthought.
 export default function StaticPage({ title, lead, children, tagline, lang }) {
+  const language=useLanguage()
+  const locale=lang||language.lang
   return (
-    <div lang={lang} className="min-h-screen flex flex-col bg-cream">
+    <div lang={locale} className="min-h-screen flex flex-col bg-cream">
       <Header variant="public" />
       <div className="max-w-[1440px] mx-auto w-full px-5 sm:px-12 pt-6 sm:pt-10">
         <div className="text-[13px] text-muted mb-4">
           <Link to="/" className="hover:text-ink-2 transition-colors">
-            {lang==='tg'?'Асосӣ':'Главная'}
+            {locale==='tg'?'Асосӣ':'Главная'}
           </Link>{' '}
           / <span className="text-ink-2">{title}</span>
         </div>

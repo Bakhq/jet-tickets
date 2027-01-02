@@ -19,6 +19,10 @@ async function setup(uid,width=390){
   if(url.pathname.endsWith('/profiles'))return send([{id:uid,role:uid===buyer?'customer':'organizer',is_admin:uid===admin}])
   if(url.pathname.endsWith('/auth/v1/user'))return send(user)
   if(url.pathname.endsWith('/events'))return send([event])
+  if(url.pathname.endsWith('/rpc/event_plan')){
+    assert.deepEqual(req.postDataJSON(),{target:event.id})
+    return send({mine:null,total:0,company:0})
+  }
   if(url.pathname.endsWith('/rpc/my_sale_alerts'))return send(subscribed?[{...event,day:event.event_date,state}]:[])
   if(url.pathname.endsWith('/rpc/set_sale_alert')){
     const args=req.postDataJSON()
@@ -39,7 +43,7 @@ try{
  const path=host+'/events/test'
  const guest=await setup(null,320)
  await guest.goto(path)
- await guest.getByText('Войти для подписки').click()
+ await guest.getByText('Войти, чтобы узнать о начале продаж').click()
  await guest.waitForURL(host+'/auth')
  const page=await setup(buyer)
  await page.goto(path)
@@ -62,3 +66,4 @@ try{
  assert.deepEqual(writes,[])
  console.log('PASS guest, subscribe, reload, account, opening, cancel, TJ')
 }finally{await browser.close()}
+

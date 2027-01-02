@@ -21,7 +21,7 @@ export default function EventCard({event, featured = false}) {
       <p className="event-meta">{eventDate(event,lang)}{event.time ? ' · '+event.time : ''}</p>
       <h3>{t(event.title)}</h3>
       <p className="event-location">{event.city}{event.venue?' · '+event.venue:''}</p>
-       <Stock event={event} lang={lang}/>
+       <Stock event={event} lang={lang} paused={!salesOpen&&event.id==="bakhrom-kodir-kvartirnik-2027"}/>
        {remaining(event)!==0 && !event.freeRegistrationEnabled && event.priceFrom>0 && <p className="mt-2 text-sm font-medium">{salesOpen&&event.priceFrom===2000?(lang==='tg'?'Харидани чипта':'Купить билет'):(lang==='tg'?'Фурӯш муваққатан баста аст':'Продажи временно закрыты')}</p>}
       <div className="event-bottom"><span>{event.freeRegistrationEnabled ? t('Бесплатная регистрация') : event.priceFrom > 0 ? `${event.tiers?.length > 1 ? t('от ') : ''}${event.priceFrom.toLocaleString('ru-RU')} ₽` : t('Подробнее о событии')}</span><span className="premium-event-link">{featured && <span className="premium-event-link-label">{t('Подробнее')}</span>}<span className="event-arrow" aria-hidden="true">↗</span></span></div>
     </div>

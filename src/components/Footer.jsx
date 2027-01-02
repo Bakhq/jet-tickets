@@ -76,7 +76,7 @@ export function Footer({tagline}) {
         </div>
         <div className="border-t border-white/[0.08] pt-5 sm:pt-6 flex flex-col sm:flex-row items-start sm:items-center sm:justify-between gap-3.5">
           <div className="text-[13px] text-muted-dark order-3 sm:order-1">
-            © 2026 Jetūna. {t('Все права защищены.')}
+            © {new Date().getFullYear()} Jetūna. {t('Все права защищены.')}
           </div>
           <div className="order-1 sm:order-2">
             
@@ -100,7 +100,7 @@ export function MinimalFooter() {
   const {t} = useLanguage()
   return (
     <footer className="border-t border-border px-5 sm:px-12 py-6 flex flex-col sm:flex-row items-start sm:items-center sm:justify-between gap-2.5">
-      <div className="text-[13px] text-muted">© 2026 Jetūna. {t('Все права защищены.')}</div>
+      <div className="text-[13px] text-muted">© {new Date().getFullYear()} Jetūna. {t('Все права защищены.')}</div>
       <div className="flex gap-4.5 sm:gap-6">
         <Link state={{fromFooter:true}} to="/terms" className="text-[13px] text-muted">
           {t('Условия использования')}
@@ -112,3 +112,4 @@ export function MinimalFooter() {
     </footer>
   )
 }
+

@@ -43,7 +43,7 @@ export default function SaleAlerts({event,uid}){
  return <section className={'my-4 rounded-2xl border p-4 '+(event?'border-white/30 text-white':'border-border bg-white text-ink-2')}>
   <h3 className="font-bold text-lg">{t('Лист ожидания','Рӯйхати интизорӣ')}</h3>
   <p className="text-sm my-2">{event?t('При открытии продаж появится уведомление в вашем кабинете. Подписка не бронирует место.','Ҳангоми оғози фурӯш дар утоқи шумо огоҳӣ пайдо мешавад. Обуна ҷойро банд намекунад.'):t('Здесь появятся сообщения о начале продаж.','Паёмҳои оғози фурӯш дар ин ҷо пайдо мешаванд.')}</p>
-  {!uid?<Link className="underline" to="/auth" state={{from:location}}>{t('Войти для подписки','Ворид шудан барои обуна')}</Link>:
+  {!uid?<Link className="underline" to="/auth" state={{from:location}}>{t('Войти, чтобы узнать о начале продаж','Барои огоҳӣ аз оғози фурӯш ворид шавед')}</Link>:
    rows===null?<p role="status">{t('Загрузка…','Боргирӣ…')}</p>:
    rows===false?<button onClick={()=>reload(n=>n+1)}>{t('Не удалось загрузить. Повторить','Боргирӣ нашуд. Такрор кунед')}</button>:
    event?<div className="flex flex-wrap gap-3 items-center">
@@ -64,7 +64,6 @@ export default function SaleAlerts({event,uid}){
     </div>)}
     <button disabled={busy} className="text-sm font-semibold underline mt-3" onClick={()=>reload(n=>n+1)}>{t('Обновить список','Нав кардани рӯйхат')}</button>
    </>}
-  {event&&current?.state!=='open'&&<small>{t('Продажа билетов временно недоступна.','Фурӯши чиптаҳо муваққатан дастнорас аст.')}</small>}
   {error&&<p role="alert">{t('Изменение не подтверждено. Проверьте подписку.','Тағйирот тасдиқ нашуд. Обунаро санҷед.')}</p>}
  </section>
 }

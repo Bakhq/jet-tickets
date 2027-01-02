@@ -9,9 +9,13 @@ function format(key,lang,opts) {
   return new Date(key+'T12:00:00Z').toLocaleDateString(lang==='tg'?'tg-TJ':'ru-RU',{...opts,timeZone:'UTC'})
 }
 const longDay={weekday:'long',day:'numeric',month:'long',year:'numeric'}
-export function Stock({event,lang}) {
+export function Stock({event,lang,paused=false}) {
   const n=remaining(event), tg=lang==='tg'
   if(n===null)return null
+  if(paused&&n>0){
+    const places=event.tiers.filter(t=>!t.archived).reduce((sum,t)=>sum+t.capacity,0)
+    return <span className="jp-stock">{tg?'Ғунҷоиш':'Вместимость'} · {places}</span>
+  }
   const label=n===0?(tg?'Чиптаҳо тамом шуданд':'Билетов нет'):
     event.holdsEnabled?(tg?'Фурӯхта нашудааст (бо брон)':'Не продано, включая брони'):
     (tg?'Чипта боқӣ монд':'Осталось билетов')
@@ -67,7 +71,7 @@ export function Schedule({events,lang,t}) {
         <div>{e.freeRegistrationEnabled?t('Бесплатная регистрация'):e.priceFrom>0?
           <>{e.tiers?.length>1?(lang==='tg'?'аз ':'от '):''}{e.priceFrom.toLocaleString('ru-RU')} ₽
           {remaining(e)!==0&&<small>{e.id===concert?(open?(lang==='tg'?'Харидани чипта':'Купить билет'):(lang==='tg'?'Фурӯш муваққатан баста аст':'Продажи временно закрыты')):(lang==='tg'?'Фурӯш ҳанӯз оғоз нашудааст':'Продажи ещё не открыты')}</small>}
-          <Stock event={e} lang={lang}/></>:t('Подробнее о событии')}</div>
+          <Stock event={e} lang={lang} paused={e.id===concert&&!open}/></>:t('Подробнее о событии')}</div>
         <span aria-hidden="true">↗</span>
       </Link>)}
     </section>)}</div>
