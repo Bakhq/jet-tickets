@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "@fontsource-variable/noto-serif";
 
 @theme {
   --font-sans: 'Jost Variable', 'Jost', system-ui, sans-serif;
@@ -660,10 +661,13 @@ footer.premium-footer a[href]:not([href="/"]):is(:hover, :focus-visible) {
 
 /* Use installed Georgia for Tajik, with serif fallbacks for missing glyphs. */
 html:lang(tg) {
-  --font-sans: Georgia, "Noto Serif", "Times New Roman", "Jost Variable", system-ui, serif;
+  --font-sans: Georgia, "Noto Serif Variable", "Noto Serif", "Times New Roman", serif;
 }
 html:lang(tg) :is(h1,h2,h3) {
   letter-spacing: normal;
   line-height: 1.22;
   overflow-wrap: anywhere;
+}
+html:lang(tg) :is(body, button, input, select, textarea, h1, h2, h3, h4, h5, h6, nav, footer) {
+  font-family: var(--font-sans);
 }
