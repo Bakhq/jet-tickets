@@ -660,7 +660,7 @@ footer.premium-footer a[href]:not([href="/"]):is(:hover, :focus-visible) {
 
 /* Use installed Georgia for Tajik, with serif fallbacks for missing glyphs. */
 html:lang(tg) {
-  --font-sans: Georgia, "Noto Serif", "Times New Roman", serif;
+  --font-sans: Georgia, "Noto Serif", "Times New Roman", "Jost Variable", system-ui, serif;
 }
 html:lang(tg) :is(h1,h2,h3) {
   letter-spacing: normal;
