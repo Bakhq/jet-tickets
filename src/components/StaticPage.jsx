@@ -20,7 +20,7 @@ export default function StaticPage({ title, lead, children, tagline, lang }) {
           / <span className="text-ink-2">{title}</span>
         </div>
       </div>
-      <main className="max-w-[760px] w-full mx-auto px-5 sm:px-12 pb-16 sm:pb-24 flex-1">
+      <main className="jet-info-page max-w-[760px] w-full mx-auto px-5 sm:px-12 pb-16 sm:pb-24 flex-1">
         <h1 className="text-[28px] sm:text-[34px] font-bold text-ink-2 mb-3">{title}</h1>
         {lead && <p className="text-[15px] sm:text-base text-muted-2 leading-relaxed mb-9">{lead}</p>}
         <div className="flex flex-col gap-6">{children}</div>
