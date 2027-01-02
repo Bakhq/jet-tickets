@@ -658,24 +658,12 @@ footer.premium-footer a[href]:not([href="/"]):is(:hover, :focus-visible) {
 :root:not([data-jtheme="dark"]) .jet-info-page .text-teal-deep {color:#006c61}
 :root:not([data-jtheme="dark"]) .jet-info-page .text-muted {color:#625e54}
 
-/* Moniqa by Rajesh Rajput. Fonts are requested only for the Tajik UI. */
-@font-face {
-  font-family: "Moniqa Paragraph";
-  size-adjust: 118%;
-  src: url("/fonts/moniqa/paragraph.woff2") format("woff2");
-  font-display: swap;
-}
-@font-face {
-  font-family: "Moniqa Heading";
-  src: url("/fonts/moniqa/heading.woff2") format("woff2");
-  font-display: swap;
-}
+/* Use installed Georgia for Tajik, with serif fallbacks for missing glyphs. */
 html:lang(tg) {
-  letter-spacing: 0.02em;
-  --font-sans: "Moniqa Paragraph", "Jost Variable", system-ui, sans-serif;
+  --font-sans: Georgia, "Noto Serif", "Times New Roman", "Jost Variable", system-ui, serif;
 }
 html:lang(tg) :is(h1,h2,h3) {
-  font-family: "Moniqa Heading", var(--font-sans);
   letter-spacing: normal;
   line-height: 1.22;
+  overflow-wrap: anywhere;
 }
