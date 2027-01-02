@@ -12,7 +12,7 @@ import BackupSchedule,{recoverCover} from '../components/BackupSchedule.jsx'
 import PosterDownload from "../components/PosterDownload.jsx"
 import { publicNotes } from '../lib/eventCopy.js'
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useLocation, useParams } from 'react-router-dom'
 import Header from '../components/Header.jsx'
 import { Footer } from '../components/Footer.jsx'
 import JetMark from '../components/JetMark.jsx'
@@ -151,19 +151,29 @@ export default function EventDetail() {
   },[shareOpen])
   useEffect(()=>{setShareOpen(false)},[id])
 
+  const {hash}=useLocation()
+  useEffect(()=>{
+    if(loading||!event||hash!=='#event-access')return
+    const frame=requestAnimationFrame(()=>{
+      const panel=document.getElementById('event-access')
+      panel?.focus({preventScroll:true})
+      panel?.scrollIntoView({block:'center',behavior:'instant'})
+    })
+    return ()=>cancelAnimationFrame(frame)
+  },[loading,event?.id,hash])
   const [floating,float]=useState(false)
   useEffect(()=>{
     const mobile=matchMedia('(max-width:760px)')
     const update=()=>{
       const bar=document.querySelector('.detail-actions')
-      const target=document.getElementById('event-booking')||document.getElementById('event-access')
+      const target=(!paused&&document.getElementById('event-booking'))||document.getElementById('event-access')
       float(Boolean(mobile.matches&&bar?.querySelector('.ticket-jump')&&target&&bar.getBoundingClientRect().bottom<0&&target.getBoundingClientRect().top>innerHeight-100))
     }
     update()
     window.addEventListener('scroll',update,{passive:true})
     window.addEventListener('resize',update)
     return()=>{window.removeEventListener('scroll',update);window.removeEventListener('resize',update)}
-  },[loading,event])
+  },[loading,event,paused])
 
   if (loading) {
     return (
@@ -200,7 +210,7 @@ export default function EventDetail() {
     <div className="jet-discovery premium-detail min-h-screen flex flex-col">
       <Header variant="public" active="catalog" />
 
-      {floating&&!paused&&!shareOpen&&<button type="button" className="j-floating" onClick={()=>document.querySelector('.detail-actions .ticket-jump')?.click()}>{document.querySelector('.detail-actions .ticket-jump')?.textContent}</button>}
+      {floating&&!shareOpen&&<button type="button" className="j-floating" onClick={()=>document.querySelector('.detail-actions .ticket-jump')?.click()}>{document.querySelector('.detail-actions .ticket-jump')?.textContent}</button>}
       <section className="premium-detail-wrap">
         <nav className="premium-detail-breadcrumb" aria-label={t('Навигационная цепочка')}>
           <Link to="/">{t('Главная')}</Link><span aria-hidden="true">/</span><Link to="/catalog">{t('Афиша')}</Link><span aria-hidden="true">/</span><span>{t(event.category)}</span>
@@ -215,14 +225,15 @@ export default function EventDetail() {
             </div>
             <EventCountdown event={event}/>
             <div className="detail-actions flex gap-2.5 sm:gap-3 shrink-0">
-              {paused ? <span role="status" style={{background:'#073f36',color:'#b8ffeb',borderRadius:12,padding:'12px 16px',fontWeight:600,lineHeight:1.3}}>{lang==='tg'?'Фурӯш муваққатан баста аст':'Продажи временно закрыты'}</span> : concertCheckout ? <Link className="ticket-jump" to="/account/concert-ticket">{buyText}</Link> :
-               event.status==='active'&&event.rawDate>=dateKey()&&(event.freeRegistrationEnabled||event.priceFrom>0)&&
+              {paused && <span role="status" style={{background:'#073f36',color:'#b8ffeb',borderRadius:12,padding:'12px 16px',fontWeight:600,lineHeight:1.3}}>{lang==='tg'?'Фурӯш муваққатан баста аст':'Продажи временно закрыты'}</span>}
+              {concertCheckout ? <Link className="ticket-jump" to="/account/concert-ticket">{buyText}</Link> :
+               (!paused||event.organizerId!==user?.id)&&event.status==='active'&&event.rawDate>=dateKey()&&(event.freeRegistrationEnabled||event.priceFrom>0)&&
                <button type="button" className="ticket-jump" onClick={()=>{
-                const target=document.getElementById('event-booking')||document.getElementById('event-access')
+                const target=(!paused&&document.getElementById('event-booking'))||document.getElementById('event-access')
                 target?.focus({preventScroll:true})
                 target?.scrollIntoView({block:'start',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
                }}>
-                <span>{event.freeRegistrationEnabled?(lang==='tg'?'Сабти ройгон':'Бесплатная регистрация'):(event.organizerId===user?.id ? t('Билеты') : event.holdsEnabled ? (lang==='tg'?'Банд кардани ҷой':'Бронирование') : (lang==='tg'?'Рӯйхати интизорӣ':'Лист ожидания'))+' · '+(event.tiers?.length>1?t('от '):'')+event.priceFrom.toLocaleString('ru-RU')+' ₽'}</span>
+                <span>{event.freeRegistrationEnabled?(lang==='tg'?'Сабти ройгон':'Бесплатная регистрация'):(event.organizerId===user?.id ? t('Билеты') : !paused&&event.holdsEnabled ? (lang==='tg'?'Банд кардани ҷой':'Бронирование') : (lang==='tg'?'Рӯйхати интизорӣ':'Лист ожидания'))+' · '+(event.tiers?.length>1?t('от '):'')+event.priceFrom.toLocaleString('ru-RU')+' ₽'}</span>
                 <span aria-hidden="true">↓</span>
                </button>}
               <FavoriteButton key={event.dbId+':'+(user?.id||'guest')} event={event} onMessage={setToast}/>
