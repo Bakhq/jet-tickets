@@ -10,7 +10,7 @@ export function isPublicPath(relative) {
   if(segments.some(s=>/qr[-_]?payment|payment[-_]?qr/i.test(s))) return false
   if(segments.length===1 && allowedRoot.has(relative)) return true
   if(segments.at(-1)==='index.html' && segments.slice(0,-1).every(s=>/^[A-Za-z0-9_-]+$/.test(s))) return true
-  if(segments[0]==='fonts' && ['fonts/PT-Sans-OFL.txt','fonts/moniqa/OFL.txt'].includes(relative)) return true
+  if(segments[0]==='fonts' && relative==='fonts/PT-Sans-OFL.txt') return true
   if(!['assets','images','fonts','pwa'].includes(segments[0])||segments.length<2) return false
   return assetExtensions.has(path.extname(relative).toLowerCase())
 }
