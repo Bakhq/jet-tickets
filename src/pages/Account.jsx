@@ -427,7 +427,22 @@ export default function Account() {
 
   const [query,search]=useState('')
   const list = tab === 'upcoming' ? tickets.upcoming : tickets.past
-  const rows=walletRows(list,query)
+  const [filter,setFilter]=useState('all')
+  function switchTab(next){
+    setTab(next)
+    setFilter('all')
+  }
+  const matches=walletRows(list,query)
+  const otherTab=tab==='upcoming'?'past':'upcoming'
+  const otherCount=query.trim()?walletRows(tickets[otherTab],query).length:0
+  const options=[
+    ['all',lang==='tg'?'Ҳама':'Все',()=>true],
+    ...(tab==='upcoming'?[['ready',lang==='tg'?'Барои даромад':'Для входа',item=>item.rawStatus==='paid'&&!item.checkedIn]]:[]),
+    ['pending',lang==='tg'?'Дар интизори пардохт':'Ожидают оплаты',item=>item.rawStatus==='pending'],
+    ['used',lang==='tg'?'Ворид шуд':'Вход отмечен',item=>item.rawStatus==='paid'&&item.checkedIn],
+    ['refund',lang==='tg'?'Баргардонидан':'Возвраты',item=>['refunded','refund_requested'].includes(item.rawStatus)]
+  ]
+  const rows=matches.filter(({ticket})=>options.find(([key])=>key===filter)[2](ticket))
   const initials = (profile?.full_name || user?.email || '?')[0].toUpperCase()
   const fullName = profile?.full_name || user?.email || t('Аккаунт')
 
@@ -461,7 +476,7 @@ export default function Account() {
               aria-current={item.key===section?"page":undefined}
               onClick={() => {
                 setSection(item.key)
-                if (item.key === 'tickets') setTab('upcoming')
+                if (item.key === 'tickets') switchTab('upcoming')
               }}
               className={`shrink-0 flex items-center gap-2.5 rounded-[10px] px-3.5 py-3 text-sm font-semibold transition-colors ${
                 item.key === section ? 'bg-teal/10 text-teal-deep' : 'text-[#4A473F] hover:bg-[#F0EEE6]'
@@ -496,7 +511,8 @@ export default function Account() {
               {user && !user.is_anonymous && <ActiveHolds key={user.id} />}
               <div className="flex gap-5 sm:gap-7 border-b border-border mb-5 sm:mb-7">
                 <button
-                  onClick={() => setTab('upcoming')}
+                  aria-pressed={tab==='upcoming'}
+                  onClick={() => switchTab('upcoming')}
                   className={`text-sm font-semibold pb-3 border-b-2 -mb-px transition-colors ${
                     tab === 'upcoming' ? 'text-ink-2 border-teal' : 'text-muted border-transparent'
                   }`}
@@ -504,7 +520,8 @@ export default function Account() {
                   {t('Предстоящие (')}{loading||ticketError?'…':tickets.upcoming.length})
                 </button>
                 <button
-                  onClick={() => setTab('past')}
+                  aria-pressed={tab==='past'}
+                  onClick={() => switchTab('past')}
                   className={`text-sm font-semibold pb-3 border-b-2 -mb-px transition-colors ${
                     tab === 'past' ? 'text-ink-2 border-teal' : 'text-muted border-transparent'
                   }`}
@@ -517,6 +534,20 @@ export default function Account() {
                 <input type="search" value={query} onChange={e=>search(e.target.value)} aria-label={lang==='tg'?'Ҷустуҷӯи чипта':'Поиск билетов'} placeholder={lang==='tg'?'Чорабинӣ ё рақами фармоиш':'Событие, место или № заказа'} className="min-w-0 flex-1 border border-border rounded-xl p-3 text-base bg-transparent text-ink-2"/>
                 <button className="underline py-3 text-sm" onClick={loadTickets}>{lang==='tg'?'Навсозӣ':'Обновить'}</button>
               </div>}
+              {!loading&&!ticketError&&<>
+                {(list.length>1||filter!=='all')&&<div className="flex flex-wrap gap-2 mb-4">
+                  {options.map(([key,label,accept])=>{
+                    const count=matches.filter(({ticket})=>accept(ticket)).length
+                    if(!count&&key!=='all'&&filter!==key)return null
+                    return <button key={key} type="button" aria-pressed={filter===key} onClick={()=>setFilter(key)}
+                      className="border border-border rounded-xl px-3 py-3 text-sm"
+                      style={filter===key?{background:'#07554b',color:'white'}:undefined}>{label} · {count}</button>
+                  })}
+                </div>}
+                {otherCount>0&&<button className="underline py-3 mb-2" onClick={()=>switchTab(otherTab)}>
+                  {otherTab==='past'?t('Прошедшие ('):t('Предстоящие (')}{otherCount}) ↗
+                </button>}
+              </>}
               {loading ? (
                 <div className="text-sm text-muted py-8 text-center">{t('Загружаем билеты…')}</div>
               ) : ticketError ? (
@@ -527,10 +558,14 @@ export default function Account() {
               ) : list.length === 0 ? (
                 <div className="text-sm text-muted py-8 text-center">
                   {tab === 'upcoming' ? t('Предстоящих билетов для входа пока нет.') : t('Пока нет прошедших билетов.')}
+                  <div className="flex flex-wrap justify-center gap-4 mt-4">
+                    <Link className="underline py-3" to="/catalog">{t('Вся афиша')}</Link>
+                    <Link className="underline py-3" to="/account?section=registrations">{t('Мои регистрации')}</Link>
+                  </div>
                 </div>
               ) : (
                 <div className="flex flex-col gap-3.5 sm:gap-4">
-                  {!rows.length&&<p role="status">{lang==='tg'?'Чипта ёфт нашуд':'Билеты не найдены'} · <button className="underline py-3" onClick={()=>search('')}>{lang==='tg'?'Тоза кардан':'Сбросить поиск'}</button></p>}
+                  {!rows.length&&<p role="status">{lang==='tg'?'Чипта ёфт нашуд':'Билеты не найдены'} · <button className="underline py-3" onClick={()=>{search('');setFilter('all')}}>{lang==='tg'?'Тоза кардан':'Сбросить поиск'}</button></p>}
                   {rows.map(({ticket,group}) => (
                     <TicketCard key={ticket.id} ticket={ticket} group={group} onRefundRequested={loadTickets} />
                   ))}
@@ -559,4 +594,3 @@ export default function Account() {
     </div>
   )
 }
-
