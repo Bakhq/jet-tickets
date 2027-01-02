@@ -64,6 +64,7 @@ export default function SaleAlerts({event,uid}){
     </div>)}
     <button disabled={busy} className="text-sm font-semibold underline mt-3" onClick={()=>reload(n=>n+1)}>{t('Обновить список','Нав кардани рӯйхат')}</button>
    </>}
+  {event&&event.id!=='bakhrom-kodir-kvartirnik-2027'&&current?.state!=='open'&&<small>{t('Продажа билетов временно недоступна.','Фурӯши чиптаҳо муваққатан дастнорас аст.')}</small>}
   {error&&<p role="alert">{t('Изменение не подтверждено. Проверьте подписку.','Тағйирот тасдиқ нашуд. Обунаро санҷед.')}</p>}
  </section>
 }
